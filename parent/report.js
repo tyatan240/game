@@ -218,8 +218,10 @@
       ${kpi('小文字（a〜z）', ll.size, 26, `「覚えた」${learnedN([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(x => 'l:' + x))}`)}
       ${kpi('単語（ワールド1）', w1.filter(w => known.has(w.id)).length, w1.length, `「覚えた」${learnedN(w1.map(w => 'w:' + w.id))}`)}
       ${kpi('ことば（ワールド3）', w3.filter(w => known.has(w.id)).length, w3.length, `「覚えた」${learnedN(w3.map(w => 'w:' + w.id))}`)}
+      ${kpi('文字の音（ワールド4）', K.sounds.length, 29, `「覚えた」${learnedN(K.sounds.map(x => 'snd:' + x))}`)}
+      ${kpi('自分で読めた単語（ワールド4）', Object.keys(recs).filter(k => /^rd:/.test(k) && recs[k] && recs[k].correct > 0).length, 32, `「覚えた」${learnedN(Object.keys(recs).filter(k => /^rd:/.test(k)))}`)}
       ${kpi('文の形', fr.size, FRAMES.length, FRAMES.filter(f => fr.has(f.id)).map(f => f.tpl.join(' ').replace(' .', '.')).join(' / '))}</div>
-      <p class="muted" style="margin:8px 0 0">クリア回数：ワールド1（大文字）${d.clears || 0}回・ワールド2（小文字）${d.w2clears || 0}回・ワールド3（ことばの まち）${d.w3clears || 0}回。
+      <p class="muted" style="margin:8px 0 0">クリア回数：ワールド1（大文字）${d.clears || 0}回・ワールド2（小文字）${d.w2clears || 0}回・ワールド3（ことばの まち）${d.w3clears || 0}回・ワールド4（おとの しま）${d.w4clears || 0}回。
       「覚えた」は 3回以上正解・2回連続正解・正答率70%以上。復習の時期が来ている項目：${due}件（英語の部屋の「きょうの ふくしゅう」で出ます）。</p>
       <h3 style="margin:12px 0 4px">苦手な項目（2回以上出題・正答率70%未満）</h3>
       ${weak.length ? weak.map(x => hbar(`${x.kind}：${x.name}`, Math.round(x.acc * 100), x.n, '正答率')).join('') : '<p class="muted">いまのところ苦手な項目はありません。</p>'}`;

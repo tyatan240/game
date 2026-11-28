@@ -34,6 +34,10 @@ export const SOUNDS = [
   { id: 'x', kana: 'クス', key: 'fox', area: 'w4village', pos: 'last' },
   { id: 'q', label: 'qu', kana: 'クw', key: 'queen', area: 'w4village' },
   { id: 'k', kana: 'ク（c と おなじ）', key: 'key', area: 'w4village' },
+  // ⑤ おとの とう：2もじで ひとつの おと（すこしだけ）
+  { id: 'sh', label: 'sh', kana: 'シュ', key: 'fish', area: 'w4tower', pos: 'last' },
+  { id: 'ch', label: 'ch', kana: 'チ', key: 'chick', area: 'w4tower' },
+  { id: 'th', label: 'th', kana: 'ス（したを かるく かむ）', key: 'three', area: 'w4tower' },
 ].map(s => ({ audio: null, ...s }));
 export const SOUND = Object.fromEntries(SOUNDS.map(s => [s.id, s]));
 // おとの クイズに つかう ことば（え が ある もの）。どの もじで はじまり／おわるかは word から きめる
@@ -43,5 +47,8 @@ export const PHON_LAST = ['sun', 'cat', 'ten', 'pen', 'red', 'hat', 'nest', 'pig
 export const CVC = ['cat', 'hat', 'bat', 'rat', 'fan', 'van', 'map', 'cap', 'pen', 'ten', 'hen', 'net', 'jet', 'bed', 'red', 'pig', 'wig', 'six', 'dog', 'log', 'box', 'fox', 'top', 'sun', 'bun', 'run', 'bug', 'mug', 'cup', 'pup', 'bus', 'web'];
 // なかま（おしりが おなじ）
 export const FAM = w => w.slice(1);
+// 2もじで ひとつの おと（sh・ch・th）と、その おとが はいった ことば
+export const DIGRAPHS = ['sh', 'ch', 'th'];
+export const DIG_WORDS = { fish: 'sh', chick: 'ch', three: 'th' };
 export const PHON_WORDS = ['sun', 'apple', 'ten', 'pig', 'nine', 'cat', 'egg', 'hat', 'red', 'milk', 'dog', 'pen', 'honey', 'fish', 'tree', 'bee', 'bird', 'six', 'nest',
   'goat', 'octopus', 'umbrella', 'lion', 'bat', 'fan', 'van', 'map', 'cap', 'net', 'jet', 'bed', 'wig', 'log', 'box', 'fox', 'bun', 'bug', 'mug', 'cup', 'bus', 'top', 'web', 'zebra', 'yoyo', 'queen', 'hen', 'rat', 'pup'];

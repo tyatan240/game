@@ -78,6 +78,7 @@ export const ITEMS = {
   scarf: { name: 'あかい スカーフ' },
   hat: { name: 'ほしの ぼうし' },
   cape: { name: 'ことばの マント' }, // ワールド3 クリアの ごほうび
+  phones: { name: 'おとの ヘッドホン' }, // ワールド4 クリアの ごほうび
 };
 // クエストで つかう もちもの
 export const INV = {

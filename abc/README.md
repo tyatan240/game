@@ -124,7 +124,7 @@ abc/
 - 保存：`abc-adventure-v1` に `sentences:{}` を追加（`state.js` で補う）。
 - タイトル：こもじの もんを クリアすると「ワールド3（ことば）から」（`world3State()`）。おうちの ⚙️設定の **管理者モード** が オンなら、クリア まえでも ワールド2・3 を えらべる（`game/house.js` の `houseAdmin()`）。
 
-## ワールド4「おとの しま」（フォニックス・作成中：エリア1〜4）
+## ワールド4「おとの しま」（フォニックス・5エリア・実装済み）
 仕様：`docs/abc-world4-spec.md`。こもじの もりの みなみの ふなつきば（`exits` の `needs:{flag:'lowerClear'}`）か、タイトルの「ワールド4」から入る（`world4State()`：ワールド1・2を おえた じょうたい。ワールド3は いらない）。
 - **おと**：`data/phonics.js` の `SOUNDS`（`id`＝こもじ・`kana`＝おとの めやす・`key`＝その おとで はじまる ことば・`area`・`audio`）。iPad の よみあげは もじ1つの おとが にがてなので、**key の ことばを よみあげる**（`ui.sayPhon`）。ろくおんを `audio` に いれれば そちらを つかう。
 - **エリア**：`data/areas/w4beach.js`（おとの はまべ：s a t p i n）・`w4cave.js`（ひびきの ほらあな：c e h r m d）。チャプターは `areas.js` の `w4:true`（`sounds`・`quests`・`gate`）。
@@ -140,6 +140,9 @@ abc/
   - **おとで つくる**（`ui.spell`）：ことばを きいて もじタイルを じゅんに えらぶ（ことばの もじ＋ほかの もじ 2つ）。きろく `sp:jet`。
   - クエスト `on:'phon'` の rounds に `{t:'blend', word}`・`{t:'odd', words, answer}`・`{t:'spell', word}`。もんの もんだいは チャプターの `gateQ`。
   - よむ ことば：`phonics.js` の `CVC`（3もじ・え つき 32こ）。え は `art4.js`。
+- **第3回**：`w4tower.js`（おとの とう：sh・ch・th＝`DIGRAPHS`。とうの みみずく が おしえる）。もんばん 3にん（よむ・2もじの おと（`digQuestion`）・つくる）で かね（`world.bell4`。ワールド3の `bell` と べつ。とうの え は オブジェクトの `bellKey`・`openKey`）→ とうの もん（`final`）→ `flags.w4Clear`・`w4clears`・きがえ「おとの ヘッドホン」（`items` の `phones`、`drawCritter` の `opts.phones`）。
+- えいごの へや：「つなげて よむ」（`e4read`：ことばを よんで えを えらぶ。きろく `rd:`）・「おわりの おと」（`e4end`。きろく `end:`）。ならった おとだけで よめる ことば（`w4Reads()`）から でる。ごほうび 6こ（core.js）。きょうの ふくしゅう にも はいる。
+- 保護者レポート：「文字の音（ワールド4）」「自分で読めた単語」と ワールド4の クリア回数。
 
 ## ワールドごとの つづき（タイトル）
 - ワールド2・3が えらべるように なると（クリア または 管理者モード）、タイトルに ワールドごとの「つづきから」「はじめから」。うえの おおきな「つづきから」は さいごに あそんだ ワールド。

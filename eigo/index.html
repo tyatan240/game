@@ -93,6 +93,8 @@ import { sayLetter, unlockAudio, setAudioSettings } from '../abc/js/engine/audio
 import { record, newRecord, levelOf, pickTargets } from '../abc/js/game/learning.js';
 import { FRAMES, FRAME } from '../abc/js/data/sentences.js';
 import { knownOf } from '../abc/js/game/state.js';
+import { CVC } from '../abc/js/data/phonics.js';
+import '../abc/js/engine/art4.js';
 
 /* ========== ABCぼうけんの データ ========== */
 const ABC_KEY = 'abc-adventure-v1';
@@ -100,7 +102,7 @@ const abcSave = () => { try { return JSON.parse(localStorage.getItem(ABC_KEY) ||
 // ABCぼうけんで これまでに おぼえた もの（「はじめから」でも へらない。knownOf）
 const learnedLetters = () => knownOf(abcSave()).learned.filter(id => LETTER[id]);
 const learnedWords = () => knownOf(abcSave()).words.filter(id => WORD[id] && !WORD[id].future);
-const recKey = (tid, id) => tid.startsWith('ea') ? id : tid === 'ephon' ? 'ph:' + id : tid === 'e3sent' ? 's:' + id : 'w:' + id;
+const recKey = (tid, id) => tid.startsWith('ea') ? id : tid === 'ephon' ? 'ph:' + id : tid === 'e3sent' ? 's:' + id : tid === 'e4read' ? 'rd:' + id : tid === 'e4end' ? 'end:' + id : 'w:' + id;
 // がくしゅう きろくを ABCぼうけんの セーブに かく（records だけ。ほかは さわらない）
 function logAbc(key, ok, first) {
   try {
@@ -114,14 +116,16 @@ function logAbc(key, ok, first) {
 const W3 = kinds => learnedWords().filter(id => WORD[id].world === 3 && kinds.includes(WORD[id].kind));
 const learnedFrames = () => knownOf(abcSave()).sentences.filter(id => FRAME[id]);
 const phonWords = () => learnedWords().filter(id => /^[a-z]+$/i.test(WORD[id].word) && WORD[id].kind !== 'number'); // 1ごの ことば（かずは のぞく）
-const POOL = { letters: learnedLetters, words: learnedWords, w3talk: () => W3(['greet', 'feel']), w3count: () => W3(['number', 'color', 'shape']), w3sent: () => learnedFrames().flatMap(f => [f + ':0', f + ':1', f + ':2']), phon: phonWords };
+// ワールド4：ならった もじの おとだけで よめる 3もじの ことば
+const w4Reads = () => { const s = new Set(knownOf(abcSave()).sounds); return CVC.filter(id => WORD[id] && WORD[id].word.toLowerCase().split('').every(c => s.has(c))); };
+const POOL = { w4read: w4Reads, letters: learnedLetters, words: learnedWords, w3talk: () => W3(['greet', 'feel']), w3count: () => W3(['number', 'color', 'shape']), w3sent: () => learnedFrames().flatMap(f => [f + ':0', f + ':1', f + ':2']), phon: phonWords };
 const avail = t => (POOL[t.need] || learnedWords)().length;
 const MIN = 3;
 
 /* ========== もんだいを つくる ========== */
 const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = r(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function makeQ(tid, forced) {
-  if (tid === 'e3talk' || tid === 'e3count' || tid === 'e3sent' || tid === 'ephon') return makeQ3(tid, forced);
+  if (tid === 'e3talk' || tid === 'e3count' || tid === 'e3sent' || tid === 'ephon' || tid === 'e4read' || tid === 'e4end') return makeQ3(tid, forced);
   const isL = tid.startsWith('ea'), pool = isL ? learnedLetters() : learnedWords();
   const recs = abcSave().records || {}, keyed = Object.fromEntries(pool.map(id => [id, recs[recKey(tid, id)]]));
   const target = forced || pickTargets(pool, keyed, 1)[0];
@@ -151,6 +155,17 @@ function makeQ3(tid, forced) {
     const key = fr.id + ':' + ws.map(w => w.id).join('+');
     return { tid, key, id: key, rec: 's:' + fr.id, choicesId: shuf([...set]), ans, label: `「${fr.ja(ws)}」は えいごで どれ？`, main: '', voice: { speak: ans }, render: 'text sent', disp: x => x, name: x => x };
   }
+  if (tid === 'e4read' || tid === 'e4end') { // ワールド4：つなげて よむ（ことばを よんで えを えらぶ）／おわりの おと（ことばを きいて おわりの もじ）
+    const pool = w4Reads(), keyed = Object.fromEntries(pool.map(id => [id, recs[recKey(tid, id)]]));
+    const id = forced || pickTargets(pool, keyed, 1)[0], W = WORD[id], w = W.word.toLowerCase();
+    if (tid === 'e4end') {
+      const last = w[w.length - 1], others = shuf('abcdefghijklmnopqrstuvwxyz'.split('').filter(c => c !== last && !(last === 'c' && c === 'k') && !(last === 'k' && c === 'c'))).slice(0, 2);
+      return { tid, key: id, id, rec: 'end:' + id, choicesId: shuf([last, ...others]), ans: last, label: 'ことばを きいて、おわりの おとの もじを えらぼう', main: '', art: W.art, voice: W, listen: true, render: 'text phon', disp: x => x, name: x => `${x}（${w}）` };
+    }
+    const near = CVC.filter(x => x !== id && WORD[x].word.toLowerCase().split('').filter((c, i) => c === w[i]).length === 2);
+    const dist = shuf(near).concat(shuf(CVC.filter(x => x !== id && !near.includes(x)))).slice(0, 2);
+    return { tid, key: id, id, rec: 'rd:' + id, choicesId: shuf([id, ...dist]), ans: id, label: 'もじの おとを つなげて よもう。どの え かな？', main: w, art: null, voice: W, render: 'pic', disp: x => WORD[x].word.toLowerCase(), name: x => `${WORD[x].word.toLowerCase()}（${WORD[x].ja}）` };
+  }
   if (tid === 'ephon') { // ことばを きいて、はじめの もじを えらぶ
     const pool = phonWords(), keyed = Object.fromEntries(pool.map(id => [id, recs['ph:' + id]]));
     const id = forced || pickTargets(pool, keyed, 1)[0], W = WORD[id], first = W.word[0].toLowerCase();
@@ -175,6 +190,7 @@ function reviewItems() {
     if (/^[A-Z]$/.test(k) && letters.has(k)) it = { tid: 'ealisten', id: k };
     else if (k.startsWith('w:') && words.has(k.slice(2))) { const W = WORD[k.slice(2)]; it = { tid: W.world === 3 ? (['greet', 'feel'].includes(W.kind) ? 'e3talk' : ['number', 'color', 'shape'].includes(W.kind) ? 'e3count' : 'ewpic') : 'ewpic', id: W.id }; }
     else if (k.startsWith('ph:') && words.has(k.slice(3)) && phonWords().includes(k.slice(3))) it = { tid: 'ephon', id: k.slice(3) };
+    else if ((k.startsWith('rd:') || k.startsWith('end:')) && w4Reads().includes(k.slice(k.indexOf(':') + 1))) it = { tid: k.startsWith('rd:') ? 'e4read' : 'e4end', id: k.slice(k.indexOf(':') + 1) };
     if (!it) continue;
     const acc = rc.correct / rc.asked;
     it.score = (rc.due && rc.due <= now ? 2 : 0) + (1 - acc) * 2 + (rc.streak ? 0 : 1) - Math.min(1, (now - (rc.lastAsked || 0)) / 864e5 < 0.2 ? 1 : 0);

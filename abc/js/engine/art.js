@@ -295,6 +295,9 @@ export function drawCritter(ctx, kind, cx, cy, dir = 'down', step = 0, opts = {}
   }
   // ぼうし
   if (opts.hat) { ctx.fillStyle = '#7c6cf0'; ctx.beginPath(); ctx.moveTo(-7 + side, hy - 6); ctx.lineTo(side * 2, hy - 20); ctx.lineTo(7 + side, hy - 6); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ffd34f'; starPath(ctx, side * 2, hy - 20, 3.2, 1.4); ctx.fill(); ctx.beginPath(); ctx.arc(side - 1, hy - 11, 1.2, 0, 7); ctx.arc(side + 2.5, hy - 8.5, 1, 0, 7); ctx.fill(); }
+  // おとの ヘッドホン（ワールド4の ごほうび）
+  if (opts.phones) { ctx.strokeStyle = '#5a6bb8'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(side, hy + 1, 9.5, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+    ctx.fillStyle = '#ff8fb1'; ctx.strokeStyle = '#e0719a'; ctx.lineWidth = 1; [-1, 1].forEach(k => { if (side && k === -side) return; ctx.beginPath(); ctx.ellipse(side + k * 9, hy + 1.5, 2.6, 3.6, 0, 0, 7); ctx.fill(); ctx.stroke(); }); ctx.strokeStyle = K.line; ctx.lineWidth = 1.3; }
   ctx.restore();
 }
 

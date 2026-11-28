@@ -57,7 +57,7 @@ export function objective(S) {
       }
       if (!gateOpen(S, ch)) return { text: `「${AREAS[ch.area].OBJECTS.find(o => o.id === ch.gate).name}」で おとの おさらいを しよう！`, targets: [ch.gate], area: ch.area };
       if (ch.next && !S.areas.includes(ch.next)) return { text: `つぎの ばしょ「${AREAS[ch.next].name}」へ いこう！`, targets: ['area:' + ch.next], area: ch.area };
-      if (!ch.next) return { text: 'つぎの ばしょは いま じゅんびちゅう！ せんせいと おとの おさらいが できるよ', targets: [] };
+      if (!ch.next) return { text: ch.final ? 'おとの しま クリア！ じゆうに たんけん して おさらい しよう' : 'つぎの ばしょは いま じゅんびちゅう！ せんせいと おとの おさらいが できるよ', targets: [] };
       continue;
     }
     if (ch.lower) { // ワールド2：こもじ
