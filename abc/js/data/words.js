@@ -53,7 +53,7 @@ export const WORDS = [
   ...[['pig', 'ぶた'], ['igloo', 'かまくら（イグルー）'], ['egg', 'たまご', 'eggs'], ['hat', 'ぼうし'], ['pen', 'ペン'], ['nest', 'すばこ（とりの す）'],
     ['goat', 'やぎ'], ['octopus', 'たこ'], ['umbrella', 'かさ'], ['lion', 'ライオン'], ['bat', 'バット'], ['rat', 'ねずみ'], ['fan', 'せんぷうき'], ['van', 'ワゴンしゃ'], ['map', 'ちず'], ['cap', 'ぼうし（キャップ）'],
     ['hen', 'めんどり'], ['net', 'あみ'], ['jet', 'ジェットき'], ['bed', 'ベッド'], ['wig', 'かつら'], ['log', 'まるた'], ['box', 'はこ'], ['fox', 'きつね'], ['bun', 'まるい パン'], ['bug', 'むし'],
-    ['mug', 'マグカップ'], ['cup', 'カップ'], ['pup', 'こいぬ'], ['bus', 'バス'], ['top', 'こま'], ['web', 'くもの す'], ['zebra', 'しまうま'], ['yoyo', 'ヨーヨー'], ['queen', 'じょおうさま（かんむり）']]
+    ['mug', 'マグカップ'], ['cup', 'カップ'], ['pup', 'こいぬ'], ['bus', 'バス'], ['top', 'こま'], ['web', 'くもの す'], ['zebra', 'しまうま'], ['yoyo', 'ヨーヨー'], ['queen', 'じょおうさま（かんむり）'], ['chick', 'ひよこ', 'p_hen']]
     .map(([id, ja, art]) => ({ id, word: id, ja, art: art || 'p_' + id, speak: id, audio: null, place: 'おとの しま', world: 4, kind: 'phon' })),
 ];
 export const WORD = Object.fromEntries(WORDS.map(w => [w.id, w]));

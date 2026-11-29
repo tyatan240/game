@@ -23,8 +23,8 @@ export const MAP = [
   'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
 ];
 
-export const entries = { west: { x: 1, y: 10, dir: 'right' } };
-export const exits = [{ x: 0, y: 10, to: 'w4valley', entry: 'east' }];
+export const entries = { west: { x: 1, y: 10, dir: 'right' }, east: { x: 38, y: 10, dir: 'left' } };
+export const exits = [{ x: 0, y: 10, to: 'w4valley', entry: 'east' }, { x: 39, y: 10, to: 'w4tower', entry: 'west' }];
 
 export const NPCS = [
   { id: 'w4Elephant', kind: 'elephant', x: 6, y: 8, name: 'ぞうの せんせい', sounds: ['j', 'z'] },

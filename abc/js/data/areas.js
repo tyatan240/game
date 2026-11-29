@@ -14,6 +14,7 @@ import * as w4beach from './areas/w4beach.js';
 import * as w4cave from './areas/w4cave.js';
 import * as w4valley from './areas/w4valley.js';
 import * as w4village from './areas/w4village.js';
+import * as w4tower from './areas/w4tower.js';
 
 const mk = (id, name, m) => ({ id, name, MAP: m.MAP, NPCS: m.NPCS, OBJECTS: m.OBJECTS || [], SIGNS: m.SIGNS || [], CHESTS: m.CHESTS || [], entries: m.entries, exits: m.exits || [] });
 export const AREAS = {
@@ -32,8 +33,9 @@ export const AREAS = {
   w4cave: mk('w4cave', 'ひびきの ほらあな', w4cave),
   w4valley: mk('w4valley', 'つなげの たにま', w4valley),
   w4village: mk('w4village', 'なかまの むら', w4village),
+  w4tower: mk('w4tower', 'おとの とう', w4tower),
 };
-export const ORDER = ['island', 'forest', 'village', 'lake', 'garden', 'lower', 'w3plaza', 'w3market', 'w3studio', 'w3school', 'w3tower', 'w4beach', 'w4cave', 'w4valley', 'w4village'];
+export const ORDER = ['island', 'forest', 'village', 'lake', 'garden', 'lower', 'w3plaza', 'w3market', 'w3studio', 'w3school', 'w3tower', 'w4beach', 'w4cave', 'w4valley', 'w4village', 'w4tower'];
 
 // チャプター：もじを おぼえる → クエスト → もじの もん（おさらい）→ つぎの エリア
 export const CHAPTERS = [
@@ -54,7 +56,8 @@ export const CHAPTERS = [
   { area: 'w4beach', w4: true, letters: [], sounds: ['s', 'a', 't', 'p', 'i', 'n'], quests: ['w4hippo'], gate: 'w4gate1', gateLabel: ['s', 'a', 't'], next: 'w4cave' },
   { area: 'w4cave', w4: true, letters: [], sounds: ['c', 'e', 'h', 'r', 'm', 'd'], quests: ['w4echo'], gate: 'w4gate2', gateLabel: ['c', 'a', 't'], next: 'w4valley' },
   { area: 'w4valley', w4: true, letters: [], sounds: ['g', 'o', 'u', 'l', 'f', 'b'], quests: ['w4bridge'], gate: 'w4gate3', gateLabel: ['d', 'o', 'g'], gateQ: ['blend', 'blend', 'blend', 'first', 'last'], next: 'w4village' },
-  { area: 'w4village', w4: true, letters: [], sounds: ['j', 'z', 'w', 'v', 'y', 'x', 'q', 'k'], quests: ['w4shop', 'w4post'], gate: 'w4gate4', gateLabel: ['-', 'a', 't'], gateQ: ['blend', 'blend', 'odd', 'spell', 'spell'] },
+  { area: 'w4village', w4: true, letters: [], sounds: ['j', 'z', 'w', 'v', 'y', 'x', 'q', 'k'], quests: ['w4shop', 'w4post'], gate: 'w4gate4', gateLabel: ['-', 'a', 't'], gateQ: ['blend', 'blend', 'odd', 'spell', 'spell'], next: 'w4tower' },
+  { area: 'w4tower', w4: true, letters: [], sounds: ['sh', 'ch', 'th'], quests: ['w4bells'], gate: 'w4gate5', gateLabel: ['s', 'h'], gateQ: ['blend', 'blend', 'dig', 'spell', 'odd', 'last'], final: true },
 ];
 export const CHAPTER = Object.fromEntries(CHAPTERS.map(c => [c.area, c]));
 

@@ -272,6 +272,15 @@ export const QUESTS = [
       rounds: [{ t: 'spell', word: 'jet' }, { t: 'spell', word: 'van' }, { t: 'spell', word: 'box' }, { t: 'spell', word: 'web' }],
       after: [['ゆうびんやの ライオン', 'なふだが できた！ Thank you! きいた ことばを かける なんて すごい！']], reward: { star: 3 } },
   ] },
+  { id: 'w4bells', title: 'おとの とうの かね', requires: { w4: 'w4tower' }, steps: [
+    { id: 'one', on: 'phon', target: 'w4Guard1', goal: 'ペンギンの もんばんに こたえよう！', pre: [['ペンギンの もんばん', 'ことばを よんで、あう えを えらんでね！']],
+      rounds: [{ t: 'blend', word: 'fox' }, { t: 'blend', word: 'web' }], effect: [{ set: ['bell4', 1] }], after: [['ペンギンの もんばん', 'よく よめたね！ 1つめの かねが なったよ！']] },
+    { id: 'two', on: 'phon', target: 'w4Guard2', goal: 'かめの もんばんに こたえよう！', pre: [['かめの もんばん', 'この ことばに ある「2もじの おと」は どれかな？']],
+      rounds: [{ t: 'dig', word: 'fish' }, { t: 'dig', word: 'chick' }, { t: 'dig', word: 'three' }], effect: [{ set: ['bell4', 2] }], after: [['かめの もんばん', 'sh・ch・th、ばっちり！ 2つめの かねが なったよ！']] },
+    { id: 'three', on: 'phon', target: 'w4Guard3', goal: 'アヒルの もんばんに こたえよう！', pre: [['アヒルの もんばん', 'きいた ことばを もじで つくってね！']],
+      rounds: [{ t: 'spell', word: 'cup' }, { t: 'spell', word: 'hen' }], effect: [{ set: ['bell4', 3] }],
+      after: [['アヒルの もんばん', '3つめの かねが なった！ とうの もんが ひかっているよ！']], reward: { star: 3 } },
+  ] },
   { id: 'w3tower', title: 'ことばの とうの かね', requires: { w3: 'w3tower' }, steps: [
     { id: 'one', on: 'sentence', target: 'w3Guard1', goal: 'ひつじの もんばんに こたえよう！', frame: 'this', want: ['dogs'], picture: 'dog', pre: [['ひつじの もんばん', 'これは なにかな？ えいごで しょうかい してね。']],
       effect: [{ set: ['bell', 1] }], after: [['ひつじの もんばん', 'This is a dog! せいかい！ 1つめの かねが なったよ！']] },

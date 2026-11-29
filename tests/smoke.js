@@ -407,13 +407,15 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
         await p.evaluate(() => { S.points = 0; save(); });
         await p.click(`[data-act=tready][data-arg="${key}"]`); await p.click('#ov [data-act=tstart]');
         await p.waitForFunction(g => { const t = g ? __eigo.test : test; return t && t.phase === 'run'; }, g, { timeout: 8000 });
-        await p.evaluate(([g, full]) => { const t = g ? __eigo.test : test; t.ok = full ? t.n : t.need; t.i = t.n; t.t0 = performance.now() - t.limit; }, [g, full]);
+        // れんしゅうで おなじ せいかい かずなら もらえる ⭐（1もんずつ＋ごうかくライン ボーナス）を さきに けいさん
+        const prac = await p.evaluate(([g, full, room]) => { const t = g ? __eigo.test : test; t.ok = full ? t.n : t.need; const grp = { sansu: 'types', kokugo: 'ktypes', eigo: 'etypes' }[room];
+          const v = t.ok * S.settings[grp][t.tid].pts * S.settings.practiceMul + S.settings.practiceBonus; t.i = t.n; t.t0 = performance.now() - t.limit; return v; }, [g, full, room]);
         await p.waitForSelector('#ov .pop');
-        res.push([room, full, await p.evaluate(() => S.points), /⭐＋/.test(await p.textContent('#ov'))]);
+        res.push([room, full, await p.evaluate(() => S.points), /テストボーナス ⭐10/.test(await p.textContent('#ov')), prac]);
         await p.click('#ov [data-act=close] >> nth=0');
       }
     }
-    ok(res.every(([, full, pts, shown]) => pts === (full ? 13 : 10) && shown), 'さんすう・こくご・えいご：2かいめ からの ごうかくで ⭐10（ぜんもん せいかいは ＋3）' + JSON.stringify(res));
+    ok(res.every(([, full, pts, shown, prac]) => pts === prac + 10 + (full ? 3 : 0) && pts >= prac + 10 && shown), 'さんすう・こくご・えいご：2かいめ からの ごうかくは れんしゅうぶん ＋ テストボーナス ⭐10（ぜんもん せいかいは ＋3）' + JSON.stringify(res));
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 
@@ -1131,7 +1133,46 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     for (const id of ['w4Tiger', 'w4Tiger', 'w4Lion', 'w4Lion']) await talk(id);
     ok(await p.evaluate(() => __abc.S.quests.w4shop === 'done' && __abc.S.quests.w4post === 'done' && __abc.S.records['fam:at'] && __abc.S.records['sp:jet']) && seen['snd-odd'] && seen.spell, 'なかまさがし（fam:）・おとで つくる（もじタイルを ならべる・sp:）');
     await talk('w4gate4');
-    ok(await p.evaluate(() => __abc.S.world.gate_w4village === 'open' && /じゅんびちゅう/.test(__abc.objective().text) && __abc.S.sounds.length === 26), 'むらの もん（よむ・なかま・つくる）→ つぎは じゅんびちゅう（おと 26こ）');
+    ok(await p.evaluate(() => __abc.S.world.gate_w4village === 'open' && /おとの とう/.test(__abc.objective().text) && __abc.S.sounds.length === 26), 'むらの もん（よむ・なかま・つくる）→ つぎは おとの とう（おと 26こ）');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
+  console.log('20j. ABCぼうけん ワールド4 第3回（おとの とう・クリア・えいごの へや）');
+  {
+    const p = await page({ width: 1024, height: 768 });
+    await p.goto(B + 'index.html');
+    await p.evaluate(() => { const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''); localStorage.setItem('abc-adventure-v1', JSON.stringify({ v: 1, t: 1, started: true, clears: 1, w2clears: 1, stars: 50, starsSent: 50, learned: L, lower: L.map(x => x.toLowerCase()),
+      sounds: 'satpincehrmdgoulfbjzwvyxqk'.split(''), flags: { intro: true, bossCleared: true, bridgeOpen: true, alphabetClear: true, lowerClear: true, w4intro: true }, quests: { w4hippo: 'done', w4echo: 'done', w4bridge: 'done', w4shop: 'done', w4post: 'done' },
+      world: { gate: 'open', gate_lower: 'open', gate_w4beach: 'open', gate_w4cave: 'open', gate_w4valley: 'open', gate_w4village: 'open', bell: 2 }, areas: ['island', 'lower', 'w4beach', 'w4cave', 'w4valley', 'w4village'], hero: { x: 36.5, y: 10.8, dir: 'right', area: 'w4village' } })); });
+    await p.goto(B + 'abc/index.html'); await p.waitForTimeout(600); await p.click('#cont'); await p.waitForTimeout(1200);
+    ok(await p.evaluate(() => /おとの とう/.test(__abc.objective().text)), 'むらの もんの つぎは「おとの とう」');
+    const seen = {};
+    const drive = async () => { for (let k = 0; k < 400; k++) {
+      if (await p.$('.dlg')) { await p.keyboard.press('Enter'); await p.waitForTimeout(60); continue; }
+      if (await p.$('.w4spell .stile:not([disabled])') && !(await p.$('.w4spell .sslots.merge'))) { const s = await p.evaluate(() => window.__abcSpell), f = await p.$$eval('.w4spell .sslots i.on', x => x.length);
+        const idx = await p.evaluate(ch => [...document.querySelectorAll('.w4spell .stile')].findIndex(b => !b.disabled && b.textContent === ch), s.word[f]); if (idx >= 0) await p.click(`.w4spell .stile[data-i="${idx}"]`); await p.waitForTimeout(150); continue; }
+      if (await p.$('.quiz .ch')) { const q = await p.evaluate(() => window.__abcQ); seen[q.kind] = true; const bt = await p.$(`.quiz .ch[data-v="${q.answer}"]:not(.ok)`); if (bt) await bt.click(); await p.waitForTimeout(1450); continue; }
+      if (await p.$('.w4teach .go')) { if (!seen.card) seen.card = await p.evaluate(() => document.querySelector('.w4teach').textContent); await p.click('.w4teach .go'); continue; }
+      if (await p.$('.notice .go')) { await p.click('.notice .go'); continue; }
+      if (await p.evaluate(() => __abc.mode === 'play')) return; await p.waitForTimeout(120); } };
+    const talk = async id => { await p.evaluate(i => __abc.approach(i), id); await p.keyboard.press('Enter'); await p.waitForTimeout(300); await drive(); };
+    await p.evaluate(() => __abc.goArea('w4tower', 'west')); await p.waitForTimeout(1500); await drive();
+    await talk('w4Owl5');
+    ok(await p.evaluate(() => ['sh', 'ch', 'th'].every(x => __abc.S.sounds.includes(x))) && /s と h で ひとつ/.test(seen.card || '') && seen['snd-dig'], 'とうの みみずく：sh・ch・th（2もじで ひとつの おと）');
+    for (const id of ['w4Guard1', 'w4Guard2', 'w4Guard3']) await talk(id);
+    ok(await p.evaluate(() => __abc.S.quests.w4bells === 'done' && __abc.S.world.bell4 === 3 && __abc.S.world.bell === 2), 'おとの とうの かね 3つ（ワールド3の とうの かねとは べつ）');
+    await talk('w4gate5');
+    const r = await p.evaluate(() => ({ clear: __abc.S.flags.w4Clear, n: __abc.S.w4clears, item: __abc.S.items.includes('phones'), wear: __abc.S.wear.phones, obj: __abc.objective().text, sounds: __abc.S.sounds.length }));
+    ok(r.clear && r.n === 1 && r.item && r.wear && /クリア/.test(r.obj) && r.sounds === 29, 'おとの とうの もん → ワールド4 クリア・おとの ヘッドホン（おと 29）' + JSON.stringify(r));
+    // えいごの へや：つなげて よむ／おわりの おと
+    await p.goto(B + 'eigo/index.html#tests'); await p.waitForTimeout(700);
+    ok(await p.isVisible('[data-act=tready][data-arg="e4read-1"]') && await p.isVisible('[data-act=tready][data-arg="e4end-1"]'), 'えいごの へやに「つなげて よむ」「おわりの おと」の テスト');
+    await p.click('[data-act=tready][data-arg="e4read-1|p"]'); await p.click('#ov [data-act=tstart]');
+    await p.waitForFunction(() => __eigo.test && __eigo.test.phase === 'run', null, { timeout: 8000 });
+    const q = await p.evaluate(() => ({ main: __eigo.test.cur.main, ans: __eigo.test.cur.ans, n: __eigo.test.cur.choicesId.length, lim: __eigo.test.limit }));
+    ok(q.main === q.ans && q.n === 3 && q.lim > 0, 'つなげて よむ：ことばを よんで えを えらぶ（じかん あり）' + JSON.stringify(q));
+    await p.goto(B + 'index.html'); await p.waitForTimeout(500);
+    ok(await p.evaluate(() => ['e4read', 'e4end'].every(t => [1, 2, 3].every(l => ITEMS.some(i => i.test === `${t}-${l}` && thumb(i).includes('<svg'))))), 'えいごの テストの ごほうび（6こ）');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 

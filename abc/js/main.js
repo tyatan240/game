@@ -11,7 +11,7 @@ import { SPELLS } from './data/combos.js';
 import { FRAME, sentenceKey } from './data/sentences.js';
 import { drawStall, drawBoard, drawTower } from './engine/art3.js';
 import './engine/art4.js';
-import { SOUND, PHON_WORDS, PHON_LAST, CVC, FAM } from './data/phonics.js';
+import { SOUND, PHON_WORDS, PHON_LAST, CVC, FAM, DIGRAPHS, DIG_WORDS } from './data/phonics.js';
 import { START, ITEMS, INV, STORY, GIFTS } from './data/world1.js';
 import { AREAS, ORDER, CHAPTER, CHAPTERS, WHERE } from './data/areas.js';
 import { W, H, area, setArea, tileAt, isWater, isPath, things, move, facing, heroTile, markPos, exitAt, exitOpen, isOpenGate, vinesKey, solidAt, inside, unstick } from './game/world.js';
@@ -167,7 +167,7 @@ function draw(t) {
     else if (k === 'lettergate') list.push([Y + TS, at(X, Y, () => drawLetterGate(ctx, CHAPTER[o.ref.area].lower ? ['a', 'b', 'c', 'x', 'y', 'z'] : CHAPTER[o.ref.area].gateLabel || CHAPTER[o.ref.area].letters, isOpenGate(o, S), t))]);
     else if (k === 'stall') list.push([Y + TS - 2, at(X, Y, () => drawStall(ctx, o.ref.color, o.ref.goods))]);
     else if (k === 'board') list.push([Y + TS - 2, at(X, Y, () => drawBoard(ctx, [S.world.sign1, S.world.sign2, S.world.sign3]))]);
-    else if (k === 'tower') list.push([bottom, at(X, Y, () => drawTower(ctx, S.world.bell || 0, S.world.gate_w3tower === 'open', t))]);
+    else if (k === 'tower') list.push([bottom, at(X, Y, () => drawTower(ctx, S.world[o.ref.bellKey || 'bell'] || 0, S.world[o.ref.openKey || 'gate_w3tower'] === 'open', t))]);
     else if (k === 'castlegate') list.push([bottom, at(X, Y, () => drawCastle(ctx, S.world.gate_garden === 'open', t))]);
     else if (k === 'sunstone') list.push([Y + TS - 2, at(X, Y, () => drawSunstone(ctx, t))]);
     else if (k === 'mound') list.push([Y + TS - 2, at(X, Y, () => drawMound(ctx, S.world.mound === 'dug'))]);
@@ -190,7 +190,7 @@ function draw(t) {
     const p = trail[Math.max(0, trail.length - 18)];
     list.push([p.y, () => { ctx.setTransform(s, 0, 0, s, px(p.x), py(p.y)); drawCritter(ctx, 'cat', 0, 0, p.dir, hero.moving ? hero.step : 0, { small: true }); }]);
   }
-  list.push([hero.y, () => { ctx.setTransform(s, 0, 0, s, px(hero.x), py(hero.y)); drawCritter(ctx, 'fox', 0, 0, hero.dir, hero.moving ? hero.step : 0, { scarf: S.wear.scarf, hat: S.wear.hat, cape: S.wear.cape }); }]);
+  list.push([hero.y, () => { ctx.setTransform(s, 0, 0, s, px(hero.x), py(hero.y)); drawCritter(ctx, 'fox', 0, 0, hero.dir, hero.moving ? hero.step : 0, { scarf: S.wear.scarf, hat: S.wear.hat, cape: S.wear.cape, phones: S.wear.phones }); }]);
   list.sort((a, b) => a[0] - b[0]).forEach(([, f]) => { f(); ctx.setTransform(1, 0, 0, 1, 0, 0); });
   // ハチ（しまの はなばたけ）
   if (A.id === 'island' && S.world.bees) {
@@ -694,7 +694,7 @@ async function soundTeacher(n) {
     await sayH([[n.name, 'こんにちは！ おとの しまへ ようこそ。'], [n.name, `もじには「なまえ」と「おと」が あるんだよ。${n.sounds.join('・')} の おとを おしえて あげるね！`]]);
     await ui.teachSounds(n.sounds);
     const pool = [...new Set([...S.sounds, ...n.sounds])];
-    await ui.quiz(shuffle(n.sounds).map(id => soundQuestion(SOUND[id].key, SOUND[id].pos || 'first', pool, 3)), { title: `${n.name}の クイズ`, onAnswer: answerLog });
+    await ui.quiz(shuffle(n.sounds).map(id => id.length > 1 ? digQuestion(SOUND[id].key) : soundQuestion(SOUND[id].key, SOUND[id].pos || 'first', pool, 3)), { title: `${n.name}の クイズ`, onAnswer: answerLog });
     for (const x of n.sounds) if (!S.sounds.includes(x)) S.sounds.push(x);
     S.stars += 2; persist(); await ui.starFly(2, hud);
     await sayH([[n.name, `${n.sounds.join('・')} の おと、おぼえたね！ ことばを きくと、はじめの おとが きこえるよ。`]]);
@@ -702,7 +702,7 @@ async function soundTeacher(n) {
   } else {
     await sayH([[n.name, 'おとの おさらい しよう！']]);
     const id = n.sounds[(Math.random() * n.sounds.length) | 0], pos = SOUND[id].pos || 'first', ws = phonWordsFor(id, pos), w = ws[(Math.random() * ws.length) | 0] || SOUND[id].key;
-    await ui.quiz([soundQuestion(w, pos, S.sounds, 4)], { title: 'おさらい', onAnswer: answerLog });
+    await ui.quiz([id.length > 1 ? digQuestion(SOUND[id].key) : soundQuestion(w, pos, S.sounds, 4)], { title: 'おさらい', onAnswer: answerLog });
     await sayH([[n.name, 'Good job! よく できました！']]);
   }
 }
@@ -714,6 +714,7 @@ function phonRound(r) {
       voice: WORD[s.key], silent: true, okVoice: WORD[r.answer], recKey: 'snd:' + r.sound, label: id => `${WORD[id].word}（${r.sound} の おと）` };
   }
   if (r.t === 'blend') return blendQuestion(r.word);
+  if (r.t === 'dig') return digQuestion(r.word);
   if (r.t === 'odd') return oddQuestion(r.words, r.answer);
   return soundQuestion(r.word, r.t, S.sounds || [], 3);
 }
@@ -725,6 +726,12 @@ function blendQuestion(word) {
   const ch = shuffle([word, ...shuffle(near).slice(0, 2), ...shuffle(CVC.filter(x => x !== word && !near.includes(x)))].slice(0, 3));
   return { kind: 'snd-blend', target: word, answer: word, choices: ch, render: 'pic', en: ui.blendTiles(w, kanaOf), prompt: 'ひかる もじの おとを つなげて よもう。どの え かな？',
     silent: true, hintVoice: WORD[word], okVoice: WORD[word], recKey: 'rd:' + word, label: id => WORD[id].word.toLowerCase() };
+}
+// 2もじの おと（sh・ch・th）：ことばを きいて、はいっている 2もじの おとを えらぶ
+function digQuestion(word) {
+  const dg = DIG_WORDS[word], w = WORD[word].word.toLowerCase(), ch = shuffle(DIGRAPHS);
+  return { kind: 'snd-dig', target: dg, answer: dg, choices: ch, render: 'opt', opts: Object.fromEntries(ch.map(x => [x, { text: x }])), picture: WORD[word].art,
+    prompt: `「${w.replace(dg, '＿＿')}」に はいる 2もじの おとは どれ？`, voice: WORD[word], okVoice: WORD[word], recKey: 'snd:' + dg, label: x => `${x}（${w}）` };
 }
 // なかまさがし：おしりの おとが ちがう ことばを えらぶ（ことばを ぜんぶ よみあげる）
 function oddQuestion(words, answer) {
@@ -770,6 +777,7 @@ async function w4Gate(ob) {
     if (k === 'last') return { t: 'last', word: lasts.pop() };
     if (k === 'blend') return { t: 'blend', word: reads.pop() };
     if (k === 'spell') return { t: 'spell', word: reads.pop() };
+    if (k === 'dig') return { t: 'dig', word: shuffle(Object.keys(DIG_WORDS))[0] };
     const g = shuffle(fams[(Math.random() * fams.length) | 0]).slice(0, 3), other = shuffle(CVC.filter(id => !g.includes(id) && FAM(WORD[id].word.toLowerCase()) !== FAM(WORD[g[0]].word.toLowerCase())))[0];
     return { t: 'odd', words: [...g, other], answer: other };
   }).filter(r => r.word || r.words);
@@ -777,6 +785,14 @@ async function w4Gate(ob) {
   S.world[key] = 'open'; sfx.unlock(); persist();
   await playFx('burst', 1.0, { c: center(ob) });
   S.stars += 3; persist(); await ui.starFly(3, hud);
+  if (ch.final) { // ワールド4 クリア：おとの ヘッドホン
+    S.flags.w4Clear = true; S.w4clears = (S.w4clears || 0) + 1;
+    const had = S.items.includes('phones'); if (!had) S.items.push('phones'); S.wear.phones = true;
+    S.stars += 5; persist(); await ui.starFly(5, hud);
+    await ui.notice('おとの しま クリア！', 'しまの みんなの ことばが もどったよ！<br>もじの おとを つなげて、じぶんで えいごの ことばが よめる ように なったね！');
+    await ui.notice(had ? 'おとの ヘッドホン' : 'おとの ヘッドホンを もらった！', 'メニューの「もちもの」で つけたり はずしたり できるよ。<br>えいごの「べんきょう」にも「つなげて よむ」が ふえたよ。', ui.heroPic(S.wear, 120));
+    return;
+  }
   if (ch.next) await ui.notice('もんが ひらいた！', `つぎは「${AREAS[ch.next].name}」へ いこう！`);
   else await ui.notice('もんが ひらいた！', 'この さきは いま じゅんびちゅう！ たのしみに まっててね。<br>せんせいたちと おとの おさらいも できるよ。');
 }

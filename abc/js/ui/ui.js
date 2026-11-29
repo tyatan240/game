@@ -327,10 +327,10 @@ export function magic(st, { title = 'ことばを くみあわせよう！', che
 export const sayPhon = id => { const s = SOUND[id], w = WORD[s.key]; sayLetter({ audio: s.audio, speak: w.speak }); };
 export function teachSounds(ids) {
   return new Promise(resolve => {
-    const kw = id => { const w = WORD[SOUND[id].key].word.toLowerCase(), pos = SOUND[id].pos, k = pos === 'last' ? w.length - 1 : pos === 'mid' ? Math.floor(w.length / 2) : 0; return `${w.slice(0, k)}<em>${w[k]}</em>${w.slice(k + 1)}`; };
+    const kw = id => { const w = WORD[SOUND[id].key].word.toLowerCase(), n = id.length, pos = SOUND[id].pos, k = pos === 'last' ? w.lastIndexOf(id) : pos === 'mid' ? Math.floor(w.length / 2) : Math.max(0, w.indexOf(id)); return `${w.slice(0, k)}<em>${w.slice(k, k + n)}</em>${w.slice(k + n)}`; };
     const el = open(h(`<div class="modal"><div class="card teach w4teach">
       <div class="small">もじの おと</div>
-      <div class="w4sounds">${ids.map(id => `<button class="w4s" data-id="${id}"><b class="sl">${SOUND[id].label || id}</b><span class="art"></span><span class="kw">${kw(id)}</span><small>なまえ「${LETTER[id.toUpperCase()].name}」<br>おと「<b>${SOUND[id].kana}</b>」</small></button>`).join('')}</div>
+      <div class="w4sounds">${ids.map(id => `<button class="w4s" data-id="${id}"><b class="sl">${SOUND[id].label || id}</b><span class="art"></span><span class="kw">${kw(id)}</span><small>${LETTER[id.toUpperCase()] ? `なまえ「${LETTER[id.toUpperCase()].name}」` : `${id[0]} と ${id[1]} で ひとつ`}<br>おと「<b>${SOUND[id].kana}</b>」</small></button>`).join('')}</div>
       <div class="w4note">もじには「なまえ」と「おと」が あるよ。タップすると その おとが はいった ことばが きこえるよ（ピンクの もじが その おと）</div>
       <button class="go">おぼえた！ クイズへ</button></div></div>`), () => done());
     const done = () => { sfx.tap(); close(); resolve(); };

@@ -56,6 +56,9 @@ const ETYPES=[
  {id:'e3count',name:'かず・いろ・かたち',ex:'ふうせん 3こ → three',pts:2,need:'w3count'},
  {id:'e3sent',name:'えいごの ぶん',ex:'「わたしは ねむい」→ I\'m sleepy.',pts:3,need:'w3sent'},
  {id:'ephon',name:'はじめの おと',ex:'apple の はじめの おと → a',pts:2,need:'phon'},
+ // ワールド4「おとの しま」（ABCぼうけんで おぼえた もじの おとから でる）
+ {id:'e4read',name:'つなげて よむ',ex:'c・a・t → ねこの え',pts:3,need:'w4read'},
+ {id:'e4end',name:'おわりの おと',ex:'dog の おわりの おと → g',pts:2,need:'w4read'},
 ];
 const ETYPE=Object.fromEntries(ETYPES.map(t=>[t.id,t]));
 
@@ -228,6 +231,12 @@ const ITEMS=[
  {id:'a_handbell',cat:'acc',name:'ハンドベル',test:'ephon-1'},
  {id:'h_headphones',cat:'hat',name:'ヘッドホン',test:'ephon-2'},
  {id:'w_soundwave',cat:'wall',name:'おとの かべ',test:'ephon-3'},
+ {id:'a_cvcbook',cat:'acc',name:'よめる えほん',test:'e4read-1'},
+ {id:'h_letterband',cat:'hat',name:'cat の カチューシャ',test:'e4read-2'},
+ {id:'u_wordtiles',cat:'furn',name:'ことばの タイル',test:'e4read-3',box:'214 196 84 60'},
+ {id:'a_echoshell',cat:'acc',name:'こだまの かいがら',test:'e4end-1'},
+ {id:'h_soundbow',cat:'hat',name:'おとの リボン',test:'e4end-2'},
+ {id:'w_phonicswall',cat:'wall',name:'よめる ことばの かべ',test:'e4end-3'},
 
  /* 🌈 ゆめの ごほうび（⭐1000 いじょう。dream:true。おみせの ✨スペシャルの いちばん うえ） */
  {id:'o_heartdress',cat:'outfit',name:'きらきら ハートの へんしんドレス',price:1000,dream:true},
@@ -992,6 +1001,20 @@ Object.assign(WALLX,{
 Object.assign(FLOORX,{
  f_shapesrug:()=>{let s=`<rect y="200" width="360" height="100" fill="#e9c89d"/><rect x="36" y="212" width="288" height="78" rx="14" fill="#fffaf0" stroke="#c3a8ff" stroke-width="4"/>`;const cs=['#ff5a5f','#4f8fff','#ffd23f','#4fbf5f','#ff8fc8'];for(let i=0;i<5;i++){const x=72+i*54,y=251,c=cs[i];s+=i%3===0?`<polygon points="${star(x,y,14,6)}" fill="${c}"/>`:i%3===1?`<circle cx="${x}" cy="${y}" r="12" fill="${c}"/>`:`<rect x="${x-11}" y="${y-11}" width="22" height="22" fill="${c}"/>`}return s},
 });
+/* ---------- ワールド4「おとの しま」の ごほうび（えいごの へや e4read・e4end）---------- */
+const TXT=(x,y,s,t,col='#fff')=>`<text x="${x}" y="${y}" text-anchor="middle" font-family="M PLUS Rounded 1c, sans-serif" font-weight="800" font-size="${s}" fill="${col}">${t}</text>`;
+Object.assign(ACC,{
+ a_cvcbook:`<g transform="translate(152 172) rotate(-8)"><rect x="-20" y="-15" width="40" height="28" rx="3" fill="#8fc8ff" stroke="#5a96d8" stroke-width="2.5"/><line x1="0" y1="-15" x2="0" y2="13" stroke="#5a96d8" stroke-width="2"/>${TXT(-10,3,10,'cat')}${TXT(10,3,10,'dog')}</g>`,
+ a_echoshell:`<g transform="translate(154 170) rotate(-10)"><path d="M0 14 L-16 -8 Q0 -22 16 -8 Z" fill="#ffd0e0" stroke="#e08aa8" stroke-width="2.5" stroke-linejoin="round"/><path d="M0 14 L-8 -12 M0 14 L0 -16 M0 14 L8 -12" stroke="#e08aa8" stroke-width="1.8"/><path d="M20 -14 q6 4 6 12 M25 -20 q10 8 9 20" fill="none" stroke="#8fc8ff" stroke-width="2.5" stroke-linecap="round"/></g>`,
+});
+Object.assign(HAT,{
+ h_letterband:`<path d="M46 86 Q100 54 154 86" fill="none" stroke="#ff8fb1" stroke-width="7" stroke-linecap="round"/>${[['c',72,70,'#8fc8ff'],['a',100,62,'#ffd34f'],['t',128,70,'#8fd46d']].map(([t,x,y,col])=>`<circle cx="${x}" cy="${y}" r="11" fill="${col}" stroke="#fff" stroke-width="2.5"/>${TXT(x,y+5,14,t)}`).join('')}`,
+ h_soundbow:`<g transform="translate(132 60)"><path d="M0 0 L-18 -12 L-18 12 Z M0 0 L18 -12 L18 12 Z" fill="#c3a8ff" stroke="#8a6ae0" stroke-width="2.5" stroke-linejoin="round"/><circle r="5" fill="#8a6ae0"/><path d="M24 -18 v14 a4 4 0 1 1 -3 -4" fill="none" stroke="#5a6bb8" stroke-width="2.5" stroke-linecap="round"/></g>`,
+});
+FURN.u_wordtiles=()=>`<ellipse cx="256" cy="252" rx="40" ry="4" fill="#000" opacity=".08"/>${[[220,226,'#ff8fb1','c'],[244,226,'#ffd34f','a'],[268,226,'#8fd46d','t'],[232,204,'#8fc8ff','d'],[256,204,'#c3a8ff','o']].map(([x,y,c,t])=>`<rect x="${x}" y="${y}" width="22" height="22" rx="3" fill="${c}" stroke="#fff" stroke-width="2"/>${TXT(x+11,y+17,16,t)}`).join('')}`;
+Object.assign(WALLX,{
+ w_phonicswall:()=>{let s=`<rect width="360" height="200" fill="#f3fbff"/>`;const ws=['cat','dog','sun','pig','hen','bus','fox','cup'],cs=['#ff8fb1','#8fc8ff','#ffd34f','#8fd46d'];ws.forEach((w,i)=>{const x=46+(i%4)*90,y=60+Math.floor(i/4)*80;s+=`<rect x="${x-34}" y="${y-26}" width="68" height="40" rx="10" fill="${cs[i%4]}" opacity=".35"/>${TXT(x,y+2,24,w,'#5a6bb8')}`});return s},
+});
 /* ---------- れんぞくの ごほうび ---------- */
 HAT.h_gambaricrown=flowerCrown()+`<polygon points="${star(100,42,13,5.5)}" fill="#ffd34f" stroke="#e5a91c" stroke-width="2.5" stroke-linejoin="round"/><path d="M150 82 q16 4 18 22 M150 82 q10 10 4 26" stroke="#ff8fb1" stroke-width="5" fill="none" stroke-linecap="round"/>`;
 FURN.u_bigtrophy=()=>`<ellipse cx="272" cy="276" rx="30" ry="6" fill="rgba(0,0,0,.1)"/><rect x="250" y="254" width="44" height="20" rx="3" fill="#a06a3e"/><rect x="262" y="236" width="20" height="20" fill="#ffd34f" stroke="#e5a91c" stroke-width="2"/><path d="M248 176 h48 v12 q0 36 -24 46 q-24 -10 -24 -46 z" fill="#ffd34f" stroke="#e5a91c" stroke-width="3"/><path d="M248 186 q-16 0 -14 14 q2 12 18 14 M296 186 q16 0 14 14 q-2 12 -18 14" fill="none" stroke="#e5a91c" stroke-width="4"/><polygon points="${star(272,200,10,4.5)}" fill="#fff6a8"/><text x="272" y="268" font-size="10" font-weight="800" text-anchor="middle" fill="#fff">30にち</text>`;
@@ -1003,7 +1026,7 @@ function thumb(it){
 const tabs=(list,cur,act)=>`<div class="tabs">${list.map(([k,l])=>`<button class="${k===cur?'on':''}" data-act="${act}" data-arg="${k}">${l}</button>`).join('')}</div>`;
 
 /* ---------- さんすうの テスト（ていぎ）---------- */
-const TBASE={add1:4,add21:7,add22:12,sub1:4.5,sub21:8,sub22:14,mul1:4,mul2:4.5,clock1:7,clock2:10,k1yomi:5,k1kaki:5,k2yomi:6,k2kaki:6,kotoba:8,yomi:15,kata:6,bun:10,ealisten:5,eaname:5,ewlisten:6,ewpic:6,e3talk:7,e3count:7,e3sent:12,ephon:7}; // 1もん あたりの きほん びょうすう
+const TBASE={add1:4,add21:7,add22:12,sub1:4.5,sub21:8,sub22:14,mul1:4,mul2:4.5,clock1:7,clock2:10,k1yomi:5,k1kaki:5,k2yomi:6,k2kaki:6,kotoba:8,yomi:15,kata:6,bun:10,ealisten:5,eaname:5,ewlisten:6,ewpic:6,e3talk:7,e3count:7,e3sent:12,ephon:7,e4read:9,e4end:7}; // 1もん あたりの きほん びょうすう
 const TLV=[{n:10,need:9,mul:1,medal:'🥉',name:'テスト1'},{n:15,need:14,mul:.8,medal:'🥈',name:'テスト2'},{n:20,need:20,mul:.65,medal:'🥇',name:'テスト3'}];
 const testLimit=(tid,lv)=>Math.round(TLV[lv].n*TBASE[tid]*TLV[lv].mul*S.settings.testScale);
 const testItem=key=>ITEMS.find(i=>i.test===key);
