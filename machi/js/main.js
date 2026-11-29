@@ -150,7 +150,7 @@ function nameTag(o, t) {
 const ranchOf = () => town.objects.find(o => o.type === 'ranch');
 const rpets = new Map(), petImgs = new Map();
 function petImage(pt) {
-  const key = [pt.id, pt.food, pt.form || '', loveOf(pt.id) >= 5 ? 'r' : ''].join(':');
+  const key = [pt.id, pt.food, pt.form || '', loveOf(pt.id) >= 5 ? 'r' : '', pt.size || '', pt.art && PET_ART[pt.art] ? 'a' : ''].join(':');
   let im = petImgs.get(key); if (!im) { im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(petSVG(pt, 100).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); petImgs.set(key, im); }
   return im;
 }

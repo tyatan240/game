@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>モコの おえかき ― モコの おべんきょうハウス</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon-192.png">
+<meta name="theme-color" content="#ffd6e4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="おべんきょうハウス">
+<meta name="sw" content="../sw.js">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../common/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="oe">
+  <header class="otop">
+    <a class="obtn" href="../index.html">← おうち</a>
+    <b class="otitle">🎨 おえかき</b>
+    <button class="obtn" id="guideBtn">ガイド</button>
+    <button class="obtn" id="galBtn">えの いちらん</button>
+  </header>
+  <div class="ostage">
+    <div class="paper" id="paper">
+      <svg class="guide" id="guide" viewBox="0 0 512 512" aria-hidden="true"><circle cx="256" cy="270" r="170" fill="none" stroke="#f3c6d6" stroke-width="6" stroke-dasharray="16 14"/><path d="M110 470 H402" stroke="#f3c6d6" stroke-width="6" stroke-dasharray="16 14"/><circle cx="200" cy="250" r="14" fill="#f8dbe6"/><circle cx="312" cy="250" r="14" fill="#f8dbe6"/></svg>
+      <canvas id="cv" width="512" height="512" aria-label="がようし"></canvas>
+      <canvas id="ui" width="512" height="512" aria-hidden="true"></canvas>
+    </div>
+    <div class="opanel">
+      <div class="tools" id="tools">
+        <button data-tool="pen" data-w="6" title="ほそい ペン">✏️<small>ほそい</small></button>
+        <button data-tool="pen" data-w="14" class="on" title="ペン">🖍️<small>ふつう</small></button>
+        <button data-tool="pen" data-w="30" title="ふとい ペン">🖌️<small>ふとい</small></button>
+        <button data-tool="erase" data-w="26" title="けしゴム">🧽<small>けす</small></button>
+        <button data-tool="fill" title="ぬる">🪣<small>ぬる</small></button>
+        <button data-tool="stamp" title="スタンプ">⭐<small>スタンプ</small></button>
+        <button id="undoBtn" title="ひとつ もどす">↶<small>もどす</small></button>
+        <button id="clearBtn" title="ぜんぶ けす">🗑️<small>ぜんぶ</small></button>
+      </div>
+      <div class="colors" id="colors"></div>
+      <div class="sedit" id="sedit" hidden>
+        <button data-se="small">➖</button><button data-se="big">➕</button><button data-se="rot">↻</button><button data-se="flip">↔</button><button data-se="color">🎨</button><button data-se="del">🗑️</button><button data-se="ok" class="ok">✔ きまり</button>
+      </div>
+      <div class="stamps" id="stamps" hidden>
+        <div class="scats" id="scats"></div>
+        <div class="sgrid" id="sgrid"></div>
+      </div>
+      <button class="big done" id="doneBtn">できた！ ペットに する</button>
+    </div>
+  </div>
+  <div class="otoast" id="toast" hidden></div>
+</div>
+<div id="ov" class="hide"></div>
+<script src="../common/core.js"></script>
+<script src="../common/pet.js"></script>
+<script src="stamps.js"></script>
+<script src="oekaki.js"></script>
+</body>
+</html>

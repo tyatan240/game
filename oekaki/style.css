@@ -1,0 +1,52 @@
+/* モコの おえかき */
+html,body{margin:0;height:100%;background:#fff4f8;-webkit-user-select:none;user-select:none}
+#oe{display:flex;flex-direction:column;min-height:100%;padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 8px);box-sizing:border-box}
+.otop{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.otitle{flex:1;color:#d0628e;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.obtn{border:0;background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-weight:800;color:#7a5a6a;box-shadow:0 2px 0 #f0c8d6;text-decoration:none;cursor:pointer;white-space:nowrap}
+.obtn.off{opacity:.5}
+.ostage{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1}
+.paper{position:relative;width:min(100%,calc(100vh - 380px),560px);min-width:240px;aspect-ratio:1;background:#fff;border-radius:18px;box-shadow:0 3px 0 #f0c8d6,inset 0 0 0 3px #fde3ec;touch-action:none;overflow:hidden}
+.paper canvas,.paper .guide{position:absolute;inset:0;width:100%;height:100%}
+.paper .guide.hide{display:none}
+#ui{pointer-events:none}
+.opanel{width:100%;max-width:560px;display:flex;flex-direction:column;gap:6px}
+.tools{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.tools button,.sedit button{border:0;background:#fff;border-radius:12px;padding:4px 0;font:inherit;font-size:20px;line-height:1.1;box-shadow:0 2px 0 #f0c8d6;cursor:pointer;display:flex;flex-direction:column;align-items:center;min-width:0}
+.tools button small{font-size:10px;font-weight:800;color:#8a6a7a}
+.tools button.on{background:#ffd6e4;box-shadow:inset 0 0 0 3px #ff8fb1}
+.colors{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px}
+.colors button{aspect-ratio:1;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #e8d0da;cursor:pointer;padding:0;min-width:0}
+.colors button.on{box-shadow:0 0 0 3px #ff6b9a;transform:scale(1.1)}
+.stamps{background:#fff;border-radius:14px;padding:6px;box-shadow:0 2px 0 #f0c8d6}
+.scats{display:flex;gap:4px;overflow-x:auto;margin-bottom:4px}
+.scats button{border:0;border-radius:999px;background:#fdeef3;padding:4px 10px;font:inherit;font-weight:800;font-size:13px;color:#8a5a6a;white-space:nowrap;cursor:pointer}
+.scats button.on{background:#ff8fb1;color:#fff}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:4px;max-height:150px;overflow:auto}
+.sgrid button{border:2px solid #f6e2ea;background:#fffafc;border-radius:12px;padding:2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font:inherit;font-size:9px;font-weight:800;color:#8a6a7a}
+.sgrid button svg{width:40px;height:40px}
+.sgrid button.on{border-color:#ff8fb1;background:#ffe6ef}
+.sedit{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,2fr);gap:4px}
+.sedit button{padding:8px 0;font-size:18px}
+.sedit .ok{background:#ff8fb1;color:#fff;font-size:14px;font-weight:800;box-shadow:0 2px 0 #e0688f}
+.done{width:100%}
+.otoast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 56px);max-width:90vw;text-align:center;transform:translateX(-50%);background:rgba(90,60,80,.9);color:#fff;border-radius:999px;padding:8px 16px;font-weight:800;z-index:50}
+/* よこむき（iPad など）：がようし ひだり・どうぐ みぎ */
+@media (orientation:landscape) and (min-width:700px){
+  .ostage{flex-direction:row;align-items:flex-start;justify-content:center}
+  .paper{width:min(calc(100vh - 90px),calc(100vw - 420px),640px)}
+  .opanel{width:360px}
+  .sgrid{max-height:calc(100vh - 380px)}
+}
+/* えの いちらん・ペットに する */
+.ogal{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;max-height:55vh;overflow:auto}
+.ogal button{border:2px solid #f6e2ea;background:#fffafc;border-radius:14px;padding:4px;font:inherit;font-weight:800;font-size:12px;color:#7a5a6a;display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.ogal img{width:76px;height:76px;object-fit:contain;background:repeating-conic-gradient(#fff 0 25%,#fbf0f4 0 50%) 0 0/16px 16px;border-radius:10px}
+.osizes{display:flex;gap:6px;justify-content:center;margin:6px 0}
+.osizes button{border:2px solid #f6e2ea;background:#fff;border-radius:14px;padding:4px 8px;font:inherit;font-weight:800;color:#7a5a6a;cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.osizes button.on{border-color:#ff8fb1;background:#ffe6ef}
+.osizes .sz{width:64px;height:64px;display:flex;align-items:flex-end;justify-content:center}
+.osizes .sz img{object-fit:contain}
+.oprev{width:150px;height:150px;object-fit:contain;display:block;margin:0 auto;background:repeating-conic-gradient(#fff 0 25%,#fbf0f4 0 50%) 0 0/16px 16px;border-radius:14px}
+.sedit[hidden],.stamps[hidden],.otoast[hidden]{display:none}
+@media (max-width:480px){.obtn{padding:6px 9px;font-size:13px}.otitle{font-size:15px}}

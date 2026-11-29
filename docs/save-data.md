@@ -69,7 +69,7 @@ localStorage と IndexedDB（`moko-dungeon`/`kv`）。形は `dungeon/README.md`
 `{ senders:[{id,name,color}], list:[{id,from,stamp,text,day,at,seen,seenAt}] }`。はじめは パパ・ママ。`merge()` で 足りないときは 初期値。スタンプの id（`common/hanamaru.js` の HM_STAMPS）は 変えない。
 
 ## モコの ペット（`moko-math-v1` の `pet`）
-`{ eggs:[{kind,warm,last,at,first,greeted}], pets:[{id,kind,name,food,form,born,bornDay,lastFed}], stock, day:{d,earned}, lastSeen, started, home, love:{ペットid:{n,d}} }`。`home`＝おへやに いる ペットの id（null＝いちばん あたらしい ペット）、`love`＝なかよし ハート（1日1かい なでて＋1。へらない）。`goods:{milk,wool,egg}`＝ぼくじょうで とれた もの（こうかんで へる）、`got:{ペットid:日}`＝さいごに とった 日、`ranchEgg`＝ぼくじょうの たまごを もらった（1かいだけ）。kind に cow・sheep・hen を ついか。`merge()` で 足りないときは 初期値。kind（cat・bird・dragon）・form（sansu・kokugo・eigo・prog）の id は 変えない。
+`{ eggs:[{kind,warm,last,at,first,greeted}], pets:[{id,kind,name,food,form,born,bornDay,lastFed}], stock, day:{d,earned}, lastSeen, started, home, love:{ペットid:{n,d}} }`。`home`＝おへやに いる ペットの id（null＝いちばん あたらしい ペット）、`love`＝なかよし ハート（1日1かい なでて＋1。へらない）。`goods:{milk,wool,egg}`＝ぼくじょうで とれた もの（こうかんで へる）、`got:{ペットid:日}`＝さいごに とった 日、`ranchEgg`＝ぼくじょうの たまごを もらった（1かいだけ）。kind に cow・sheep・hen を ついか。kind `draw`（おえかきの こ）：たまご・ペットに `art`（えの id）・`size`（s/m/l）、たまごに `name`。え は IndexedDB `moko-oekaki`／`kv`／`moko-oekaki-v1` ＝ `{ arts:{id:{png,at}}, draft:{png}|null }`（localStorage には いれない。まるごと バックアップに はいる。ふくげんは たす だけ）。`merge()` で 足りないときは 初期値。kind（cat・bird・dragon）・form（sansu・kokugo・eigo・prog）の id は 変えない。
 
 ## まいにちの えほん（`moko-math-v1` の `book`）
 `{ story, open, last, seen:{"話id-ページ":1}, rewarded:[話id] }`。`merge()` で 足りないときは 初期値。話の id（`common/book.js` の BOOKS：egg・otsukai・abc）と 順番は 変えない（新しい話は うしろに 足す）。
