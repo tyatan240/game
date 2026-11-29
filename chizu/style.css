@@ -34,6 +34,14 @@ html,body{margin:0;height:100%;background:#eef7ff;-webkit-user-select:none;user-
 .menu button.wide{grid-column:1/-1;flex-direction:row;justify-content:center;gap:8px;background:#5aa8e8;color:#fff;box-shadow:0 3px 0 #3a88c8;font-size:17px}
 .menu button.wide small{color:#e6f2ff}
 .menu .sub{grid-column:1/-1;font-weight:800;color:#6a8aa8;font-size:13px;margin:4px 2px 0}
+.menu button.on{background:#5aa8e8;color:#fff}
+.menu button.wide.off{background:#f2f8ff;color:#3a5a7a;box-shadow:0 2px 0 #c4dcf0}
+.menu button.wide.look{background:#7fc8a0;box-shadow:0 3px 0 #4ea878}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:10px;font-size:12px;font-weight:800;color:#6a7a8a}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:3px;vertical-align:-1px}
+.info .isec{align-self:stretch;text-align:left;font-weight:800;color:#6a8aa8;font-size:13px;margin-top:8px;border-top:2px dashed #e6eef6;padding-top:6px}
+.info .goods span{max-width:96px;line-height:1.3;text-align:center}
+.pop:has(.info){max-height:88vh;overflow:auto}
 .menu button.done{background:#fff6d0;box-shadow:0 2px 0 #f0d070}
 .tip{color:#8aa0b4;font-size:12px;text-align:center;margin:8px 0 0}
 .qhead{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#8aa0b4;font-size:13px;margin-bottom:4px}

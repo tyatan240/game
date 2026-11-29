@@ -93,7 +93,7 @@
   /* ---------- メニュー ---------- */
   const count = (ids, key) => ids.filter(id => (P[key][id] || 0) > 0).length;
   function home() {
-    st.quiz = null; st.q = null; $id('worldTabs').classList.remove('lock');
+    st.quiz = null; st.q = null; st.look = null; $id('worldTabs').classList.remove('lock');
     for (const b of document.querySelectorAll('#worldTabs button')) b.classList.toggle('on', b.dataset.world === st.world);
     if (!feat[st.world] || svg.dataset.world !== st.world) { buildMap(st.world); svg.dataset.world = st.world; st.view = null; }
     paint(); clearLabels(); setView(fullBox(), !st.view);
@@ -102,6 +102,7 @@
       side.innerHTML = `<h3>🗾 にほんの ちず</h3>
         <div class="prog">ぬった けん<div class="bar"><i style="width:${n / 47 * 100}%"></i></div>${n} / 47</div>
         <div class="menu">
+          <button class="wide look" data-act="czLook" data-arg="all">📖 ちずを みる <small>なまえ・めいぶつ</small></button>
           <button class="wide" data-act="czStart" data-arg="region">🗺️ ちほうを おぼえよう <small>8もん</small></button>
           <div class="sub">けんの なまえ</div>
           ${JP_GROUPS.map(g => { const c = count(g.prefs, 'jp'); return `<button data-act="czStart" data-arg="${g.id}" class="${c === g.prefs.length ? 'done' : ''}">${g.name}<small>${c === g.prefs.length ? '⭐ ' : ''}${c} / ${g.prefs.length}</small></button>`; }).join('')}
@@ -109,7 +110,7 @@
           <button data-act="czStart" data-arg="goods">🍎 めいぶつ クイズ<small>10もん</small></button>
           <button data-act="czStart" data-arg="all">🏆 ぜんこく クイズ<small>10もん</small></button>
         </div>
-        <p class="tip">ちずを タップすると なまえが わかるよ</p>`;
+        <p class="tip">けんを タップすると めいぶつや ゆうめいな ばしょが みられるよ</p>`;
     } else {
       const n = count(COUNTRIES.map(c => c.id), 'w');
       side.innerHTML = `<h3>🌏 せかいの ちず</h3>
@@ -123,6 +124,26 @@
         </div>
         <p class="tip">いろの ついた くにを タップすると なまえが わかるよ</p>`;
     }
+  }
+
+  /* ---------- ちずを みる（なまえ つき・クイズなし）---------- */
+  const shortName = id => PREF[id].name.replace(/(けん|ふ|と)$/, '');
+  function look(g) {
+    snd(sTap); st.look = g;
+    const grp = JP_GROUPS.find(x => x.id === g);
+    setView(grp ? minSize(pad(jpBox(grp.prefs), 22), 150) : fullBox());
+    for (const [id, f] of Object.entries(feat.jp)) { f.el.setAttribute('class', 'land'); f.el.style.fill = REGION[PREF[id].region].col; }
+    clearLabels();
+    const v = st.target, fs = Math.max(v[2], v[3]) / (grp ? 30 : 52);
+    for (const p of PREFS) { const t = label(p.id, grp || p.id === 'JP-01' ? p.name : shortName(p.id)); t.setAttribute('font-size', fs.toFixed(1)); t.style.strokeWidth = (fs / 5).toFixed(1) + 'px'; }
+    side.innerHTML = `<div class="qhead"><span>📖 ちずを みる</span><button data-act="czQuit">もどる</button></div>
+      <p class="tip" style="margin:0 0 8px">けんを タップすると めいぶつや<br>ゆうめいな ばしょが みられるよ</p>
+      <div class="menu">
+        <button class="wide${g === 'all' ? '' : ' off'}" data-act="czLook" data-arg="all">🗾 ぜんこく</button>
+        ${JP_GROUPS.map(x => `<button class="${x.id === g ? 'on' : ''}" data-act="czLook" data-arg="${x.id}">${x.name}</button>`).join('')}
+      </div>
+      <p class="tip">ちいさい けんは ちほうの ボタンで おおきく みてね</p>
+      <div class="legend">${REGIONS.map(r => `<span><i style="background:${r.col}"></i>${r.name}</span>`).join('')}</div>`;
   }
 
   /* ---------- もんだいを つくる ---------- */
@@ -253,12 +274,13 @@
   });
   function infoPop(id) {
     if (st.world === 'jp') {
-      const p = PREF[id], r = REGION[p.region], goods = JP_GOODS.filter(g => g.at === id);
+      const p = PREF[id], r = REGION[p.region], items = PREF_INFO[id] || [];
       snd(sTap); say(p.name);
+      const sec = (k, title) => { const a = items.filter(x => x[2] === k); return a.length ? `<div class="isec">${title}</div><div class="goods">${a.map(([art, nm]) => `<div>${artSVG(art, 72)}<span>${nm}</span></div>`).join('')}</div>` : ''; };
       showPop(`<div class="info"><div class="nm">${p.name}</div><div class="kj">${p.kanji}</div>
         <span class="rg" style="background:${r.col}">${r.name}ちほう</span>
-        ${goods.length ? `<div class="goods">${goods.map(g => `<div>${artSVG(g.art, 64)}${g.name}</div>`).join('')}</div>` : ''}
-        <p class="muted">${filled(id) ? '✅ ぬったよ' : 'クイズで せいかいすると いろが つくよ'}</p></div>
+        ${sec('g', '🍎 めいぶつ')}${sec('p', '📍 ゆうめいな ばしょ')}
+        <p class="muted">${filled(id) ? '✅ クイズで ぬったよ' : 'クイズで せいかいすると いろが つくよ'}</p></div>
         <div class="btns"><button class="big gray" data-act="czSay" data-arg="${id}">🔊</button><button class="big" data-act="close">とじる</button></div>`);
     } else {
       const c = COUNTRY[id]; if (!c) return toast('この くには まだ クイズに ないよ');
@@ -275,6 +297,7 @@
   Object.assign(ACT, {
     close: () => closePop(),
     czStart: k => start(k),
+    czLook: g => look(g),
     czAns: (k, b) => answer(k, b),
     czNext: () => next(),
     czQuit: () => { snd(sTap); home(); },
