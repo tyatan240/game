@@ -211,6 +211,7 @@ function study(){
  ${card('program/index.html','🤖','#dff3fc','プログラミング','#2b7fa8','ブロックを ならべて ロボットの ピコを うごかそう')}
  ${card('eigo/index.html','🔤','#fff0d6','えいご','#d9822b','ぼうけん（ABCぼうけん）と、れんしゅう・🏆テスト')}
  ${card('dungeon/index.html','⚔️','#ece6ff','イングリッシュ ダンジョン','#6a4ac8','えいごの なまえの てきや アイテム。ダンジョンの おくへ すすもう！')}
+ ${card('chizu/index.html','🗾','#e0f0ff','ちずの へや','#3a7ac8','にほんの けん・せかいの くにと めいぶつを おぼえよう')}
  ${card('oekaki/index.html','🎨','#ffe6f0','おえかき','#d0628e','じぶんで かいた キャラが たまごに なって ペットに なるよ')}`}
 /* ---------- 🎰 ガチャ ---------- */
 let gSpin=false;
@@ -362,8 +363,8 @@ function settings(){
 let bkArm=false;
 /* ---------- まるごと バックアップ（ぜんぶの へやの データ ＋ 学習記録）---------- */
 // 保存キーは そのまま（形は かえない）。ふくげん は かくにん してから、それぞれの キーに かきもどす
-const FULL_KEYS=['moko-math-v1','piko-prog-v1','abc-adventure-v1','robomoko-build-v1','moko-town-v1','moko-dungeon-v1','moko-oekaki-v1']; // moko-oekaki-v1 は IndexedDB だけ（おえかきの え）
-const FULL_NAME={'moko-math-v1':'おうち（⭐・もちもの・きせかえ・テスト）','piko-prog-v1':'プログラミング','abc-adventure-v1':'ABCぼうけん','robomoko-build-v1':'ブロックタウン','moko-town-v1':'モコの まち','moko-dungeon-v1':'イングリッシュダンジョン（ずかん・カード）','moko-oekaki-v1':'おえかきの え'};
+const FULL_KEYS=['moko-math-v1','piko-prog-v1','abc-adventure-v1','robomoko-build-v1','moko-town-v1','moko-dungeon-v1','moko-oekaki-v1','moko-chizu-v1']; // moko-oekaki-v1 は IndexedDB だけ（おえかきの え）
+const FULL_NAME={'moko-math-v1':'おうち（⭐・もちもの・きせかえ・テスト）','piko-prog-v1':'プログラミング','abc-adventure-v1':'ABCぼうけん','robomoko-build-v1':'ブロックタウン','moko-town-v1':'モコの まち','moko-dungeon-v1':'イングリッシュダンジョン（ずかん・カード）','moko-oekaki-v1':'おえかきの え','moko-chizu-v1':'ちずの へや'};
 async function fullSave(){
  save();const data={};
  for(const k of FULL_KEYS){try{const v=k==='moko-math-v1'?S:k==='moko-oekaki-v1'?await petArtGet():JSON.parse(localStorage.getItem(k)||'null');if(v&&(k!=='moko-oekaki-v1'||Object.keys(v.arts).length||v.draft))data[k]=v}catch(e){}}
@@ -395,7 +396,7 @@ async function fullRestore(){
   if(k==='moko-oekaki-v1'){try{const cur=await petArtGet();await petArtPut({arts:{...cur.arts,...(v.arts||{})},draft:v.draft||cur.draft||null})}catch(e){}continue} // おえかきの え：たす（いまの えは けさない）
   if('t' in v||k!=='piko-prog-v1')v.t=now;           // あたらしい ほうが つかわれる ように
   try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}
-  const db={'robomoko-build-v1':'robomoko-build','moko-town-v1':'moko-town','moko-dungeon-v1':'moko-dungeon'}[k];
+  const db={'robomoko-build-v1':'robomoko-build','moko-town-v1':'moko-town','moko-dungeon-v1':'moko-dungeon','moko-chizu-v1':'moko-chizu'}[k];
   if(db)try{const q=indexedDB.open(db,1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{try{q.result.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}}catch(e){}
  }
  let hm='';try{if(P.o.history&&window.LH){const r=await LH.importData(P.o.history);hm=`・学習記録 ${r.added}件`}}catch(e){}

@@ -8,6 +8,7 @@
 | `common/learning-history.js` | 記録API（グローバル `LearningHistory`＝`LH`）。core.js に依存しない |
 | `parent/index.html`・`report.js`・`report.css` | 保護者画面（保護者確認 → ダッシュボード・成長・復習提案・まちがえた問題・バックアップ） |
 | `sansu/`・`kokugo/`・`eigo/`・`program/` | 既存の正誤判定のあとに `lhRec()`／`lhRun()` で記録するだけ（判定・⭐・保存は変更なし） |
+| `chizu/` | ちずの へやの クイズの 回答を `lhRec()` で記録（subject `shakai`、mode `quiz`、questionKey `shakai:トピック:形式:id`）。レポートでは 教科「社会（ちず）」（トピック名は `report.js` の `SHAKAI_TOPIC`） |
 | `dungeon/` | 5階ごとの復習テストの回答を `lhRec()` で記録（subject `eigo`、topic `dungeon`、mode `test`、questionKey `eigo:dungeon:形式:単語id`）。レポートでは「イングリッシュダンジョン（復習テスト）」。たからさがしの とびらのクイズは topic `treasure`、mode `quiz`、questionKey `eigo:treasure:形式:カードid`（「たからさがし（とびらのクイズ）」） |
 
 ## 保存（IndexedDB `moko-learning-history`、v1）

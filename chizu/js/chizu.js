@@ -1,6 +1,6 @@
 /* ちずの へや：にほん（ちほう・けんの なまえ・めいぶつ）と せかい（たいりく・くに・こっき・めいぶつ）の クイズ
-   ほぞん：localStorage「moko-chizu-v1」{ v:1, jp:{ けんid: いっかいで せいかいした かず }, w:{ くにid: かず }, plays }
-   （まだ おうちの ⭐・学習レポートには つないでいない） */
+   ほぞん：localStorage と IndexedDB（moko-chizu / kv）の「moko-chizu-v1」{ v:1, t, jp:{ けんid: いっかいで せいかいした かず }, w:{ くにid: かず }, plays }
+   ⭐：いっかいで せいかい ＋1、ぜんもん せいかい ＋3（おうちの points）。学習きろく：subject 'shakai' */
 (() => {
   'use strict';
   const KEY = 'moko-chizu-v1';
@@ -12,13 +12,39 @@
   const toast = t => { const e = $id('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { e.hidden = true; }, 1600); };
 
   /* ---------- ほぞん ---------- */
-  const defP = () => ({ v: 1, jp: {}, w: {}, plays: 0 });
+  const defP = () => ({ v: 1, t: 0, jp: {}, w: {}, plays: 0 });
   function loadP() {
     try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && typeof v === 'object') { const d = defP(); return { ...d, ...v, jp: { ...(v.jp || {}) }, w: { ...(v.w || {}) } }; } } catch (e) { }
     return defP();
   }
   const P = loadP();
-  const saveP = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } };
+  // IndexedDB（moko-chizu / kv）にも ほぞん。ひらいた とき あたらしい ほうを つかう
+  const DBN = 'moko-chizu';
+  let dbp = null;
+  const idb = () => dbp || (dbp = new Promise((ok, ng) => { try { const q = indexedDB.open(DBN, 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => ok(q.result); q.onerror = () => ng(q.error); } catch (e) { ng(e); } }));
+  const idbPut = v => idb().then(db => { db.transaction('kv', 'readwrite').objectStore('kv').put(v, KEY); }).catch(() => { });
+  const idbGet = () => Promise.race([idb().then(db => new Promise(ok => { const r = db.transaction('kv', 'readonly').objectStore('kv').get(KEY); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); })).catch(() => null), new Promise(ok => setTimeout(() => ok(null), 1500))]);
+  const saveP = () => { P.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } idbPut(JSON.parse(JSON.stringify(P))); };
+  idbGet().then(d => {
+    if (!d || typeof d !== 'object' || (d.t || 0) <= (P.t || 0)) return;
+    Object.assign(P, { ...d, jp: { ...(d.jp || {}) }, w: { ...(d.w || {}) } });
+    try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { }
+    if (!st.quiz && !st.look) home();
+  });
+
+  /* ---------- ⭐（おうちの points に たす）と 学習きろく ---------- */
+  const addStars = n => { if (!n || typeof S === 'undefined') return; S.points += n; save(); const e = $id('pts'); if (e) e.textContent = S.points; };
+  const TOPIC = { region: 'jp-region', good: 'jp-goods', cont: 'w-cont', flag: 'w-flag', wgood: 'w-goods' };
+  const topicOf = q => TOPIC[q.t] || (st.world === 'jp' ? 'jp-pref' : 'w-country');
+  const ansName = (q, k) => q.t === 'region' ? REGION[k].name + 'ちほう' : q.t === 'cont' ? CONT[k].name : (st.world === 'jp' ? PREF[k] : COUNTRY[k])?.name || k;
+  function lhRec(q, k, ok) {
+    try {
+      if (typeof LH === 'undefined') return;
+      const qt = { region: 'ひかっている ちほう', cont: 'ひかっている たいりく', name: st.world === 'jp' ? 'ひかっている けん' : 'ひかっている くに', find: `${ansName(q, q.id)}は どこ？（ちずを タップ）`, good: q.good && q.good.q, flag: 'この はたの くには？', wgood: (COUNTRY[q.id] || {}).q }[q.t];
+      LH.recordAttempt({ questionInstanceId: q.iid, questionKey: `shakai:${topicOf(q)}:${q.t}:${q.id}`, subject: 'shakai', topic: topicOf(q), skill: topicOf(q) + '-' + q.t, difficulty: 0, mode: 'quiz',
+        questionText: qt, correctAnswer: ansName(q, q.id), userAnswer: ansName(q, k), isCorrect: ok, attemptNumber: q.miss + 1, earnedStars: ok && !q.miss ? 1 : 0, params: { id: q.id, world: st.world } });
+    } catch (e) { }
+  }
 
   /* ---------- こえ ---------- */
   function say(t) {
@@ -170,7 +196,9 @@
 
   /* ---------- クイズ ---------- */
   function start(kind) {
-    snd(sTap); st.quiz = makeQuiz(kind); $id('worldTabs').classList.add('lock'); clearLabels(); show();
+    snd(sTap); st.quiz = makeQuiz(kind); $id('worldTabs').classList.add('lock'); clearLabels();
+    try { if (typeof LH !== 'undefined') LH.startSession({ subject: 'shakai', mode: 'quiz' }); } catch (e) { }
+    show();
   }
   function qView(q) {
     if (st.world === 'jp') {
@@ -190,6 +218,7 @@
   };
   function show() {
     const Z = st.quiz, q = Z.qs[Z.i]; st.q = q; q.miss = 0; q.done = false;
+    try { if (typeof LH !== 'undefined') { q.iid = LH.newInstance(); LH.begin(q.iid); } } catch (e) { }
     const keep = isGroup(Z.kind) || Z.kind === 'region' || Z.kind === 'cont';
     if (!keep) clearLabels();
     setView(qView(q));
@@ -214,7 +243,7 @@
   function answer(k, btn) {
     const Z = st.quiz, q = st.q; if (!q || q.done) return;
     if (k !== q.id) {
-      q.miss++; snd(sNg);
+      lhRec(q, k, false); q.miss++; snd(sNg);
       if (btn) { btn.classList.add('ng'); btn.disabled = true; }
       const fb = $id('fb'); fb.className = 'fb';
       if (q.t === 'find') {
@@ -225,9 +254,9 @@
       } else fb.textContent = 'ちがうよ。もういちど！';
       return;
     }
-    q.done = true; snd(sOk); Z.seen.push(q.id);
+    q.done = true; snd(sOk); Z.seen.push(q.id); lhRec(q, k, true);
     if (!q.miss) {
-      Z.first++;
+      Z.first++; addStars(1);
       if (q.t !== 'region' && q.t !== 'cont') { const key = W[st.world].fillKey; P[key][q.id] = (P[key][q.id] || 0) + 1; if (P[key][q.id] === 1) Z.got.push(q.id); saveP(); }
     }
     // こたえを みせる
@@ -246,7 +275,7 @@
     if (btn) btn.classList.add('ok');
     for (const b of side.querySelectorAll('.choices button')) b.disabled = true;
     const fb = $id('fb'); fb.className = 'fb ok';
-    fb.innerHTML = `${q.miss ? 'できたね！' : 'せいかい！'} ${name}${kj ? `<span class="kj">${kj}</span>` : ''}`;
+    fb.innerHTML = `${q.miss ? 'できたね！' : 'せいかい！ ⭐＋1'} ${name}${kj ? `<span class="kj">${kj}</span>` : ''}`;
     say(name);
     const last = Z.i >= Z.qs.length - 1;
     $id('nextBox').innerHTML = `<button class="big next" data-act="czNext">${last ? 'けっかを みる' : 'つぎへ ▶'}</button>`;
@@ -255,10 +284,13 @@
     const Z = st.quiz; if (!Z) return; snd(sTap);
     if (Z.i < Z.qs.length - 1) { Z.i++; show(); return; }
     P.plays++; saveP(); st.quiz = null; st.q = null;   // おわり（つぎは メニューか もういちど）
-    const n = Z.qs.length, r = Z.first / n, stars = r === 1 ? 3 : r >= .6 ? 2 : 1;
+    try { if (typeof LH !== 'undefined') LH.endSession(); } catch (e) { }
+    const n = Z.qs.length, r = Z.first / n, stars = r === 1 ? 3 : r >= .6 ? 2 : 1, bonus = r === 1 ? 3 : 0;
+    addStars(bonus);
     showPop(`<h3>${stars === 3 ? 'ぜんもん せいかい！' : 'よく がんばったね！'}</h3>
       <div class="res">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
       <p>${n}もんの うち ${Z.first}もん<br>いっかいで せいかい！</p>
+      <p>⭐＋${Z.first + bonus}${bonus ? `（ぜんもん せいかい ボーナス ⭐＋${bonus}）` : ''}</p>
       ${Z.got.length ? `<p>あたらしく ぬった ${st.world === 'jp' ? 'けん' : 'くに'}：<b>${Z.got.length}</b></p>` : ''}
       <div class="btns"><button class="big gray" data-act="czMenu">メニュー</button><button class="big" data-act="czAgain" data-arg="${Z.kind}">もういちど</button></div>`);
   }
@@ -354,7 +386,7 @@
     czLook: g => look(g),
     czAns: (k, b) => answer(k, b),
     czNext: () => next(),
-    czQuit: () => { snd(sTap); home(); },
+    czQuit: () => { snd(sTap); try { if (st.quiz && typeof LH !== 'undefined') LH.endSession(); } catch (e) { } home(); },
     czMenu: () => { closePop(); home(); },
     czAgain: k => { closePop(); start(k); },
     czSay: id => say(nameOf(id)),
@@ -366,6 +398,7 @@
   window.addEventListener('resize', () => { if (st.target) setView(st.target, true); if (st.look) lookLabels(st.view); });
 
   if (/[?&#]w(orld)?=w\b/.test(location.href)) st.world = 'w';
+  if (typeof S !== 'undefined' && $id('pts')) $id('pts').textContent = S.points;
   home();
   window.__cz = { st, P, feat, answer: k => answer(k, side.querySelector(`.choices [data-arg="${k}"]`)), start, home };
   document.body.dataset.ready = '1';

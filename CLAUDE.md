@@ -14,7 +14,7 @@ program/        プログラミング：ブロックでロボットを動かす�
 program/build/  ロボモコの ブロックタウン：3Dでブロックを置く町づくり（ES Modules＋Three.js。プログラミングの部屋から入る。program/build/README.md）
 machi/          モコの まち：2Dの まちづくり（ES Modules＋core.js。まちの おみせ は おへやの おみせと別。machi/README.md）
 eigo/           えいご：「ぼうけん（abc/）」か「べんきょう（練習＋🏆テスト・きょうの ふくしゅう）」を選ぶ部屋。ワールド3・はじめの おと の問題も。core.js ＋ abc のデータ・絵・音声を module で使う
-chizu/          ちずの へや：にほん（47都道府県・めいぶつ）と せかい（くに・こっき）の ちずクイズ（独立。地図は Natural Earth から chizu/tools/make-maps.py で生成。まだ おうちに つないでいない。docs/chizu-spec.md）
+chizu/          ちずの へや：にほん（47都道府県・めいぶつ）と せかい（くに・こっき）の ちずクイズ（地図は Natural Earth から chizu/tools/make-maps.py で生成。おべんきょうの カードから入る。⭐・学習レポート「社会」。docs/chizu-spec.md）
 oekaki/         モコの おえかき：かいた キャラが「おえかきの たまご」→ ペット（core.js＋pet.js。スタンプ stamps.js。docs/oekaki-spec.md）
 dungeon/        モコの イングリッシュダンジョン：英語の名前の ターン制ダンジョン（ES Modules＋core.js。おべんきょうの カードから入る。dungeon/README.md）
 abc/            ABCぼうけん：英語の2Dアドベンチャー（独立モジュール、ES Modules。eigo/ の「ぼうけん」から入る）
@@ -46,7 +46,7 @@ docs/           詳細仕様（下記）
 - `docs/abc-world4-spec.md` … ABCぼうけん ワールド4「おとの しま」（フォニックス：もじの おと・つなげて よむ・なかま）の仕様 v0.2（実装済み：5エリア・クリア・えいごの へや）
 - `docs/ranch-spec.md` … モコの ぼくじょう（まちで そだてた ペットが くらす・ぼくじょうの どうぶつ）の仕様 v0.2（第1・2段階 実装済み：ぼくじょう・ペットが くらす・なかよし ハート・おへやの ペットを えらぶ・うし／ひつじ／にわとり・とれた もの（milk・wool・egg）・こうかん）
 - `docs/oekaki-spec.md` … モコの おえかき（かいた えが ペットに なる・スタンプ・おおきさ）の仕様 v0.2（実装済み）
-- `docs/chizu-spec.md` … ちずの へや（にほん・せかいの ちずクイズ）の仕様 v0.1（第1段階 実装済み・おうち未接続。保存 localStorage `moko-chizu-v1`）
+- `docs/chizu-spec.md` … ちずの へや（にほん・せかいの ちずクイズ）の仕様 v0.3（実装済み・おうち接続済み。保存 `moko-chizu-v1`）
 - `docs/memory-game-spec.md` … モコの きおく ゲーム（くだものの おさら・マスの きおく・ペアさがし）の仕様 v0.1（未実装）
 - `docs/abc-kotoba-mahou-spec.md` … ABCぼうけん「ことばの まほう」＋「くみあわせ」の仕様・決定事項・実装メモ（実装済み）
 
@@ -59,7 +59,7 @@ docs/           詳細仕様（下記）
 `main` にマージすると GitHub Pages（main / root）が数分で反映。作業はブランチ → PR → ユーザーがマージ。
 
 ## ⚠️ 守ること（子どものデータを壊さない）
-1. 保存キーを変えない：`moko-math-v1`（localStorage と IndexedDB `moko-house`/`kv` の両方）、`piko-prog-v1`、`abc-adventure-v1`、`robomoko-build-v1`（localStorage と IndexedDB `robomoko-build`/`kv`）、`moko-town-v1`（localStorage と IndexedDB `moko-town`/`kv`）、`moko-dungeon-v1`（localStorage と IndexedDB `moko-dungeon`/`kv`）、IndexedDB `moko-learning-history`（学習履歴）、IndexedDB `moko-oekaki`/`kv`/`moko-oekaki-v1`（おえかきの え。大きいので localStorage には入れない）、`moko-chizu-v1`（ちずの へや。localStorage）
+1. 保存キーを変えない：`moko-math-v1`（localStorage と IndexedDB `moko-house`/`kv` の両方）、`piko-prog-v1`、`abc-adventure-v1`、`robomoko-build-v1`（localStorage と IndexedDB `robomoko-build`/`kv`）、`moko-town-v1`（localStorage と IndexedDB `moko-town`/`kv`）、`moko-dungeon-v1`（localStorage と IndexedDB `moko-dungeon`/`kv`）、IndexedDB `moko-learning-history`（学習履歴）、IndexedDB `moko-oekaki`/`kv`/`moko-oekaki-v1`（おえかきの え。大きいので localStorage には入れない）、`moko-chizu-v1`（localStorage と IndexedDB `moko-chizu`/`kv`）
 2. データの形は追加のみ。新項目は `defState()` に初期値＋`merge()` で補う。項目名の変更・削除をしない
 3. `ITEMS` の `id` を変えない・消さない（未知の id は持ち物から外れる）
 4. 公開URL・リポジトリ名・Pages 設定を変えない。データを消す処理を足さない（リセットは ⚙️設定のみ）

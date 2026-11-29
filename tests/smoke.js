@@ -742,10 +742,13 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await ctx.close();
   }
 
-  console.log('14e. ちずの へや（にほん・せかい の クイズ。まだ おうちに つないでいない）');
+  console.log('14e. ちずの へや（にほん・せかい の クイズ・⭐・学習きろく・おうちの カード）');
   {
     const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 }, serviceWorkers: 'block' });
     const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(B + 'index.html'); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => { closePop(); go('study'); return !!document.querySelector('a.study[href="chizu/index.html"]'); }), 'おべんきょうに ちずの へやの カード');
+    const pts0 = await p.evaluate(() => S.points);
     await p.goto(B + 'chizu/index.html'); await p.waitForSelector('body[data-ready="1"]');
     ok(await p.locator('#map path.land').count() === 47, 'にほんちず：47 の けん');
     ok(await p.evaluate(() => PREFS.length === 47 && JP_GOODS.every(g => PREF[g.at] && ART[g.art]) && COUNTRIES.every(c => FLAG[c.id] && ART[c.art])), 'データ：めいぶつの え');
@@ -760,6 +763,9 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(id => __cz.P.jp[id] === 1 && JSON.parse(localStorage.getItem('moko-chizu-v1')).jp[id] === 1, f.id), 'タップで せいかい → ぬって ほぞん');
     for (let i = 0; i < 10 && await p.evaluate(() => !!__cz.st.quiz); i++) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); }
     ok(await p.isVisible('.res'), 'けっか');
+    ok(await p.evaluate(p0 => S.points === p0 + 6 && JSON.parse(localStorage.getItem('moko-math-v1')).points === p0 + 6, pts0), '⭐：いっかいで せいかいした 6もん ぶん（おうちの points）');
+    ok(await p.evaluate(async () => { await LH.flushed(); const a = await LH.getAttempts({ subject: 'shakai' }); return a.length === 8 && a.every(x => x.topic === 'jp-pref') && a.filter(x => !x.isCorrect).length === 1; }), '学習きろく：subject shakai（まちがいも）');
+    ok(await p.evaluate(() => new Promise(ok => { const q = indexedDB.open('moko-chizu', 1); q.onsuccess = () => { const r = q.result.transaction('kv').objectStore('kv').get('moko-chizu-v1'); r.onsuccess = () => ok(!!(r.result && r.result.plays === 1)); }; q.onerror = () => ok(false); })), 'IndexedDB にも ほぞん');
     await p.click('[data-act=czMenu]');
     for (const k of ['region', 'goods', 'all']) {
       await p.click(`[data-act=czStart][data-arg=${k}]`); await p.waitForTimeout(100);
@@ -791,6 +797,9 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.evaluate(() => closePop());
     await p.reload(); await p.waitForSelector('body[data-ready="1"]');
     ok(await p.evaluate(() => Object.keys(__cz.P.jp).length >= 6 && __cz.P.jp[Object.keys(__cz.P.jp)[0]] >= 1), 'ひらきなおしても のこる');
+    await p.goto(B + 'parent/index.html'); await p.waitForTimeout(300);
+    { const [x, y] = (await p.textContent('#gq')).match(/\d+/g).map(Number); await p.fill('#gin', String(x * y)); await p.click('#gok'); await p.waitForSelector('#report:not([hidden]) .kpis'); }
+    { const t = await p.evaluate(() => [...document.querySelectorAll('.subj')].map(x => x.textContent.replace(/\s+/g, ' ')).join(' | ')); ok(/社会（ちず）/.test(t) && /都道府県の名前と場所/.test(t), '保護者レポートに 社会（ちず） ' + t.slice(0, 80)); }
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
     await ctx.close();
   }

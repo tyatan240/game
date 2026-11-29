@@ -4,6 +4,7 @@ html,body{margin:0;height:100%;background:#eef7ff;-webkit-user-select:none;user-
 .ctop{display:flex;align-items:center;gap:8px;margin-bottom:6px;padding:0;background:none;box-shadow:none}
 .ctitle{flex:1;color:#3a7ac8;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .cbtn{border:0;background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-weight:800;color:#4a6a8a;box-shadow:0 2px 0 #c4dcf0;text-decoration:none;cursor:pointer;white-space:nowrap}
+.cpts{color:#c89a10}
 .cworld{display:flex;background:#fff;border-radius:999px;padding:3px;box-shadow:0 2px 0 #c4dcf0}
 .cworld button{border:0;background:none;border-radius:999px;padding:6px 14px;font:inherit;font-weight:800;color:#6a8aa8;cursor:pointer}
 .cworld button.on{background:#5aa8e8;color:#fff}
