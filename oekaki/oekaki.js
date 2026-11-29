@@ -11,9 +11,10 @@
 
   /* ---------- スタンプの え（いろごとに Image を つくって おく）---------- */
   const imgs = new Map();
-  function stampImg(id, c) {
-    const key = id + '|' + c; let im = imgs.get(key);
-    if (!im) { im = new Image(); im.onload = () => draw(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(stampSVG(id, c)); imgs.set(key, im); }
+  const stampW = o => o.s * (100 + 2 * (o.g || 0)) / 100;   // ふたつで ひとくみ は あいだの ぶん ひろい
+  function stampImg(id, c, g = 0) {
+    const key = id + '|' + c + '|' + g; let im = imgs.get(key);
+    if (!im) { im = new Image(); im.onload = () => draw(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(stampSVG(id, c, 100, g)); imgs.set(key, im); }
     return im;
   }
 
@@ -33,15 +34,16 @@
     }
     if (o.t === 'fill') return flood(o.x, o.y, o.c);
     if (o.t === 'stamp') {
-      const im = stampImg(o.id, o.c); if (!im.complete || !im.naturalWidth) return;
-      ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.r * Math.PI / 180); ctx.scale(o.f ? -1 : 1, 1); ctx.drawImage(im, -o.s / 2, -o.s / 2, o.s, o.s); ctx.restore();
+      const im = stampImg(o.id, o.c, o.g || 0); if (!im.complete || !im.naturalWidth) return;
+      const w = stampW(o);
+      ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.r * Math.PI / 180); ctx.scale(o.f ? -1 : 1, 1); ctx.drawImage(im, -w / 2, -o.s / 2, w, o.s); ctx.restore();
     }
   }
   function draw() {
     ctx.clearRect(0, 0, N, N); for (const o of st.ops) drawOp(o);
     uctx.clearRect(0, 0, N, N);
     const o = st.ops[st.sel];
-    if (o && o.t === 'stamp') { uctx.save(); uctx.translate(o.x, o.y); uctx.rotate(o.r * Math.PI / 180); uctx.strokeStyle = '#ff6b9a'; uctx.lineWidth = 3; uctx.setLineDash([10, 8]); uctx.strokeRect(-o.s / 2, -o.s / 2, o.s, o.s); uctx.restore(); }
+    if (o && o.t === 'stamp') { uctx.save(); uctx.translate(o.x, o.y); uctx.rotate(o.r * Math.PI / 180); uctx.strokeStyle = '#ff6b9a'; uctx.lineWidth = 3; uctx.setLineDash([10, 8]); uctx.strokeRect(-stampW(o) / 2, -o.s / 2, stampW(o), o.s); uctx.restore(); }
   }
   // ぬる：おなじ いろの ところを ひろげて ぬる（ふちの すきまが でないよう 1px ふとらせる）
   function flood(x0, y0, col) {
@@ -62,7 +64,7 @@
 
   /* ---------- ゆびの うごき ---------- */
   const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * N / r.width, (e.clientY - r.top) * N / r.height]; };
-  const inStamp = (o, x, y) => { const a = -o.r * Math.PI / 180, dx = x - o.x, dy = y - o.y, rx = dx * Math.cos(a) - dy * Math.sin(a), ry = dx * Math.sin(a) + dy * Math.cos(a); return Math.abs(rx) < o.s / 2 && Math.abs(ry) < o.s / 2; };
+  const inStamp = (o, x, y) => { const a = -o.r * Math.PI / 180, dx = x - o.x, dy = y - o.y, rx = dx * Math.cos(a) - dy * Math.sin(a), ry = dx * Math.sin(a) + dy * Math.cos(a); return Math.abs(rx) < stampW(o) / 2 && Math.abs(ry) < o.s / 2; };
   let drag = null;
   cv.addEventListener('pointerdown', e => {
     e.preventDefault(); cv.setPointerCapture(e.pointerId); const [x, y] = pos(e);
@@ -94,12 +96,22 @@
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 
   /* ---------- スタンプの へんしゅう ---------- */
-  function selectStamp(i) { st.sel = i; $id('sedit').hidden = i < 0; draw(); }
+  function selectStamp(i) {
+    st.sel = i; $id('sedit').hidden = i < 0;
+    const o = st.ops[i], pr = !!(o && o.t === 'stamp' && STAMP[o.id] && STAMP[o.id].pr);
+    for (const b of document.querySelectorAll('#sedit .pr')) b.hidden = !pr;
+    draw();
+  }
   $id('sedit').addEventListener('click', e => {
     const b = e.target.closest('[data-se]'), o = st.ops[st.sel]; if (!b || !o) return;
     const k = b.dataset.se;
     if (k === 'small') o.s = Math.max(40, o.s / 1.2); if (k === 'big') o.s = Math.min(560, o.s * 1.2);
     if (k === 'rot') o.r = (o.r + 15) % 360; if (k === 'flip') o.f = !o.f; if (k === 'color') o.c = st.color;
+    if (k === 'apart' || k === 'near') {
+      const g = (o.g || 0) + (k === 'apart' ? 4 : -4);
+      if (g > PAIR_MAX || g < PAIR_MIN) return toast(k === 'apart' ? 'これ いじょう はなれないよ' : 'これ いじょう ちかく ならないよ');
+      o.g = g;
+    }
     if (k === 'del') { st.ops.splice(st.sel, 1); selectStamp(-1); changed(); return; }
     if (k === 'ok') { st.armed = false; selectStamp(-1); renderStamps(); changed(); return; }
     if (typeof sTap === 'function') sTap(); draw(); changed();

@@ -26,7 +26,11 @@ html,body{margin:0;height:100%;background:#fff4f8;-webkit-user-select:none;user-
 .sgrid button{border:2px solid #f6e2ea;background:#fffafc;border-radius:12px;padding:2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font:inherit;font-size:9px;font-weight:800;color:#8a6a7a}
 .sgrid button svg{width:40px;height:40px}
 .sgrid button.on{border-color:#ff8fb1;background:#ffe6ef}
-.sedit{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,2fr);gap:4px}
+.sedit{display:flex;gap:4px}
+.sedit button{flex:1 1 0}
+.sedit button[hidden]{display:none}
+.sedit .ok{flex:1.6 1 0}
+.sedit small{font-size:10px;font-weight:700;color:#8a6a76;white-space:nowrap}
 .sedit button{padding:8px 0;font-size:18px}
 .sedit .ok{background:#ff8fb1;color:#fff;font-size:14px;font-weight:800;box-shadow:0 2px 0 #e0688f}
 .done{width:100%}

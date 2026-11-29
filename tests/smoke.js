@@ -711,6 +711,9 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => __oe.st.ops.filter(o => o.t === 'stamp').length === 2), 'スタンプを かさねて おける');
     await p.click('[data-se=big]'); await p.click('[data-se=flip]');
     ok(await p.evaluate(() => { const o = __oe.st.ops[1]; return o.s > 150 && o.f; }), 'スタンプを おおきく・はんてん');
+    ok(await p.isVisible('[data-se=apart]'), 'め は「はなす／よせる」が でる');
+    await p.click('[data-se=apart]'); await p.click('[data-se=apart]'); await p.click('[data-se=near]');
+    ok(await p.evaluate(() => __oe.st.ops[1].g === 4), 'め の あいだを はなす・よせる');
     await p.click('[data-se=ok]'); ok(await p.isHidden('#sedit'), 'きまり');
     await p.click('[data-tool=pen][data-w="14"]'); await p.mouse.move(...P(120, 460)); await p.mouse.down(); for (let i = 0; i < 10; i++) await p.mouse.move(...P(120 + i * 25, 460)); await p.mouse.up();
     await p.click('[data-tool=fill]'); await p.click('[data-c="#ffd34f"]'); await p.mouse.click(...P(256, 380));

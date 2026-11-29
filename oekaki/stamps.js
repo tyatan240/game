@@ -4,7 +4,9 @@
 'use strict';
 const OK_INK = '#4a3a3a';
 const STAMP_CATS = [['body', 'からだ'], ['eye', 'め'], ['mouth', 'くち'], ['ear', 'みみ・つの'], ['limb', 'て・しっぽ'], ['deco', 'かざり']];
-const pair = (s, cx = 50) => `${s}<g transform="translate(${cx * 2} 0) scale(-1 1)">${s}</g>`;
+// PAIR_G … ふたつの あいだを ひろげる（＋）／せばめる（−）。stampSVG の g で きまる
+let PAIR_G = 0;
+const pair = (s, cx = 50) => `<g transform="translate(${-PAIR_G} 0)">${s}</g><g transform="translate(${cx * 2 + PAIR_G} 0) scale(-1 1)">${s}</g>`;
 const STAMPS = [
   // からだ
   { id: 'b_round', cat: 'body', name: 'まる', col: true, svg: (c, d) => `<circle cx="50" cy="52" r="42" fill="${c}" stroke="${d}" stroke-width="4"/><ellipse cx="50" cy="66" rx="22" ry="16" fill="#fff" opacity=".35"/>` },
@@ -66,13 +68,19 @@ const STAMPS = [
   { id: 'd_wand', cat: 'deco', name: 'まほうの つえ', svg: () => `<path d="M22 92 L60 40" stroke="#c99a6c" stroke-width="7" stroke-linecap="round"/><path d="M66 6 L72 24 L92 26 L76 38 L82 58 L66 46 L50 58 L56 38 L40 26 L60 24Z" fill="#ffd34f" stroke="#e0a020" stroke-width="3.5" stroke-linejoin="round"/>` },
   { id: 'd_scarf', cat: 'deco', name: 'マフラー', col: true, svg: (c, d) => `<path d="M6 36 C30 50 70 50 94 36 L94 54 C70 66 30 66 6 54Z" fill="${c}" stroke="${d}" stroke-width="4" stroke-linejoin="round"/><path d="M62 58 L60 92 L78 90 L76 56Z" fill="${c}" stroke="${d}" stroke-width="4" stroke-linejoin="round"/><path d="M62 84 h16 M30 44 v14 M50 46 v14" stroke="#fff" stroke-width="3" opacity=".7"/>` },
 ];
+for (const s of STAMPS) s.pr = String(s.svg).includes('pair(');   // ふたつで ひとくみ（あいだを かえられる）
 const STAMP = Object.fromEntries(STAMPS.map(s => [s.id, s]));
+const PAIR_MIN = -12, PAIR_MAX = 40;
 // いろを こく する（ふちの いろ）
 function okDark(hex, k = .72) {
   const n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
   return '#' + [r, g, b].map(v => Math.round(v * k).toString(16).padStart(2, '0')).join('');
 }
-function stampSVG(id, c = '#ffb8d0', size = 100) {
+// g … ふたつの あいだ（pr の スタンプだけ）。よこはばは size × (100 + 2g) / 100
+function stampSVG(id, c = '#ffb8d0', size = 100, g = 0) {
   const s = STAMP[id]; if (!s) return '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}">${s.svg(c, okDark(c))}</svg>`;
+  if (!s.pr) g = 0;
+  PAIR_G = g; const body = s.svg(c, okDark(c)); PAIR_G = 0;
+  const w = 100 + 2 * g;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-g} 0 ${w} 100" width="${size * w / 100}" height="${size}">${body}</svg>`;
 }
