@@ -32,7 +32,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
   const pts = p => p.evaluate(() => JSON.parse(localStorage.getItem('moko-math-v1') || '{}').points || 0);
 
   console.log('1. どの ページも エラーなく ひらく');
-  for (const u of ['index.html', 'sansu/index.html', 'kokugo/index.html', 'program/index.html', 'eigo/index.html', 'abc/index.html', 'machi/index.html', 'dungeon/index.html']) {
+  for (const u of ['index.html', 'sansu/index.html', 'kokugo/index.html', 'program/index.html', 'eigo/index.html', 'abc/index.html', 'machi/index.html', 'dungeon/index.html', 'oekaki/index.html']) {
     const p = await page(); await p.goto(B + u); await p.waitForTimeout(500);
     ok(p.errs.length === 0, `${u} ${p.errs.join(' / ')}`); await p.context().close();
   }
@@ -640,6 +640,106 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.evaluate(() => { prog = [{ t: 'R' }, { t: 'R' }, { t: 'R' }, { t: 'R' }]; render(); run(); }); await p.waitForSelector('#pop', { timeout: 10000 });
     ok(await T(() => !!document.querySelector('#pop a[href="../machi/index.html"]') && JSON.parse(localStorage.getItem('moko-math-v1')).hw.mob_frog > 0), 'プログラミング：その ステージを クリアで しゅくだい できた（stage ' + st + '）');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
+  }
+
+  console.log('14c. まちの ぼくじょう（ペットが くらす・なでる・おへやに つれていく・うし ひつじ にわとり・こうかん）');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, serviceWorkers: 'block' });
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(B + 'index.html'); await p.waitForTimeout(400);
+    await p.evaluate(() => { closePop(); S.points = 500; S.pet.started = true; S.pet.stock = 3; S.pet.eggs = []; S.pet.pets = [{ id: 'pa', kind: 'cat', name: 'ミケ', food: 0, form: null, born: 1, bornDay: '' }, { id: 'pb', kind: 'bird', name: 'ピヨ', food: 12, form: null, born: 2, bornDay: '' }]; save(); });
+    await p.goto(B + 'machi/index.html'); await p.waitForSelector('body[data-ready="1"]');
+    const T = f => p.evaluate(f);
+    await T(() => { closePop(); __town.buy('ranch'); closePop(); });
+    ok(await T(() => S.points === 200 && __town.town.unlockedParts.includes('ranch')), 'ぼくじょうを ⭐300で かう');
+    const placed = await T(() => { const T = __town; T.setMode('build'); for (let y = 2; y < 30; y++) for (let x = 2; x < 30; x++) { T.chooseTool({ kind: 'part', id: 'ranch', r: 0 }); T.tapBuild(x, y); if (T.ui.pending && T.ui.pending.ok) { T.placePending(); return T.town.objects.filter(o => o.type === 'ranch').length; } } return 0; });
+    ok(placed === 1, 'ぼくじょうを おける');
+    const two = await T(() => { const T = __town; for (let y = 2; y < 30; y++) for (let x = 2; x < 30; x++) { T.chooseTool({ kind: 'part', id: 'ranch', r: 0 }); T.tapBuild(x, y); if (T.ui.pending && T.ui.pending.ok) { T.placePending(); T.ui.pending = null; return T.town.objects.filter(o => o.type === 'ranch').length; } } return -1; });
+    ok(two === 1, 'ぼくじょうは 1つ だけ');
+    await T(() => { const o = __town.town.objects.find(o => o.type === 'ranch'); __town.setMode('view'); __town.cam.x = o.x + 3; __town.cam.y = o.y + 2.5; });
+    await p.waitForTimeout(1200);
+    const pos = await T(() => { const o = __town.town.objects.find(o => o.type === 'ranch'); return { o, sp: __town.ranchPets() }; });
+    ok(pos.sp.length === 2 && pos.sp.every(r => r.x > pos.o.x && r.x < pos.o.x + 6 && r.y > pos.o.y && r.y < pos.o.y + 5), 'ペットが さくの なかに いる');
+    await T(() => __town.tapView(__town.town.objects.find(o => o.type === 'ranch').x + 1, __town.town.objects.find(o => o.type === 'ranch').y + .5));
+    ok(/ミケ/.test(await p.textContent('#ov')) && /ピヨ/.test(await p.textContent('#ov')), 'こやを タップで ペットの いちらん');
+    const a = pos.sp.find(r => r.id === 'pa'); await p.evaluate(a => __town.tapView(a.x, a.y - .4), a);
+    ok(/ミケ/.test(await p.textContent('#ov')) && await p.isVisible('#ov [data-act=petPat]'), 'ペットを タップで カード');
+    await p.click('#ov [data-act=petPat]'); await p.waitForTimeout(200);
+    ok(await T(() => S.pet.love.pa.n === 1) && await p.isDisabled('#ov [data-act=petPat]'), 'なでると なかよし＋1（1日1かい）');
+    await T(() => { S.pet.love.pa = { n: 4, d: '' }; petPat('pa'); });
+    ok(await T(() => S.pet.love.pa.n === 5) && /リボン/.test(await p.textContent('#ov')), 'なかよし 5で リボン');
+    await T(() => petOpen('pa')); await p.click('#ov [data-act=petFeed]'); await p.waitForTimeout(200);
+    ok(await T(() => S.pet.stock === 2 && S.pet.pets[0].food === 1), 'まちでも ごはんを あげられる');
+    await T(() => petOpen('pa')); await p.click('#ov [data-act=petHome]');
+    ok(await T(() => S.pet.home === 'pa'), 'おへやに つれていく ペットを えらぶ');
+    await p.goto(B + 'index.html'); await p.waitForTimeout(500);
+    ok(await T(() => [...document.querySelectorAll('.pet-in[data-act=petOpen]')].map(e => e.dataset.arg).join()) === 'pa', 'おへやには えらんだ ペットだけ');
+    ok(await T(() => S.pet.ranchEgg && S.pet.eggs.some(e => ['cow', 'sheep', 'hen'].includes(e.kind))), 'ぼくじょうを おくと ぼくじょうの たまごが とどく');
+    // 第2段階：うし・ひつじ・にわとり・とれた もの・こうかん
+    await T(() => { closePop(); S.pet.pets.push({ id: 'pc', kind: 'cow', name: 'モー', food: 30, form: 'sansu', born: 3, bornDay: '' }, { id: 'ph', kind: 'hen', name: 'コケ', food: 5, form: null, born: 4, bornDay: '' }); S.pet.day = { d: todayStr(), earned: 1 }; save(); petOpen('pc'); });
+    ok(/cow/.test(await p.textContent('#ov')) && await p.isVisible('#ov [data-act=petCollect]'), 'うしの カード（cow 🔊・ミルクを とる）');
+    await p.click('#ov [data-act=petCollect]');
+    ok(await T(() => S.pet.goods.milk === 1 && S.pet.got.pc === todayStr()) && /milk/.test(await p.textContent('#ov')), 'ミルク（milk）が とれる');
+    await T(() => petOpen('pc')); ok(!(await p.isVisible('#ov [data-act=petCollect]')) && /あした/.test(await p.textContent('#ov')), 'とれるのは 1日 1かい');
+    await T(() => petOpen('ph')); ok(!(await p.isVisible('#ov [data-act=petCollect]')) && /おとなに なると/.test(await p.textContent('#ov')), 'こどもの うちは とれない');
+    await T(() => { S.pet.goods = { milk: 4, wool: 0, egg: 4 }; save(); });
+    await p.goto(B + 'machi/index.html'); await p.waitForSelector('body[data-ready="1"]');
+    await T(() => { closePop(); const o = __town.town.objects.find(o => o.type === 'ranch'); __town.setMode('view'); __town.tapView(o.x + 1, o.y + .5); });
+    await p.click('#ov [data-act=tranch][data-arg=trade]');
+    ok(await p.isDisabled('#ov [data-act=rtrade][data-arg=u_sheepcush]') && !(await p.isDisabled('#ov [data-act=rtrade][data-arg=haystack]')), 'こうかん：たりない ものは えらべない');
+    await p.click('#ov [data-act=rtrade][data-arg=haystack]');
+    ok(await T(() => S.pet.goods.milk === 2 && __town.town.unlockedParts.includes('haystack')), 'ミルクで まちの かざり（わらの やま）');
+    await p.click('#ov [data-act=tranch][data-arg=trade]'); await p.click('#ov [data-act=rtrade][data-arg=u_egglamp]');
+    ok(await T(() => S.pet.goods.egg === 0 && S.owned.includes('u_egglamp') && S.furn.includes('u_egglamp')), 'たまごで おへやの かぐ（たまごの ランプ）');
+    await p.goto(B + 'index.html'); await p.waitForTimeout(500);
+    ok(await T(() => document.querySelector('.room svg') ? /M76 30 C90 30/.test(document.querySelector('.room svg').innerHTML) : /M76 30 C90 30/.test(roomSVG(S))), 'おへやに たまごの ランプが でる');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
+    await ctx.close();
+  }
+
+  console.log('14d. おえかき（スタンプ・ペン・ぬる → おえかきの たまご → ペット）');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 }, serviceWorkers: 'block' });
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(B + 'index.html'); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => { closePop(); go('study'); return !!document.querySelector('a.study[href="oekaki/index.html"]'); }), 'おべんきょうに おえかきの カード');
+    await p.evaluate(() => { S.pet.started = true; S.pet.eggs = []; S.pet.pets = []; save(); });
+    await p.goto(B + 'oekaki/index.html'); await p.waitForSelector('body[data-ready="1"]'); await p.waitForTimeout(300);
+    const box = await p.locator('#cv').boundingBox(), P = (x, y) => [box.x + x * box.width / 512, box.y + y * box.height / 512];
+    await p.click('[data-tool=stamp]'); await p.click('[data-st=b_round]'); await p.mouse.click(...P(256, 290));
+    await p.click('[data-sc=eye]'); await p.click('[data-st=e_round]'); await p.mouse.click(...P(256, 260));
+    ok(await p.evaluate(() => __oe.st.ops.filter(o => o.t === 'stamp').length === 2), 'スタンプを かさねて おける');
+    await p.click('[data-se=big]'); await p.click('[data-se=flip]');
+    ok(await p.evaluate(() => { const o = __oe.st.ops[1]; return o.s > 150 && o.f; }), 'スタンプを おおきく・はんてん');
+    ok(await p.isVisible('[data-se=apart]'), 'め は「はなす／よせる」が でる');
+    await p.click('[data-se=apart]'); await p.click('[data-se=apart]'); await p.click('[data-se=near]');
+    ok(await p.evaluate(() => __oe.st.ops[1].g === 4), 'め の あいだを はなす・よせる');
+    await p.click('[data-se=ok]'); ok(await p.isHidden('#sedit'), 'きまり');
+    await p.click('[data-tool=pen][data-w="14"]'); await p.mouse.move(...P(120, 460)); await p.mouse.down(); for (let i = 0; i < 10; i++) await p.mouse.move(...P(120 + i * 25, 460)); await p.mouse.up();
+    await p.click('[data-tool=fill]'); await p.click('[data-c="#ffd34f"]'); await p.mouse.click(...P(256, 380));
+    ok(await p.evaluate(() => __oe.st.ops.map(o => o.t).join()) === 'stamp,stamp,pen,fill', 'ペン・ぬる');
+    await p.click('#undoBtn'); ok(await p.evaluate(() => __oe.st.ops.length) === 3, 'ひとつ もどす');
+    await p.waitForTimeout(1600); await p.reload(); await p.waitForSelector('body[data-ready="1"]'); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => __oe.st.ops.length === 1 && __oe.st.ops[0].t === 'base'), 'とちゅうの えが のこる');
+    await p.click('#doneBtn'); await p.fill('#oeName', 'まるこ'); await p.click('[data-act=oeSize][data-arg=s]'); await p.click('[data-act=oeMake]');
+    await p.waitForFunction(() => S.pet.eggs.length === 1);
+    const egg = await p.evaluate(() => S.pet.eggs[0]);
+    ok(egg.kind === 'draw' && egg.size === 's' && egg.name === 'まるこ' && await p.evaluate(async id => !!(await petArtGet()).arts[id], egg.art), 'おえかきの たまご（え は IndexedDB）');
+    await p.click('#ov [data-act=close]'); await p.click('#galBtn'); await p.waitForTimeout(300);
+    ok(/たまご/.test(await p.textContent('#ov')) && await p.locator('#ov .ogal img').count() === 1, 'えの いちらん');
+    await p.evaluate(() => { S.pet.eggs[0].warm = 3; save(); });
+    await p.goto(B + 'index.html'); await p.waitForTimeout(600);
+    await p.evaluate(() => { closePop(); petHatch(); }); await p.click('[data-act=petHatchGo]');
+    ok(await p.inputValue('#petName') === 'まるこ', 'かえると つけた なまえ');
+    await p.click('[data-act=petNameOk]');
+    const pt = await p.evaluate(() => S.pet.pets[0]);
+    ok(pt.kind === 'draw' && pt.size === 's' && pt.art === egg.art, 'おえかきの こ が うまれる');
+    ok(await p.evaluate(() => /<image href="data:image\/png/.test(document.querySelector('#petBig').innerHTML)), 'カードに じぶんの え');
+    await p.click('[data-act=petSize][data-arg$="|l"]'); ok(await p.evaluate(() => S.pet.pets[0].size) === 'l', 'おおきさを かえられる');
+    await p.evaluate(() => { closePop(); render(); }); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => /<image href="data:image\/png/.test(document.querySelector('.pet-in').innerHTML)), 'おへやに でる');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
+    await ctx.close();
   }
 
   console.log('15. 学習レポート（学習履歴の記録・保護者画面）');
