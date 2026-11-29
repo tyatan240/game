@@ -760,7 +760,14 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(id => __cz.P.jp[id] === 1 && JSON.parse(localStorage.getItem('moko-chizu-v1')).jp[id] === 1, f.id), 'タップで せいかい → ぬって ほぞん');
     for (let i = 0; i < 10 && await p.evaluate(() => !!__cz.st.quiz); i++) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); }
     ok(await p.isVisible('.res'), 'けっか');
-    await p.click('[data-act=czMenu]'); ok(await p.evaluate(() => +document.querySelector('[data-arg=g2] small').textContent.split('/')[0].replace(/\D/g, '')) === 6, 'メニューに ぬった かず');
+    await p.click('[data-act=czMenu]');
+    for (const k of ['region', 'goods', 'all']) {
+      await p.click(`[data-act=czStart][data-arg=${k}]`); await p.waitForTimeout(100);
+      ok(await p.evaluate(() => !!__cz.st.q && document.querySelectorAll('.choices button').length === 3), `${k} が はじまる`);
+      for (let i = 0; i < 12 && await p.evaluate(() => !!__cz.st.quiz); i++) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); }
+      await p.click('[data-act=czMenu]');
+    }
+    ok(await p.evaluate(() => +document.querySelector('[data-arg=g2] small').textContent.split('/')[0].replace(/\D/g, '')) >= 6, 'メニューに ぬった かず');
     await p.click('[data-world=w]'); await p.waitForTimeout(200);
     ok(await p.locator('#map path.land').count() > 150, 'せかいちず');
     for (const k of ['cont', 'flag', 'wgoods', 'country']) {
@@ -772,7 +779,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.locator('#map path[data-id="FRA"]').dispatchEvent('click'); ok(await p.isVisible('.info .flag'), 'くにを タップ → こっきと めいぶつ');
     await p.evaluate(() => closePop());
     await p.reload(); await p.waitForSelector('body[data-ready="1"]');
-    ok(await p.evaluate(() => Object.keys(__cz.P.jp).length === 6), 'ひらきなおしても のこる');
+    ok(await p.evaluate(() => Object.keys(__cz.P.jp).length >= 6 && __cz.P.jp[Object.keys(__cz.P.jp)[0]] >= 1), 'ひらきなおしても のこる');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
     await ctx.close();
   }

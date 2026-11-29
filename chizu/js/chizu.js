@@ -127,11 +127,12 @@
 
   /* ---------- もんだいを つくる ---------- */
   const prefChoices = (id, pool, ng = []) => shuffle([id, ...pick(pool.filter(x => x !== id && !ng.includes(x)), 2)]);
+  const isGroup = k => JP_GROUPS.some(g => g.id === k);   // g1〜g6（'goods' と まちがえない）
   function makeQuiz(kind) {
     const qs = [];
     if (kind === 'region') {
       for (const r of shuffle(REGIONS)) qs.push({ t: 'region', id: r.id, choices: shuffle([r.id, ...pick(REGIONS.filter(x => x.id !== r.id).map(x => x.id), 2)]) });
-    } else if (kind.startsWith('g')) {
+    } else if (isGroup(kind)) {
       const g = JP_GROUPS.find(x => x.id === kind);
       shuffle(g.prefs).forEach((id, i) => qs.push({ t: i % 2 ? 'find' : 'name', id, pool: g.prefs, view: g.prefs, choices: prefChoices(id, g.prefs) }));
     } else if (kind === 'goods') {
@@ -169,7 +170,7 @@
   };
   function show() {
     const Z = st.quiz, q = Z.qs[Z.i]; st.q = q; q.miss = 0; q.done = false;
-    const keep = Z.kind.startsWith('g') || Z.kind === 'region' || Z.kind === 'cont';
+    const keep = isGroup(Z.kind) || Z.kind === 'region' || Z.kind === 'cont';
     if (!keep) clearLabels();
     setView(qView(q));
     if (q.t === 'region') paint({ region: q.id });
