@@ -642,7 +642,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
   }
 
-  console.log('14c. まちの ぼくじょう（ペットが くらす・なでる・おへやに つれていく）');
+  console.log('14c. まちの ぼくじょう（ペットが くらす・なでる・おへやに つれていく・うし ひつじ にわとり・こうかん）');
   {
     const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, serviceWorkers: 'block' });
     const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
@@ -674,6 +674,25 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await T(() => S.pet.home === 'pa'), 'おへやに つれていく ペットを えらぶ');
     await p.goto(B + 'index.html'); await p.waitForTimeout(500);
     ok(await T(() => [...document.querySelectorAll('.pet-in[data-act=petOpen]')].map(e => e.dataset.arg).join()) === 'pa', 'おへやには えらんだ ペットだけ');
+    ok(await T(() => S.pet.ranchEgg && S.pet.eggs.some(e => ['cow', 'sheep', 'hen'].includes(e.kind))), 'ぼくじょうを おくと ぼくじょうの たまごが とどく');
+    // 第2段階：うし・ひつじ・にわとり・とれた もの・こうかん
+    await T(() => { closePop(); S.pet.pets.push({ id: 'pc', kind: 'cow', name: 'モー', food: 30, form: 'sansu', born: 3, bornDay: '' }, { id: 'ph', kind: 'hen', name: 'コケ', food: 5, form: null, born: 4, bornDay: '' }); S.pet.day = { d: todayStr(), earned: 1 }; save(); petOpen('pc'); });
+    ok(/cow/.test(await p.textContent('#ov')) && await p.isVisible('#ov [data-act=petCollect]'), 'うしの カード（cow 🔊・ミルクを とる）');
+    await p.click('#ov [data-act=petCollect]');
+    ok(await T(() => S.pet.goods.milk === 1 && S.pet.got.pc === todayStr()) && /milk/.test(await p.textContent('#ov')), 'ミルク（milk）が とれる');
+    await T(() => petOpen('pc')); ok(!(await p.isVisible('#ov [data-act=petCollect]')) && /あした/.test(await p.textContent('#ov')), 'とれるのは 1日 1かい');
+    await T(() => petOpen('ph')); ok(!(await p.isVisible('#ov [data-act=petCollect]')) && /おとなに なると/.test(await p.textContent('#ov')), 'こどもの うちは とれない');
+    await T(() => { S.pet.goods = { milk: 4, wool: 0, egg: 4 }; save(); });
+    await p.goto(B + 'machi/index.html'); await p.waitForSelector('body[data-ready="1"]');
+    await T(() => { closePop(); const o = __town.town.objects.find(o => o.type === 'ranch'); __town.setMode('view'); __town.tapView(o.x + 1, o.y + .5); });
+    await p.click('#ov [data-act=tranch][data-arg=trade]');
+    ok(await p.isDisabled('#ov [data-act=rtrade][data-arg=u_sheepcush]') && !(await p.isDisabled('#ov [data-act=rtrade][data-arg=haystack]')), 'こうかん：たりない ものは えらべない');
+    await p.click('#ov [data-act=rtrade][data-arg=haystack]');
+    ok(await T(() => S.pet.goods.milk === 2 && __town.town.unlockedParts.includes('haystack')), 'ミルクで まちの かざり（わらの やま）');
+    await p.click('#ov [data-act=tranch][data-arg=trade]'); await p.click('#ov [data-act=rtrade][data-arg=u_egglamp]');
+    ok(await T(() => S.pet.goods.egg === 0 && S.owned.includes('u_egglamp') && S.furn.includes('u_egglamp')), 'たまごで おへやの かぐ（たまごの ランプ）');
+    await p.goto(B + 'index.html'); await p.waitForTimeout(500);
+    ok(await T(() => document.querySelector('.room svg') ? /M76 30 C90 30/.test(document.querySelector('.room svg').innerHTML) : /M76 30 C90 30/.test(roomSVG(S))), 'おへやに たまごの ランプが でる');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
     await ctx.close();
   }

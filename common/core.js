@@ -234,6 +234,10 @@ const ITEMS=[
  {id:'a_cvcbook',cat:'acc',name:'よめる えほん',test:'e4read-1'},
  {id:'h_letterband',cat:'hat',name:'cat の カチューシャ',test:'e4read-2'},
  {id:'u_wordtiles',cat:'furn',name:'ことばの タイル',test:'e4read-3',box:'214 196 84 60'},
+ /* まちの ぼくじょうで とれた もの（milk・wool・egg）と こうかん（reward:'ranch'。おみせには ならばない。docs/ranch-spec.md） */
+ {id:'u_milk',cat:'furn',name:'ミルクの びん',reward:'ranch',box:'186 226 40 70'},
+ {id:'u_sheepcush',cat:'furn',name:'ひつじの クッション',reward:'ranch',box:'252 250 76 52'},
+ {id:'u_egglamp',cat:'furn',name:'たまごの ランプ',reward:'ranch',box:'52 0 48 82'},
  {id:'a_echoshell',cat:'acc',name:'こだまの かいがら',test:'e4end-1'},
  {id:'h_soundbow',cat:'hat',name:'おとの リボン',test:'e4end-2'},
  {id:'w_phonicswall',cat:'wall',name:'よめる ことばの かべ',test:'e4end-3'},
@@ -305,7 +309,7 @@ function defState(){return{v:1,t:0,points:0,
 function defBook(){return{story:0,open:0,last:'',seen:{},rewarded:[]}}
 // モコの ペット：eggs＝あたためちゅうの たまご、pets＝そだてた ペット、stock＝まだ あげていない ごはん、day＝その日に もらった ごはんの かず
 // home＝おへやに いる ペット（null＝いちばん あたらしい ペット）、love＝なかよし ハート { ペットid:{n,d} }（ぼくじょう。docs/ranch-spec.md）
-function defPet(){return{eggs:[],pets:[],stock:0,day:{d:'',earned:0},lastSeen:'',started:false,home:null,love:{}}}
+function defPet(){return{eggs:[],pets:[],stock:0,day:{d:'',earned:0},lastSeen:'',started:false,home:null,love:{},goods:{milk:0,wool:0,egg:0},got:{},ranchEgg:false}}
 // はなまるスタンプ（パパ・ママから）：senders＝おくる ひと（さいだい4にん）、list＝おくった スタンプ
 function defNotes(){return{senders:[{id:'papa',name:'パパ',color:'#4a8fe0'},{id:'mama',name:'ママ',color:'#ff6b9a'}],list:[]}}
 function merge(d){
@@ -339,7 +343,7 @@ function merge(d){
   if(Array.isArray(P.pets))Q.pets=P.pets.filter(x=>x&&typeof x.kind==='string');
   if(typeof P.stock==='number')Q.stock=P.stock;if(P.day&&typeof P.day==='object')Q.day={d:String(P.day.d||''),earned:+P.day.earned||0};
   if(typeof P.lastSeen==='string')Q.lastSeen=P.lastSeen;Q.started=!!P.started;
-  if(typeof P.home==='string')Q.home=P.home;if(P.love&&typeof P.love==='object')for(const k in P.love){const v=P.love[k];if(v&&typeof v.n==='number')Q.love[k]={n:v.n,d:String(v.d||'')}}}
+  if(typeof P.home==='string')Q.home=P.home;if(P.goods&&typeof P.goods==='object')for(const k of ['milk','wool','egg'])if(typeof P.goods[k]==='number')Q.goods[k]=P.goods[k];if(P.got&&typeof P.got==='object')for(const k in P.got)Q.got[k]=String(P.got[k]);if(P.ranchEgg)Q.ranchEgg=true;if(P.love&&typeof P.love==='object')for(const k in P.love){const v=P.love[k];if(v&&typeof v.n==='number')Q.love[k]={n:v.n,d:String(v.d||'')}}}
  if(d.notes&&typeof d.notes==='object'){
   if(Array.isArray(d.notes.senders)&&d.notes.senders.length) s.notes.senders=d.notes.senders.filter(x=>x&&typeof x.id==='string').slice(0,4).map(x=>({id:x.id,name:String(x.name||'').slice(0,8)||'おうちのひと',color:typeof x.color==='string'?x.color:'#4a8fe0'}));
   if(Array.isArray(d.notes.list)) s.notes.list=d.notes.list.filter(n=>n&&typeof n.stamp==='string'&&typeof n.day==='string')}
@@ -619,9 +623,9 @@ const FURN={
 };
 // chars を わたすと その キャラたち（[equip…]、0〜2にん）を かく（まちの おうちの なか よう）。わたさなければ いままで どおり
 function roomSVG(st,mood='normal',cls='sway',chars){
- const has=id=>st.furn.includes(id),f=id=>has(id)&&!(id==='u_bed'&&has('u_canopy'))?FURN[id]():'';
+ const used=new Set(),has=id=>st.furn.includes(id),f=id=>(used.add(id),has(id)&&!(id==='u_bed'&&has('u_canopy'))?FURN[id]():''),rest=()=>st.furn.filter(id=>!used.has(id)&&FURN[id]).map(id=>FURN[id]()).join(''); // rest：ならびに ない かぐ（あとから たした もの）は まえに
  return `<svg viewBox="0 0 360 300">${wallSVG(st.equip.wall)}${f('u_poster')}${f('u_shelf')}${f('u_kukuchart')}${f('u_garland')}${f('u_chandelier')}${f('u_lantern')}${f('u_clock')}${f('u_flowerbox')}${floorSVG(st.equip.floor)}${f('u_castle')}${f('u_sweets')}${f('u_rug')}${f('u_bed')}${f('u_canopy')}${f('u_carriage')}${f('u_cactus')}${f('u_bigtrophy')}${f('u_easel')}${f('u_globe')}${f('u_tower')}${f('u_abcblocks')}${f('u_lamp')}${f('u_plant')}
- ${chars?chars.map((eq,i,a)=>`<g transform="translate(${a.length>1?[66,172][i]:118} 100) scale(.62)"><g class="${cls}">${charInner(eq,mood)}</g></g>`).join(''):`<g transform="translate(118 100) scale(.62)" data-act="pet"><g class="${cls}">${charInner(st.equip,mood)}</g></g>`}${f('u_cushion')}${f('u_bear')}${f('u_piano')}${f('u_musicbox')}${f('u_books')}${f('u_unipl')}${f('u_trophy')}${f('u_fish')}${f('u_cake')}${f('u_alarm')}</svg>`}
+ ${chars?chars.map((eq,i,a)=>`<g transform="translate(${a.length>1?[66,172][i]:118} 100) scale(.62)"><g class="${cls}">${charInner(eq,mood)}</g></g>`).join(''):`<g transform="translate(118 100) scale(.62)" data-act="pet"><g class="${cls}">${charInner(st.equip,mood)}</g></g>`}${f('u_cushion')}${f('u_bear')}${f('u_piano')}${f('u_musicbox')}${f('u_books')}${f('u_unipl')}${f('u_trophy')}${f('u_fish')}${f('u_cake')}${f('u_alarm')}${rest()}</svg>`}
 
 /* ---------- 🎰 ガチャ げんてい アイテムの え ---------- */
 const RB=['#ffb3cf','#ffd59a','#fff09a','#bdf0c0','#b3dcff','#d6c2ff'];
@@ -1013,6 +1017,9 @@ Object.assign(HAT,{
  h_letterband:`<path d="M46 86 Q100 54 154 86" fill="none" stroke="#ff8fb1" stroke-width="7" stroke-linecap="round"/>${[['c',72,70,'#8fc8ff'],['a',100,62,'#ffd34f'],['t',128,70,'#8fd46d']].map(([t,x,y,col])=>`<circle cx="${x}" cy="${y}" r="11" fill="${col}" stroke="#fff" stroke-width="2.5"/>${TXT(x,y+5,14,t)}`).join('')}`,
  h_soundbow:`<g transform="translate(132 60)"><path d="M0 0 L-18 -12 L-18 12 Z M0 0 L18 -12 L18 12 Z" fill="#c3a8ff" stroke="#8a6ae0" stroke-width="2.5" stroke-linejoin="round"/><circle r="5" fill="#8a6ae0"/><path d="M24 -18 v14 a4 4 0 1 1 -3 -4" fill="none" stroke="#5a6bb8" stroke-width="2.5" stroke-linecap="round"/></g>`,
 });
+FURN.u_milk=()=>`<ellipse cx="206" cy="292" rx="16" ry="3.5" fill="#000" opacity=".08"/><path d="M198 236 h16 v8 q8 6 8 16 v28 q0 4 -4 4 h-24 q-4 0 -4 -4 v-28 q0 -10 8 -16z" fill="#fff" stroke="#9ab8d8" stroke-width="2.5" stroke-linejoin="round"/><rect x="196" y="230" width="20" height="8" rx="2" fill="#5a9fe0"/><rect x="192" y="262" width="28" height="16" rx="3" fill="#8fc8ff"/><text x="206" y="274" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" font-family="sans-serif">milk</text><path d="M200 246 q-2 8 -2 12" stroke="#e8f2ff" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+FURN.u_sheepcush=()=>`<ellipse cx="290" cy="298" rx="34" ry="4" fill="#000" opacity=".08"/>${[[264,280],[276,266],[292,262],[308,266],[318,280],[306,292],[290,294],[274,292]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="12" fill="#fffaf0" stroke="#e0d4c0" stroke-width="2"/>`).join('')}<ellipse cx="290" cy="280" rx="26" ry="14" fill="#fffaf0"/><ellipse cx="290" cy="276" rx="12" ry="10" fill="#f0d8c0"/><ellipse cx="276" cy="272" rx="6" ry="3" fill="#f0d8c0"/><ellipse cx="304" cy="272" rx="6" ry="3" fill="#f0d8c0"/><circle cx="286" cy="275" r="1.8" fill="${INK}"/><circle cx="294" cy="275" r="1.8" fill="${INK}"/><path d="M287 281 q3 2 6 0" stroke="${INK}" stroke-width="1.5" fill="none"/>`;
+FURN.u_egglamp=()=>`<circle cx="76" cy="58" r="26" fill="#fff3b0" opacity=".45"/><line x1="76" y1="0" x2="76" y2="30" stroke="#c99a6c" stroke-width="2.5"/><path d="M76 30 C90 30 94 56 92 64 C90 76 84 80 76 80 C68 80 62 76 60 64 C58 56 62 30 76 30Z" fill="#fff6d8" stroke="#f0bf3c" stroke-width="2.5"/><path d="M62 58 q7 -6 14 0 q7 6 14 0" stroke="#ffb070" stroke-width="3" fill="none"/><ellipse cx="70" cy="44" rx="3" ry="6" fill="#fff" opacity=".8"/>`;
 FURN.u_wordtiles=()=>`<ellipse cx="256" cy="252" rx="40" ry="4" fill="#000" opacity=".08"/>${[[220,226,'#ff8fb1','c'],[244,226,'#ffd34f','a'],[268,226,'#8fd46d','t'],[232,204,'#8fc8ff','d'],[256,204,'#c3a8ff','o']].map(([x,y,c,t])=>`<rect x="${x}" y="${y}" width="22" height="22" rx="3" fill="${c}" stroke="#fff" stroke-width="2"/>${TXT(x+11,y+17,16,t)}`).join('')}`;
 Object.assign(WALLX,{
  w_phonicswall:()=>{let s=`<rect width="360" height="200" fill="#f3fbff"/>`;const ws=['cat','dog','sun','pig','hen','bus','fox','cup'],cs=['#ff8fb1','#8fc8ff','#ffd34f','#8fd46d'];ws.forEach((w,i)=>{const x=46+(i%4)*90,y=60+Math.floor(i/4)*80;s+=`<rect x="${x-34}" y="${y-26}" width="68" height="40" rx="10" fill="${cs[i%4]}" opacity=".35"/>${TXT(x,y+2,24,w,'#5a6bb8')}`});return s},

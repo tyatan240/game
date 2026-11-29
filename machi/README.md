@@ -104,3 +104,4 @@ localStorage と IndexedDB（DB `moko-town`、ストア `kv`）に二重保存�
 - パーツ `ranch`（とくべつ・6×5・⭐300・`one:true`＝まちに 1つ だけ）。え は `render/art.js`（こや・さく・なかよし10で はた）。
 - `machi/index.html` で `common/pet.js` も よむ。ペットの データは おうちの `S.pet`（`moko-math-v1`）。まちでは ペットの いる ばしょ（`rpets`）だけ もつ（ほぞん しない）。
 - ペットは さくの なかを あるく（`updRanch`）。タップで ペットの カード（`petOpen`：なでる・ごはん・おへやに つれていく）、こやを タップで いちらん（`openRanch`）。
+- 第2段階：うし・ひつじ・にわとり（`pet.js` の `PET_KINDS` の farm）。おとなは べんきょうした 日に ミルク・けいと・たまご（`S.pet.goods`）。こやの「こうかん」（`RANCH_TRADE`）で まちの かざり（parts の `trade:true`）か おへやの かぐ（`grantItem`）。はじめて おくと ぼくじょうの たまご（`ranchGift`、`S.pet.ranchEgg`）。

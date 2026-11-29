@@ -104,6 +104,11 @@ export const PARTS = [
   { id: 'rainbow', cat: 'special', name: 'にじの アーチ', size: [2, 1], price: 300, walk: true, fav: 'park' },
   // ぼくじょう：おうちで そだてた ペットが くらす（1つ だけ。docs/ranch-spec.md）。ひだりうえ 2×1 が こや、のこりが ペットの あるく ところ
   { id: 'ranch', cat: 'special', name: 'ぼくじょう', size: [6, 5], price: 300, one: true },
+  // ぼくじょうで とれた もの（ミルク・けいと・たまご）と こうかん（trade＝おみせでは うらない。main.js の RANCH_TRADE）
+  { id: 'pinwheel', cat: 'garden', name: 'かざぐるま', size: [1, 1], price: 0, trade: true },
+  { id: 'haystack', cat: 'garden', name: 'わらの やま', size: [1, 1], price: 0, trade: true },
+  { id: 'flowerfence', cat: 'garden', name: 'はなの さく', size: [2, 1], price: 0, trade: true, rotate: true, fav: 'flower' },
+  { id: 'milkstand', cat: 'special', name: 'ミルクの スタンド', size: [2, 2], price: 0, trade: true, fav: 'bench' },
   // 🧱 1マスずつ つくる（かべ・ゆか・かぐ）。paint … ゆびで なぞって つづけて おける
   { id: 'floor_wood', cat: 'room', name: 'きの ゆか', layer: 'ground', price: 0 },
   { id: 'floor_tile', cat: 'room', name: 'タイルの ゆか', layer: 'ground', price: 60 },
@@ -134,8 +139,8 @@ export const PART = Object.fromEntries(PARTS.map(p => [p.id, p]));
 export const LOOK = kind => PARTS.filter(p => p.cat === 'look' && p.kind === kind);
 export const lookColor = (kind, id) => (PART[kind + '_' + id] || {}).color;
 // うる もの（fixed いがい）
-export const SHOP_PARTS = PARTS.filter(p => !p.fixed && !p.quest);
-export const FREE = PARTS.filter(p => !p.fixed && !p.quest && !p.price).map(p => p.id);
+export const SHOP_PARTS = PARTS.filter(p => !p.fixed && !p.quest && !p.trade);
+export const FREE = PARTS.filter(p => !p.fixed && !p.quest && !p.trade && !p.price).map(p => p.id);
 
 // キャラの すきな ばしょ（よく いく）。しらない キャラは 'park'
 export const FAV = {

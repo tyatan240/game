@@ -8,7 +8,25 @@ const PET_KINDS = {
   cat: { name: 'ねこ', body: '#ffe2b8', dark: '#e0a060', egg: '#ffe9c8', eggMark: '#ffb070' },
   bird: { name: 'とり', body: '#bfe6ff', dark: '#5aa8e0', egg: '#e2f4ff', eggMark: '#6ab8f0' },
   dragon: { name: 'ドラゴンの こ', body: '#b8ecb0', dark: '#4aa85a', egg: '#e6f8e0', eggMark: '#5ac87a' },
+  // ぼくじょうの どうぶつ（まちに ぼくじょうが あると たまごで くる。おとなに なると べんきょうした 日に good が とれる）
+  cow: { name: 'うし', en: 'cow', body: '#ffffff', dark: '#5a4a4a', egg: '#ffffff', eggMark: '#5a4a4a', farm: true, good: 'milk' },
+  sheep: { name: 'ひつじ', en: 'sheep', body: '#fffaf0', dark: '#cbbba3', egg: '#fffaf0', eggMark: '#d8c8b0', farm: true, good: 'wool' },
+  hen: { name: 'にわとり', en: 'hen', body: '#fffdf6', dark: '#e0a860', egg: '#fff3e0', eggMark: '#ff7060', farm: true, good: 'egg' },
 };
+// ぼくじょうで とれる もの（S.pet.goods）。まちの こやで かざり・かぐと こうかん
+const RANCH_GOODS = { milk: { name: 'ミルク', en: 'milk', icon: '🥛' }, wool: { name: 'けいと', en: 'wool', icon: '🧶' }, egg: { name: 'たまご', en: 'egg', icon: '🥚' } };
+function goodSVG(id, size = 60) {
+  const b = { milk: `<path d="M40 18 h20 v10 q10 8 10 20 v36 q0 6 -6 6 h-28 q-6 0 -6 -6 v-36 q0 -12 10 -20z" fill="#fff" stroke="#9ab8d8" stroke-width="3" stroke-linejoin="round"/><rect x="38" y="12" width="24" height="9" rx="2" fill="#5a9fe0"/><rect x="33" y="52" width="34" height="20" rx="3" fill="#8fc8ff"/><text x="50" y="66" text-anchor="middle" font-size="11" font-weight="900" fill="#fff" font-family="sans-serif">milk</text>`,
+    wool: `<circle cx="50" cy="54" r="30" fill="#ff9ec0" stroke="#e0688f" stroke-width="3"/><path d="M26 42 q24 10 48 -4 M22 58 q28 12 56 -6 M30 74 q20 6 40 -6 M40 26 q-8 26 4 56 M60 26 q10 26 -2 56" stroke="#e0688f" stroke-width="2.5" fill="none"/><path d="M76 72 q14 6 10 18" stroke="#e0688f" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+    egg: `<path d="M50 16 C70 16 76 50 74 62 C72 80 62 88 50 88 C38 88 28 80 26 62 C24 50 30 16 50 16Z" fill="#fff6e8" stroke="#d8b890" stroke-width="3"/><ellipse cx="40" cy="38" rx="5" ry="9" transform="rotate(20 40 38)" fill="#fff" opacity=".9"/>` }[id] || '';
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" style="width:${size}px;height:${size}px" aria-hidden="true"><ellipse cx="50" cy="92" rx="22" ry="4" fill="rgba(0,0,0,.1)"/>${b}</svg>`;
+}
+// えいごの なまえを よむ（en-US）
+function petSay(w) { try { const u = new SpeechSynthesisUtterance(w); u.lang = 'en-US'; u.rate = .8; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { } }
+// たまごの しゅるい：ぼくじょうが あると うし・ひつじ・にわとり も でる
+const eggKinds = () => Object.keys(PET_KINDS).filter(k => !PET_KINDS[k].farm || hasRanch());
+// とれる？（ぼくじょうの どうぶつ・おとな・きょう べんきょうした・きょうは まだ とって いない）
+const goodState = pt => { const K = PET_KINDS[pt.kind] || {}; if (!K.good) return null; const p = P(), d = petDay(); if (pt.food < 30) return 'young'; if ((p.got || {})[pt.id] === d) return 'done'; return p.day.d === d && p.day.earned > 0 ? 'ready' : 'study'; };
 const PET_STAGES = [{ id: 'baby', name: 'あかちゃん', food: 0, k: 0.72 }, { id: 'child', name: 'こども', food: 10, k: 0.86 }, { id: 'adult', name: 'おとな', food: 30, k: 1 }, { id: 'special', name: 'とくべつ', food: 60, k: 1.05 }];
 const PET_FORMS = { sansu: 'ほしの もよう（さんすう）', kokugo: 'はかせ（こくご）', eigo: 'つばさ（えいご）', prog: 'ロボ（プログラミング）' };
 const PET_NAMES = ['ぴよ', 'もふ', 'ころ', 'ぽん', 'るる'];
@@ -42,6 +60,17 @@ function petSVG(pt, size = 90, mood = '') {
     back = `<ellipse cx="22" cy="62" rx="10" ry="16" transform="rotate(25 22 62)" fill="${K.dark}" opacity=".8"/><ellipse cx="78" cy="62" rx="10" ry="16" transform="rotate(-25 78 62)" fill="${K.dark}" opacity=".8"/>`;
     front = `<path d="M46 26 q4 -14 8 -2 q6 -10 4 4" fill="${K.dark}"/>`;
     mouth = `<path d="M45 56 L55 56 L50 63Z" fill="#ffb020" stroke="#d88a10" stroke-width="1.5" stroke-linejoin="round"/>`;
+  } else if (pt.kind === 'cow') {
+    back = `<path d="M76 74 q16 4 14 -12" stroke="${K.dark}" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="90" cy="60" r="4.5" fill="${K.dark}"/>`;
+    front = `<path d="M22 62 q4 -12 14 -8 q4 10 -4 16 q-8 2 -10 -8z M68 78 q8 -8 14 0 q-2 8 -10 8z M58 38 q6 -6 12 0 q-2 6 -12 0z" fill="${K.dark}"/><path d="M34 36 q-6 -12 2 -16 q0 8 6 12z M66 36 q6 -12 -2 -16 q0 8 -6 12z" fill="#fff3c8" stroke="#c8a860" stroke-width="2"/><ellipse cx="20" cy="46" rx="10" ry="5" transform="rotate(-20 20 46)" fill="#fff" stroke="${K.dark}" stroke-width="2.5"/><ellipse cx="80" cy="46" rx="10" ry="5" transform="rotate(20 80 46)" fill="#fff" stroke="${K.dark}" stroke-width="2.5"/>`;
+    mouth = `<ellipse cx="50" cy="67" rx="13" ry="8" fill="#ffc8d0" stroke="#e090a0" stroke-width="2"/><circle cx="45" cy="67" r="2" fill="#a05060"/><circle cx="55" cy="67" r="2" fill="#a05060"/>`;
+  } else if (pt.kind === 'sheep') {
+    back = [[22, 50], [30, 34], [50, 28], [70, 34], [78, 50], [80, 70], [68, 86], [50, 90], [32, 86], [20, 70]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="${K.body}" stroke="${K.dark}" stroke-width="2.5"/>`).join('');
+    front = `<ellipse cx="25" cy="48" rx="9" ry="4.5" transform="rotate(-25 25 48)" fill="#f0d8c0" stroke="#c8a890" stroke-width="2"/><ellipse cx="75" cy="48" rx="9" ry="4.5" transform="rotate(25 75 48)" fill="#f0d8c0" stroke="#c8a890" stroke-width="2"/><ellipse cx="50" cy="56" rx="19" ry="17" fill="#f0d8c0"/>${[[40, 34], [50, 30], [60, 34]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8" fill="${K.body}" stroke="${K.dark}" stroke-width="2"/>`).join('')}`;
+  } else if (pt.kind === 'hen') {
+    back = `<path d="M74 72 q22 -16 14 -34 q-4 14 -12 16 q8 -14 0 -24 q-4 16 -12 24z" fill="#fff" stroke="${K.dark}" stroke-width="2.5" stroke-linejoin="round"/>`;
+    front = `<path d="M42 34 q-4 -12 6 -10 q2 -10 9 -3 q9 -5 7 6 q5 5 -2 8z" fill="#ff5a5a" stroke="#d83a3a" stroke-width="1.5"/><ellipse cx="23" cy="66" rx="7" ry="13" fill="#fff" stroke="${K.dark}" stroke-width="2.5"/><ellipse cx="77" cy="66" rx="7" ry="13" fill="#fff" stroke="${K.dark}" stroke-width="2.5"/>`;
+    mouth = `<path d="M45 55 L55 55 L50 62Z" fill="#ffb020" stroke="#d88a10" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="50" cy="66" rx="3" ry="4.5" fill="#ff5a5a"/>`;
   } else {
     back = `<path d="M72 80 q24 4 20 -18 l-6 6" stroke="${K.dark}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M24 50 L8 36 L14 54 L4 58 L22 64Z M76 50 L92 36 L86 54 L96 58 L78 64Z" fill="${K.dark}" opacity=".85"/>`;
     front = `<path d="M36 30 L32 14 L44 26Z M64 30 L68 14 L56 26Z" fill="#fff3c8" stroke="#d8b060" stroke-width="2"/>`;
@@ -163,13 +192,31 @@ function petOpen(id) {
   const talk = love >= 20 && Math.random() < .5 ? PET_TALK20[Math.floor(Math.random() * PET_TALK20.length)] : PET_TALK[Math.floor(Math.random() * PET_TALK.length)];
   const st = stageOf(pt), nx = nextStage(pt), cur = st.food, pct = nx ? Math.round((pt.food - cur) / (nx.food - cur) * 100) : 100;
   showPop(`<div class="pet-pop"><div class="pet-talk">${talk}</div><div class="pet-big" id="petBig">${petSVG(pt, 150)}</div>
-    <h3>${petEsc(pt.name)} <small>${PET_KINDS[pt.kind].name}・${st.name}${pt.form && pt.food >= 30 ? `（${PET_FORMS[pt.form]}）` : ''}</small></h3>
+    <h3>${petEsc(pt.name)} <small>${PET_KINDS[pt.kind].name}${PET_KINDS[pt.kind].en ? `（<button class="pet-en" data-act="petSay" data-arg="${PET_KINDS[pt.kind].en}">${PET_KINDS[pt.kind].en} 🔊</button>）` : ''}・${st.name}${pt.form && pt.food >= 30 ? `（${PET_FORMS[pt.form]}）` : ''}</small></h3>
     <div class="pet-bar"><i style="width:${pct}%"></i></div><div class="pet-next">${nx ? `${nx.name}まで あと ごはん ${nx.food - pt.food}こ` : 'いちばん おおきく なったよ！'}</div>
     <div class="pet-love">なかよし <b>♥ ${love}</b>${(LOVE_STEPS.find(s => s.n > love) || null) ? `<small>（${LOVE_STEPS.find(s => s.n > love).n}で ${['リボン', 'ぼくじょうの はた', 'とくべつな あいさつ'][LOVE_STEPS.findIndex(s => s.n > love)]}）</small>` : ''}</div>
+    ${petGoodRow(pt)}
     <div class="pet-acts"><button class="big sub" data-act="petPat" data-arg="${pt.id}" ${patted ? 'disabled' : ''}>${patted ? '♥ きょうは なでたよ' : '🤚 なでる'}</button>${p.pets.length > 1 ? `<button class="big sub" data-act="petHome" data-arg="${pt.id}" ${isHome && p.home ? 'disabled' : ''}>${isHome && p.home ? '🏠 おへやに いるよ' : '🏠 おへやに つれていく'}</button>` : ''}</div>
     <div class="btns" style="flex-direction:column;gap:8px"><button class="big" data-act="petFeed" data-arg="${pt.id}" ${p.stock ? '' : 'disabled'}>🍙 ごはんを あげる（のこり ${p.stock}こ）</button>
     ${p.stock ? '' : '<p class="muted" style="margin:0">もんだいを とくと ごはんが もらえるよ（1もんで 1こ、5もんごとに もう 1こ）</p>'}
     ${p.pets.length > 1 ? '<button class="big sub" data-act="petDex">ペット ずかん</button>' : ''}<button class="big gray" data-act="petClose">とじる</button></div></div>`);
+}
+// ぼくじょうの どうぶつ：とれる もの
+function petGoodRow(pt) {
+  const s = goodState(pt); if (!s) return '';
+  const G = RANCH_GOODS[PET_KINDS[pt.kind].good];
+  if (s === 'ready') return `<div class="pet-acts"><button class="big" data-act="petCollect" data-arg="${pt.id}">${G.icon} ${G.name}（${G.en}）を とる！</button></div>`;
+  return `<div class="pet-good muted">${G.icon} ${s === 'young' ? `おとなに なると ${G.name}（${G.en}）が とれるよ` : s === 'done' ? `きょうの ${G.name}は とったよ。また あした！` : `べんきょうした 日に ${G.name}（${G.en}）が とれるよ`}</div>`;
+}
+function petCollect(id) {
+  const p = P(), pt = p.pets.find(x => x.id === id); if (!pt || goodState(pt) !== 'ready') return petOpen(id);
+  const g = PET_KINDS[pt.kind].good, G = RANCH_GOODS[g];
+  p.goods = p.goods || { milk: 0, wool: 0, egg: 0 }; p.goods[g] = (p.goods[g] || 0) + 1; p.got = p.got || {}; p.got[id] = petDay(); save();
+  if (typeof sOk === 'function') sOk();
+  showPop(`<div class="pet-pop pet-grow"><h3>${G.name}が とれたよ！</h3><div class="pet-big grow">${goodSVG(g, 130)}</div>
+    <div class="pet-word"><b>${G.en}</b><button class="big sub" data-act="petSay" data-arg="${G.en}">🔊</button></div><p class="muted">${G.name}は えいごで「${G.en}」。いま ${p.goods[g]}こ。<br>まちの ぼくじょうの こやで かざりや かぐと こうかん できるよ</p>
+    <div class="btns"><button class="big" data-act="petOpen" data-arg="${id}">やったね！</button></div></div>`);
+  petSay(G.en);
 }
 async function petFeed(id) {
   const p = P(), pt = p.pets.find(x => x.id === id); if (!pt || !p.stock) return;
@@ -191,7 +238,7 @@ function petGrow(pt, from) {
   let extra = '';
   if (st.id === 'adult') {
     extra = `<p>いちばん がんばった べんきょうで すがたが かわったよ：<b>${PET_FORMS[pt.form] || ''}</b></p>`;
-    if (!p.eggs.length) { const had = new Set(p.pets.map(x => x.kind)), left = Object.keys(PET_KINDS).filter(k => !had.has(k)); p.eggs.push({ kind: (left.length ? left : Object.keys(PET_KINDS))[Math.floor(Math.random() * (left.length || 3))], warm: 0, last: '', at: Date.now() }); save(); extra += '<p>あれ？ あたらしい たまごが とどいたよ！</p>'; }
+    if (!p.eggs.length) { const had = new Set(p.pets.map(x => x.kind)), ks = eggKinds(), left = ks.filter(k => !had.has(k)), pool = left.length ? left : ks; p.eggs.push({ kind: pool[Math.floor(Math.random() * pool.length)], warm: 0, last: '', at: Date.now() }); save(); extra += '<p>あれ？ あたらしい たまごが とどいたよ！</p>'; }
   }
   showPop(`<div class="pet-pop pet-grow"><h3>${petEsc(pt.name)}が ${st.name}に なった！</h3><div class="pet-big grow">${petSVG(pt, 160, 'happy')}</div>${extra}<div class="btns"><button class="big" data-act="petOpen" data-arg="${pt.id}">やったね！</button></div></div>`);
   if (typeof sOk === 'function') sOk();
@@ -223,6 +270,8 @@ Object.assign(ACT, {
   petFeed: id => petFeed(id),
   petDex: () => petDex(),
   petPat: id => petPat(id),
+  petCollect: id => petCollect(id),
+  petSay: w => petSay(w),
   petHome: id => { const p = P(); if (!p.pets.some(x => x.id === id)) return; p.home = id; save(); if (typeof sTap === 'function') sTap(); petOpen(id); },
   petClose: () => { closePop(); if (typeof render === 'function') render(); },
 });

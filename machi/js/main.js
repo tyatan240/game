@@ -154,6 +154,10 @@ function petImage(pt) {
   let im = petImgs.get(key); if (!im) { im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(petSVG(pt, 100).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); petImgs.set(key, im); }
   return im;
 }
+function goodImage(id) {
+  let im = petImgs.get('good:' + id); if (!im) { im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(goodSVG(id, 100).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); petImgs.set('good:' + id, im); }
+  return im;
+}
 const ranchBox = o => { const [w, h] = sizeOf(o); return { x0: o.x + .7, x1: o.x + w - .7, y0: o.y + 1.6, y1: o.y + h - .5 }; };
 function updRanch(dt) {
   const o = ranchOf(); if (!o || typeof S === 'undefined' || !S.pet) return;
@@ -172,6 +176,11 @@ function drawRanchPet(pt, r, t) {
   const im = petImage(pt); if (!im.complete || !im.naturalWidth) return;
   const [sx, sy] = toScreen(r.x, r.y), s = t * 1.05, hop = r.wait > 0 ? 0 : Math.abs(Math.sin(r.bob)) * t * .07;
   g.save(); g.translate(sx, sy - hop); if (r.face < 0) g.scale(-1, 1); g.drawImage(im, -s / 2, -s * .95, s, s); g.restore();
+  if (goodState(pt) === 'ready') { // とれるよ の ふきだし
+    const gi = goodImage(PET_KINDS[pt.kind].good), bs = t * .5, by = sy - s - bs * .3 + Math.sin(performance.now() / 300) * t * .04;
+    g.fillStyle = '#fff'; g.strokeStyle = '#ffb0c8'; g.lineWidth = 2; g.beginPath(); g.arc(sx, by, bs * .62, 0, Math.PI * 2); g.fill(); g.stroke();
+    if (gi.complete && gi.naturalWidth) g.drawImage(gi, sx - bs / 2, by - bs / 2, bs, bs);
+  }
   if (t < 16 || !pt.name) return;
   const fs = Math.max(9, Math.min(13, t * .24)); g.font = `800 ${fs}px "M PLUS Rounded 1c",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   const tw = g.measureText(pt.name).width + fs, bh = fs * 1.5; g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect ? g.roundRect(sx - tw / 2, sy + 2, tw, bh, bh / 2) : g.rect(sx - tw / 2, sy + 2, tw, bh); g.fill();
@@ -183,15 +192,54 @@ function ranchPetAt(wx, wy) {
   for (const pt of S.pet.pets) { const r = rpets.get(pt.id); if (!r) continue; const d = Math.hypot(r.x - wx, (r.y - .45) - wy); if (d < bd) { bd = d; best = pt; } }
   return best;
 }
-// こやを タップ：ペットの いちらん（タップで カード）
-function openRanch() {
-  const p = S.pet;
+// こやを タップ：ペットの いちらん（タップで カード）・とれた もの・こうかん
+// こうかん：まちの かざり（part）は つくるで おけるように なる、おへやの かぐ（item）は おうちの もちものへ
+// はじめて ぼくじょうを おくと、おうちに ぼくじょうの たまご（うし・ひつじ・にわとり）が とどく
+function ranchGift() {
+  const p = S.pet; if (!p || p.ranchEgg) return;
+  const kind = ['cow', 'sheep', 'hen'][Math.floor(Math.random() * 3)];
+  p.ranchEgg = true; p.started = true; p.eggs.push({ kind, warm: 0, last: '', at: Date.now() }); save();
+  setTimeout(() => showPop(`<div class="pet-pop"><h3>ぼくじょうが できたよ！</h3>${eggSVG({ kind, warm: 0 }, 110)}<p>おうちに ぼくじょうの たまごが とどいたよ。<br>べんきょうした 日 ${EGG_DAYS}日で かえるよ。なにが うまれるかな？</p><div class="btns"><button class="big" data-act="close">たのしみ！</button></div></div>`), 400);
+}
+const RANCH_TRADE = [
+  { id: 'haystack', part: true, good: 'milk', n: 2 },
+  { id: 'pinwheel', part: true, good: 'wool', n: 2 },
+  { id: 'flowerfence', part: true, good: 'egg', n: 2 },
+  { id: 'milkstand', part: true, good: 'milk', n: 5 },
+  { id: 'u_milk', good: 'milk', n: 3 },
+  { id: 'u_sheepcush', good: 'wool', n: 4 },
+  { id: 'u_egglamp', good: 'egg', n: 4 },
+];
+const tradeOwned = r => r.part ? town.unlockedParts.includes(r.id) : S.owned.includes(r.id);
+function openRanch(tab) {
+  const p = S.pet, gd = p.goods || { milk: 0, wool: 0, egg: 0 };
+  const farm = p.pets.some(pt => (PET_KINDS[pt.kind] || {}).farm);
+  const goods = `<div class="rgoods">${Object.entries(RANCH_GOODS).map(([k, G]) => `<button class="rgood" data-act="petSay" data-arg="${G.en}">${goodSVG(k, 40)}<b>${gd[k] || 0}</b><small>${G.en} 🔊</small></button>`).join('')}</div>`;
+  if (tab === 'trade') {
+    return showPop(`<h3>🔁 こうかん</h3>${goods}
+      <div class="tshop"><div class="items">${RANCH_TRADE.map(r => { const own = tradeOwned(r), G = RANCH_GOODS[r.good], name = r.part ? PART[r.id].name : ITEM[r.id].name, img = r.part ? `<img alt="" src="${iconURL(r.id)}">` : `<span class="rthumb">${thumb(ITEM[r.id])}</span>`;
+        return `<button class="item ${own ? 'own' : ''}" data-act="rtrade" data-arg="${r.id}" ${own || (gd[r.good] || 0) < r.n ? 'disabled' : ''}>${img}<div class="n">${name}<small>${r.part ? '（まち）' : '（おへや）'}</small></div><div class="p">${own ? '✔ もってる' : `${G.icon}${G.name} ×${r.n}`}</div></button>`; }).join('')}</div></div>
+      <div class="btns"><button class="big gray" data-act="tranch">もどる</button></div>`);
+  }
   showPop(`<h3>🐾 ぼくじょう</h3>${p.pets.length ? `<p class="muted" style="margin:0 0 6px">おうちで そだてた ペットが くらしているよ。タップで なでたり ごはんを あげたり できるよ</p>
-    <div class="pet-dex">${p.pets.map(pt => `<button data-act="petOpen" data-arg="${pt.id}">${petSVG(pt, 70)}<b>${petEsc(pt.name)}</b><small>${stageOf(pt).name}・♥${loveOf(pt.id)}${homePet() === pt && p.home ? '・おへや' : ''}</small></button>`).join('')}</div>`
+    <div class="pet-dex">${p.pets.map(pt => `<button data-act="petOpen" data-arg="${pt.id}">${petSVG(pt, 70)}<b>${petEsc(pt.name)}</b><small>${stageOf(pt).name}・♥${loveOf(pt.id)}${goodState(pt) === 'ready' ? `・${RANCH_GOODS[PET_KINDS[pt.kind].good].icon}` : ''}${homePet() === pt && p.home ? '・おへや' : ''}</small></button>`).join('')}</div>`
     : `<p>まだ ペットが いないよ。<br>おうちの たまごを あたためて かえすと、ここで くらすよ！</p>`}
     <div class="muted" style="margin-top:6px">🍙 ごはん ${p.stock}こ（もんだいを とくと もらえるよ）</div>
-    <div class="btns"><button class="big gray" data-act="close">とじる</button></div>`);
+    <div style="margin-top:8px;font-weight:800">とれた もの</div>${goods}
+    ${farm ? '' : '<p class="muted" style="margin:4px 0 0">うし・ひつじ・にわとりを そだてると、ミルク・けいと・たまごが とれるよ（あたらしい たまごから うまれるよ）</p>'}
+    <div class="btns"><button class="big gray" data-act="close">とじる</button><button class="big" data-act="tranch" data-arg="trade">🔁 こうかん</button></div>`);
 }
+function ranchTrade(id) {
+  const r = RANCH_TRADE.find(x => x.id === id), p = S.pet; if (!r || tradeOwned(r)) return openRanch('trade');
+  p.goods = p.goods || { milk: 0, wool: 0, egg: 0 }; if ((p.goods[r.good] || 0) < r.n) return openRanch('trade');
+  p.goods[r.good] -= r.n;
+  if (r.part) { town.unlockedParts.push(r.id); saveNow(); } else grantItem(r.id);
+  save(); beep(523); setTimeout(() => beep(659), 90); setTimeout(() => beep(784), 180);
+  const name = r.part ? PART[r.id].name : ITEM[r.id].name;
+  showPop(`${r.part ? `<img class="bigprev" alt="" src="${iconURL(r.id)}">` : `<div style="width:130px;margin:0 auto">${thumb(ITEM[r.id])}</div>`}<h3>${name}を もらったよ！</h3><div>${r.part ? '「つくる」で まちに おけるよ' : 'おうちの「きせかえ」の かぐで おけるよ'}</div>
+    <div class="btns"><button class="big" data-act="tranch" data-arg="trade">もどる</button></div>`);
+}
+Object.assign(ACT, { tranch: a => openRanch(a), rtrade: id => ranchTrade(id) });
 
 let activeQuestsCache = [];
 function mark(p, t, time) {
@@ -257,6 +305,7 @@ function placePending() {
     if (p.home) { o.look = JSON.parse(JSON.stringify(pv.look || p.look || {})); o.residents = []; if (p.custom) o.size = pv.size || [...p.size]; }
     town.objects.push(o);
     pop();
+    if (o.type === 'ranch') ranchGift();
   }
   ui.pending = null; changed(); renderAct(); renderBuild();
 }
