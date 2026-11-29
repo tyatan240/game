@@ -5,8 +5,9 @@
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const DAY = 86400000;
-  const SUBJ = { sansu: '算数', kokugo: '国語', eigo: '英語', prog: 'プログラミング' };
-  const PAGE = { sansu: '../sansu/index.html', kokugo: '../kokugo/index.html', eigo: '../eigo/index.html', prog: '../program/index.html' };
+  const SUBJ = { sansu: '算数', kokugo: '国語', eigo: '英語', shakai: '社会（ちず）', prog: 'プログラミング' };
+  const PAGE = { sansu: '../sansu/index.html', kokugo: '../kokugo/index.html', eigo: '../eigo/index.html', shakai: '../chizu/index.html', prog: '../program/index.html' };
+  const SHAKAI_TOPIC = { 'jp-region': '日本の地方', 'jp-pref': '都道府県の名前と場所', 'jp-goods': '都道府県の名産品', 'w-cont': '世界の大陸', 'w-country': '世界の国の名前と場所', 'w-flag': '国旗', 'w-goods': '世界の国の名産品' };
   const PROG_TOPIC = { seq: 'ならべて うごかす（1〜6）', loop: 'くりかえし（7〜12）', seq2: 'もっと ならべて（13〜20）', loop2: 'もっと くりかえし（21〜30）' };
   const MODE = { practice: '練習', test: 'テスト', testprac: 'テスト練習', stage: 'ステージ' };
   const MIN_N = 5;          // これより少ない回答では 評価を断定しない
@@ -19,6 +20,7 @@
       if (subject === 'eigo' && typeof ETYPE !== 'undefined' && ETYPE[topic]) return ETYPE[topic].name;
     } catch (e) { }
     if (subject === 'prog') return PROG_TOPIC[topic] || topic;
+    if (subject === 'shakai') return SHAKAI_TOPIC[topic] || topic;
     if (subject === 'eigo' && topic === 'dungeon') return 'イングリッシュダンジョン（復習テスト）';
     if (subject === 'eigo' && topic === 'treasure') return 'たからさがし（とびらのクイズ）';
     return topic;
@@ -126,7 +128,7 @@
     const dayAcc = days.map(d => { const s = LH.summarize(byDay(d).filter(a => a.subject !== 'prog')); return s.questions >= 3 ? pct(s.firstOk, s.questions) : null; });
     const H = [];
     H.push(`<div class="tabs" id="ptabs">${[['today', '今日'], ['7', '7日間'], ['30', '30日間'], ['all', '全期間']].map(([k, l]) => `<button data-p="${k}" class="${k === period ? 'on' : ''}">${l}</button>`).join('')}</div>`);
-    H.push(`<div class="tabs" id="stabs">${[['', 'すべての教科'], ['sansu', '算数'], ['kokugo', '国語'], ['eigo', '英語'], ['prog', 'プログラミング']].map(([k, l]) => `<button data-s="${k}" class="${k === subjF ? 'on' : ''}">${l}</button>`).join('')}</div>`);
+    H.push(`<div class="tabs" id="stabs">${[['', 'すべての教科'], ['sansu', '算数'], ['kokugo', '国語'], ['eigo', '英語'], ['shakai', '社会'], ['prog', 'プログラミング']].map(([k, l]) => `<button data-s="${k}" class="${k === subjF ? 'on' : ''}">${l}</button>`).join('')}</div>`);
     if (!ALL.length) H.push(`<div class="card"><h2>まだ記録がありません</h2><p class="muted">さんすう・こくご・えいご・プログラミングで問題を解くと、ここに記録が表示されます。記録はこの端末の中だけに保存されます。</p></div>`);
 
     // 概要
@@ -147,7 +149,7 @@
     H.push(`<div class="card"><h2>初回正答率の推移</h2>${lineChart(days, dayAcc)}<p class="muted" style="margin:4px 0 0">1日3問以上解いた日だけ表示します。日によって問題の種類やレベル（練習・テスト）が違うため、上下だけで判断しないでください。</p></div>`);
 
     // 教科別・単元別
-    const subjects = subjF ? [subjF] : ['sansu', 'kokugo', 'eigo', 'prog'];
+    const subjects = subjF ? [subjF] : ['sansu', 'kokugo', 'eigo', 'shakai', 'prog'];
     let sh = '';
     for (const s of subjects) {
       const a = atts.filter(x => x.subject === s); if (!a.length && subjF !== s) continue;
@@ -298,7 +300,7 @@
         <div class="meta"><span>${SUBJ[q.subject]}・${esc(topicName(q.subject, q.topic))}・${MODE[q.mode] || ''}</span><span>${fmtDate(q.ts)}</span><span>再挑戦 ${q.retries}回</span></div>
         <div style="margin-top:4px">${final} ${lc.tag !== undefined ? `<span class="tag ${lc.tag}">${lc.text}</span>` : ''}</div></div>`;
     }).join('');
-    return `<div class="filters"><select id="msub"><option value="">すべて</option>${['sansu', 'kokugo', 'eigo'].map(s => `<option value="${s}" ${s === mistakeSubj ? 'selected' : ''}>${SUBJ[s]}</option>`).join('')}</select><span class="muted" style="align-self:center">${n}問（この期間に初回でまちがえた問題）</span></div>
+    return `<div class="filters"><select id="msub"><option value="">すべて</option>${['sansu', 'kokugo', 'eigo', 'shakai'].map(s => `<option value="${s}" ${s === mistakeSubj ? 'selected' : ''}>${SUBJ[s]}</option>`).join('')}</select><span class="muted" style="align-self:center">${n}問（この期間に初回でまちがえた問題）</span></div>
       <div class="list">${items || '<p class="muted">この期間にまちがえた問題はありません。</p>'}</div>
       ${n > list.length ? `<div class="btns"><button class="btn sub" id="mmore">すべて表示（${n}問）</button></div>` : ''}`;
   }

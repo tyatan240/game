@@ -41,7 +41,7 @@
 - 他の部屋で増えたポイントは、ページ読込時と `pageshow`（戻る）・`storage` イベントで取り込む（`resync()`、`t` が新しい場合のみ）。
 - `baseRoom`（`{wall,floor,furn}`）・`roomOwner`（まちの家の id か null）：おへやと まちの家の なかを つなぐ（`common/roomlink.js`。家の ない キャラの おへやを `baseRoom` に とっておく）。2026-11 追加。
 - バックアップ：⚙️設定 →「データの ひきつぎ」。`S` を JSON → Base64 にしたコード。読込は `merge()` を通す。
-- まるごと バックアップ：⚙️設定 →「まるごと バックアップ（ファイル）」。`{format:'moko-house-backup', version:1, savedAt, data:{moko-math-v1, piko-prog-v1, abc-adventure-v1, robomoko-build-v1, moko-town-v1, moko-dungeon-v1（2026-11 に追加。前のファイルには ない）}, history:学習記録}` の JSON ファイル。
+- まるごと バックアップ：⚙️設定 →「まるごと バックアップ（ファイル）」。`{format:'moko-house-backup', version:1, savedAt, data:{moko-math-v1, piko-prog-v1, abc-adventure-v1, robomoko-build-v1, moko-town-v1, moko-dungeon-v1（2026-11 に追加。前のファイルには ない）, moko-oekaki-v1, moko-chizu-v1（2026-11 に追加）}, history:学習記録}` の JSON ファイル。
   復元は 中身を確認してから、ファイルにある部屋のデータを それぞれの保存キーに書き戻す（おうちは `merge()`＋`save()`、ほかは `t` を今にして localStorage と IndexedDB へ）。学習記録は今の記録に足す（同じIDは足さない）。
 
 ## 互換ルール（変更時に必ず守る）
@@ -61,6 +61,9 @@ core.js を読める部屋は `S.points += n; save();`。
 - 旧版の ABC データ（`starsSent` なし）は、新版を最初に開いたときに それまでの★がまとめて届く（1回だけ）。
 
 - `moko-math-v1` の `daily.eigoRev`（えいごの へやの「きょうの ふくしゅう」を その日 やったか。ボーナスは 1日1かい）。`abc-adventure-v1` の `w3clears`（ワールド3 クリア回数）・`items` に `cape`（ことばの マント）。
+
+## ちずの へや（`moko-chizu-v1`）
+localStorage と IndexedDB（`moko-chizu`/`kv`）。`{ v:1, t, jp:{けんid:かず}, w:{くにid:かず}, plays }`（いっかいで せいかいした かず）。形は `docs/chizu-spec.md`。⭐ は `moko-math-v1` の `points` に足すだけ。
 
 ## イングリッシュダンジョン（`moko-dungeon-v1`）
 localStorage と IndexedDB（`moko-dungeon`/`kv`）。形は `dungeon/README.md`。 たからさがしの カード・かけら・中断は 同じキーの `treasure` に入れる（追加のみ。`save.js` の `defTreasure`/`merge`）。⭐ は `moko-math-v1` の `points` に足すだけ。

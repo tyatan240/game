@@ -32,7 +32,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
   const pts = p => p.evaluate(() => JSON.parse(localStorage.getItem('moko-math-v1') || '{}').points || 0);
 
   console.log('1. どの ページも エラーなく ひらく');
-  for (const u of ['index.html', 'sansu/index.html', 'kokugo/index.html', 'program/index.html', 'eigo/index.html', 'abc/index.html', 'machi/index.html', 'dungeon/index.html', 'oekaki/index.html']) {
+  for (const u of ['index.html', 'sansu/index.html', 'kokugo/index.html', 'program/index.html', 'eigo/index.html', 'abc/index.html', 'machi/index.html', 'dungeon/index.html', 'oekaki/index.html', 'chizu/index.html']) {
     const p = await page(); await p.goto(B + u); await p.waitForTimeout(500);
     ok(p.errs.length === 0, `${u} ${p.errs.join(' / ')}`); await p.context().close();
   }
@@ -738,6 +738,68 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.click('[data-act=petSize][data-arg$="|l"]'); ok(await p.evaluate(() => S.pet.pets[0].size) === 'l', 'おおきさを かえられる');
     await p.evaluate(() => { closePop(); render(); }); await p.waitForTimeout(200);
     ok(await p.evaluate(() => /<image href="data:image\/png/.test(document.querySelector('.pet-in').innerHTML)), 'おへやに でる');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
+    await ctx.close();
+  }
+
+  console.log('14e. ちずの へや（にほん・せかい の クイズ・⭐・学習きろく・おうちの カード）');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 }, serviceWorkers: 'block' });
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(B + 'index.html'); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => { closePop(); go('study'); return !!document.querySelector('a.study[href="chizu/index.html"]'); }), 'おべんきょうに ちずの へやの カード');
+    const pts0 = await p.evaluate(() => S.points);
+    await p.goto(B + 'chizu/index.html'); await p.waitForSelector('body[data-ready="1"]');
+    ok(await p.locator('#map path.land').count() === 47, 'にほんちず：47 の けん');
+    ok(await p.evaluate(() => PREFS.length === 47 && JP_GOODS.every(g => PREF[g.at] && ART[g.art]) && COUNTRIES.every(c => FLAG[c.id] && ART[c.art])), 'データ：めいぶつの え');
+    await p.click('[data-act=czStart][data-arg=g2]'); await p.waitForTimeout(200);
+    const q = await p.evaluate(() => ({ id: __cz.st.q.id, w: __cz.st.q.choices.find(c => c !== __cz.st.q.id) }));
+    await p.click(`.choices [data-arg="${q.w}"]`); ok(await p.isDisabled(`.choices [data-arg="${q.w}"]`), 'まちがえた こたえは おせなくなる');
+    await p.click(`.choices [data-arg="${q.id}"]`); ok(await p.evaluate(() => __cz.st.q.done && !__cz.P.jp[__cz.st.q.id]), 'まちがえた あとの せいかいでは ぬらない');
+    await p.click('[data-act=czNext]'); await p.waitForTimeout(200);
+    const f = await p.evaluate(() => __cz.st.q);
+    ok(f.t === 'find' && !(await p.isVisible('.choices')), '2もんめは ちずを タップ');
+    await p.locator(`#map path[data-id="${f.id}"]`).dispatchEvent('click');
+    ok(await p.evaluate(id => __cz.P.jp[id] === 1 && JSON.parse(localStorage.getItem('moko-chizu-v1')).jp[id] === 1, f.id), 'タップで せいかい → ぬって ほぞん');
+    for (let i = 0; i < 10 && await p.evaluate(() => !!__cz.st.quiz); i++) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); }
+    ok(await p.isVisible('.res'), 'けっか');
+    ok(await p.evaluate(p0 => S.points === p0 + 6 && JSON.parse(localStorage.getItem('moko-math-v1')).points === p0 + 6, pts0), '⭐：いっかいで せいかいした 6もん ぶん（おうちの points）');
+    ok(await p.evaluate(async () => { await LH.flushed(); const a = await LH.getAttempts({ subject: 'shakai' }); return a.length === 8 && a.every(x => x.topic === 'jp-pref') && a.filter(x => !x.isCorrect).length === 1; }), '学習きろく：subject shakai（まちがいも）');
+    ok(await p.evaluate(() => new Promise(ok => { const q = indexedDB.open('moko-chizu', 1); q.onsuccess = () => { const r = q.result.transaction('kv').objectStore('kv').get('moko-chizu-v1'); r.onsuccess = () => ok(!!(r.result && r.result.plays === 1)); }; q.onerror = () => ok(false); })), 'IndexedDB にも ほぞん');
+    await p.click('[data-act=czMenu]');
+    for (const k of ['region', 'goods', 'all']) {
+      await p.click(`[data-act=czStart][data-arg=${k}]`); await p.waitForTimeout(100);
+      ok(await p.evaluate(() => !!__cz.st.q && document.querySelectorAll('.choices button').length === 3), `${k} が はじまる`);
+      for (let i = 0; i < 12 && await p.evaluate(() => !!__cz.st.quiz); i++) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); }
+      await p.click('[data-act=czMenu]');
+    }
+    ok(await p.evaluate(() => +document.querySelector('[data-arg=g2] small').textContent.split('/')[0].replace(/\D/g, '')) >= 6, 'メニューに ぬった かず');
+    await p.click('[data-act=czLook][data-arg=all]'); await p.waitForTimeout(100);
+    ok(await p.locator('#labels text').count() === 47, 'ちずを みる：47の なまえ（クイズ なしで）');
+    { await p.waitForTimeout(600); const w0 = await p.evaluate(() => __cz.st.view[3]); await p.click('#zoomBtns [data-z=in]'); const w1 = await p.evaluate(() => __cz.st.view[3]);
+      const bx = await p.locator('#map').boundingBox(); await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.wheel(0, -200); await p.waitForTimeout(100);
+      const w2 = await p.evaluate(() => __cz.st.view[3]);
+      ok(w1 < w0 * .8 && w2 < w1 && await p.locator('#labels text').count() === 47, 'ちずを みる：＋ボタン・ホイールで かくだい（なまえも のこる）'); }
+    await p.click('[data-act=czLook][data-arg=g4]'); ok(await p.evaluate(() => [...document.querySelectorAll('#labels text')].some(t => t.textContent === 'おおさかふ')), 'ちほうで おおきく みる');
+    ok(await p.evaluate(() => PREFS.every(x => (PREF_INFO[x.id] || []).length && PREF_INFO[x.id].every(a => ART[a[0]]))), 'ぜんぶの けんに めいぶつ・ばしょの え');
+    await p.locator('#map path[data-id="JP-34"]').dispatchEvent('click');
+    ok(await p.evaluate(() => document.querySelectorAll('.info .goods svg').length >= 4 && /げんばく ドーム/.test(document.querySelector('.info').textContent) && /いつくしま/.test(document.querySelector('.info').textContent)), 'けんを タップ → めいぶつ・ゆうめいな ばしょ');
+    await p.evaluate(() => closePop()); await p.click('[data-act=czQuit]');
+    await p.click('[data-world=w]'); await p.waitForTimeout(200);
+    ok(await p.locator('#map path.land').count() > 150, 'せかいちず');
+    for (const k of ['cont', 'flag', 'wgoods', 'country']) {
+      await p.click(`[data-act=czStart][data-arg=${k}]`); await p.waitForTimeout(100);
+      for (let i = 0; i < 12 && await p.evaluate(() => !!__cz.st.quiz); i++) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); }
+      await p.click('[data-act=czMenu]');
+    }
+    ok(await p.evaluate(() => Object.keys(__cz.P.w).length >= 10), 'せかい：こっき・めいぶつ・くにで ぬる');
+    await p.locator('#map path[data-id="FRA"]').dispatchEvent('click'); ok(await p.isVisible('.info .flag'), 'くにを タップ → こっきと めいぶつ');
+    await p.evaluate(() => closePop());
+    await p.reload(); await p.waitForSelector('body[data-ready="1"]');
+    ok(await p.evaluate(() => Object.keys(__cz.P.jp).length >= 6 && __cz.P.jp[Object.keys(__cz.P.jp)[0]] >= 1), 'ひらきなおしても のこる');
+    await p.goto(B + 'parent/index.html'); await p.waitForTimeout(300);
+    { const [x, y] = (await p.textContent('#gq')).match(/\d+/g).map(Number); await p.fill('#gin', String(x * y)); await p.click('#gok'); await p.waitForSelector('#report:not([hidden]) .kpis'); }
+    { const t = await p.evaluate(() => [...document.querySelectorAll('.subj')].map(x => x.textContent.replace(/\s+/g, ' ')).join(' | ')); ok(/社会（ちず）/.test(t) && /都道府県の名前と場所/.test(t), '保護者レポートに 社会（ちず） ' + t.slice(0, 80)); }
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
     await ctx.close();
   }
