@@ -41,6 +41,8 @@ html,body{margin:0;height:100%;background:#eef7ff;-webkit-user-select:none;user-
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:3px;vertical-align:-1px}
 .info .isec{align-self:stretch;text-align:left;font-weight:800;color:#6a8aa8;font-size:13px;margin-top:8px;border-top:2px dashed #e6eef6;padding-top:6px}
 .info .goods span{max-width:96px;line-height:1.3;text-align:center}
+.info .goods.many{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 4px;align-self:stretch}
+.info .goods.many svg{width:60px;height:60px}
 .pop:has(.info){max-height:88vh;overflow:auto}
 .menu button.done{background:#fff6d0;box-shadow:0 2px 0 #f0d070}
 .tip{color:#8aa0b4;font-size:12px;text-align:center;margin:8px 0 0}

@@ -276,10 +276,10 @@
     if (st.world === 'jp') {
       const p = PREF[id], r = REGION[p.region], items = PREF_INFO[id] || [];
       snd(sTap); say(p.name);
-      const sec = (k, title) => { const a = items.filter(x => x[2] === k); return a.length ? `<div class="isec">${title}</div><div class="goods">${a.map(([art, nm]) => `<div>${artSVG(art, 72)}<span>${nm}</span></div>`).join('')}</div>` : ''; };
+      const sec = (k, title) => { const a = items.filter(x => x[2] === k); return a.length ? `<div class="isec">${title}</div><div class="goods${a.length > 2 ? ' many' : ''}">${a.map(([art, nm]) => `<div>${artSVG(art, 72)}<span>${nm}</span></div>`).join('')}</div>` : ''; };
       showPop(`<div class="info"><div class="nm">${p.name}</div><div class="kj">${p.kanji}</div>
         <span class="rg" style="background:${r.col}">${r.name}ちほう</span>
-        ${sec('g', '🍎 めいぶつ')}${sec('p', '📍 ゆうめいな ばしょ')}
+        ${sec('g', '🍎 めいぶつ')}${sec('p', '📍 ゆうめいな ばしょ')}${sec('o', '🎎 まつり・いきもの・ひと')}
         <p class="muted">${filled(id) ? '✅ クイズで ぬったよ' : 'クイズで せいかいすると いろが つくよ'}</p></div>
         <div class="btns"><button class="big gray" data-act="czSay" data-arg="${id}">🔊</button><button class="big" data-act="close">とじる</button></div>`);
     } else {

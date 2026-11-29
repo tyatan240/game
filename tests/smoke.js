@@ -773,7 +773,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.click('[data-act=czLook][data-arg=g4]'); ok(await p.evaluate(() => [...document.querySelectorAll('#labels text')].some(t => t.textContent === 'おおさかふ')), 'ちほうで おおきく みる');
     ok(await p.evaluate(() => PREFS.every(x => (PREF_INFO[x.id] || []).length && PREF_INFO[x.id].every(a => ART[a[0]]))), 'ぜんぶの けんに めいぶつ・ばしょの え');
     await p.locator('#map path[data-id="JP-34"]').dispatchEvent('click');
-    ok(await p.evaluate(() => document.querySelectorAll('.info .goods svg').length === 3 && /いつくしま/.test(document.querySelector('.info').textContent)), 'けんを タップ → めいぶつ・ゆうめいな ばしょ');
+    ok(await p.evaluate(() => document.querySelectorAll('.info .goods svg').length >= 4 && /げんばく ドーム/.test(document.querySelector('.info').textContent) && /いつくしま/.test(document.querySelector('.info').textContent)), 'けんを タップ → めいぶつ・ゆうめいな ばしょ');
     await p.evaluate(() => closePop()); await p.click('[data-act=czQuit]');
     await p.click('[data-world=w]'); await p.waitForTimeout(200);
     ok(await p.locator('#map path.land').count() > 150, 'せかいちず');
