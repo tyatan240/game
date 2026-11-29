@@ -407,13 +407,15 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
         await p.evaluate(() => { S.points = 0; save(); });
         await p.click(`[data-act=tready][data-arg="${key}"]`); await p.click('#ov [data-act=tstart]');
         await p.waitForFunction(g => { const t = g ? __eigo.test : test; return t && t.phase === 'run'; }, g, { timeout: 8000 });
-        await p.evaluate(([g, full]) => { const t = g ? __eigo.test : test; t.ok = full ? t.n : t.need; t.i = t.n; t.t0 = performance.now() - t.limit; }, [g, full]);
+        // れんしゅうで おなじ せいかい かずなら もらえる ⭐（1もんずつ＋ごうかくライン ボーナス）を さきに けいさん
+        const prac = await p.evaluate(([g, full, room]) => { const t = g ? __eigo.test : test; t.ok = full ? t.n : t.need; const grp = { sansu: 'types', kokugo: 'ktypes', eigo: 'etypes' }[room];
+          const v = t.ok * S.settings[grp][t.tid].pts * S.settings.practiceMul + S.settings.practiceBonus; t.i = t.n; t.t0 = performance.now() - t.limit; return v; }, [g, full, room]);
         await p.waitForSelector('#ov .pop');
-        res.push([room, full, await p.evaluate(() => S.points), /⭐＋/.test(await p.textContent('#ov'))]);
+        res.push([room, full, await p.evaluate(() => S.points), /テストボーナス ⭐10/.test(await p.textContent('#ov')), prac]);
         await p.click('#ov [data-act=close] >> nth=0');
       }
     }
-    ok(res.every(([, full, pts, shown]) => pts === (full ? 13 : 10) && shown), 'さんすう・こくご・えいご：2かいめ からの ごうかくで ⭐10（ぜんもん せいかいは ＋3）' + JSON.stringify(res));
+    ok(res.every(([, full, pts, shown, prac]) => pts === prac + 10 + (full ? 3 : 0) && pts >= prac + 10 && shown), 'さんすう・こくご・えいご：2かいめ からの ごうかくは れんしゅうぶん ＋ テストボーナス ⭐10（ぜんもん せいかいは ＋3）' + JSON.stringify(res));
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 

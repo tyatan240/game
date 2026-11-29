@@ -338,7 +338,7 @@ function settings(){
  <div class="row"><div class="lbl"><b>さんすう テストの せいげんじかん</b><small>きびしい＝0.8ばい／ゆっくり＝1.5ばい</small></div><div class="seg">${[[1.5,'ゆっくり'],[1,'ふつう'],[0.8,'きびしい']].map(([v,l])=>`<button class="${s.testScale===v?'on':''}" data-act="tscale" data-arg="${v}">${l}</button>`).join('')}</div></div>
  <div class="row"><div class="lbl"><b>れんしゅうの ポイント ばいりつ</b><small>テスト形式の れんしゅうで、もんだいごとの ポイント×この ばいりつ</small></div>${stepper('practiceMul','×'+s.practiceMul)}</div>
  <div class="row"><div class="lbl"><b>れんしゅうの ごうかくライン ボーナス</b></div>${stepper('practiceBonus','⭐'+s.practiceBonus)}</div>
- <div class="row"><div class="lbl"><b>🏆テストに もう いちど ごうかく</b><small>さんすう・こくご・えいご。はじめての ごうかくは アイテム、2かいめ からは この ⭐（ぜんもん せいかいなら ＋ぜんもんせいかい ボーナス）。0 で なし</small></div>${stepper('retestPts','⭐'+s.retestPts)}</div>
+ <div class="row"><div class="lbl"><b>🏆テストに もう いちど ごうかく</b><small>さんすう・こくご・えいご。はじめての ごうかくは アイテム、2かいめ からは「おなじ せいかい かずの れんしゅうで もらえる ⭐」＋この ⭐（ぜんもん せいかいなら ＋ぜんもんせいかい ボーナス）。れんしゅうより かならず この ぶん おおく もらえる</small></div>${stepper('retestPts','⭐'+s.retestPts)}</div>
  <div class="row"><div class="lbl"><b>🎰 ガチャ</b><small>オフに すると ガチャが まわせなく なります</small></div><button class="sw ${s.gachaOn?'on':''}" data-act="gtg"></button></div>
  <div class="row"><div class="lbl"><b>ガチャ 1かいの ポイント</b></div><div class="step"><button data-act="st" data-arg="gachaCost|-10">−</button><span>⭐${s.gachaCost}</span><button data-act="st" data-arg="gachaCost|10">＋</button></div></div>
  <div class="row"><div class="lbl"><b>ガチャ 1日の かいすう</b><small>0 は せいげん なし</small></div>${stepper('gachaDaily',s.gachaDaily?s.gachaDaily+'かい':'なし')}</div>
