@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ちずの へや ― モコの おべんきょうハウス</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon-192.png">
+<meta name="theme-color" content="#cfe9ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="おべんきょうハウス">
+<meta name="sw" content="../sw.js">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../common/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="cz">
+  <header class="ctop">
+    <a class="cbtn" href="../index.html">← おうち</a>
+    <b class="ctitle">🗾 ちずの へや</b>
+    <div class="cworld" id="worldTabs">
+      <button data-world="jp" class="on">にほん</button><button data-world="w">せかい</button>
+    </div>
+  </header>
+  <div class="cstage">
+    <div class="mapbox" id="mapbox">
+      <svg id="map" preserveAspectRatio="xMidYMid meet" aria-label="ちず"></svg>
+      <div class="ctoast" id="toast" hidden></div>
+    </div>
+    <div class="side" id="side"></div>
+  </div>
+</div>
+<div id="ov" class="hide"></div>
+<script src="../common/core.js"></script>
+<script src="js/map-jp.js"></script>
+<script src="js/map-world.js"></script>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/chizu.js"></script>
+</body>
+</html>

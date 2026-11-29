@@ -1,0 +1,74 @@
+/* ちずの へや */
+html,body{margin:0;height:100%;background:#eef7ff;-webkit-user-select:none;user-select:none}
+#cz{display:flex;flex-direction:column;height:100%;padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 8px);box-sizing:border-box}
+.ctop{display:flex;align-items:center;gap:8px;margin-bottom:6px;padding:0;background:none;box-shadow:none}
+.ctitle{flex:1;color:#3a7ac8;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cbtn{border:0;background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-weight:800;color:#4a6a8a;box-shadow:0 2px 0 #c4dcf0;text-decoration:none;cursor:pointer;white-space:nowrap}
+.cworld{display:flex;background:#fff;border-radius:999px;padding:3px;box-shadow:0 2px 0 #c4dcf0}
+.cworld button{border:0;background:none;border-radius:999px;padding:6px 14px;font:inherit;font-weight:800;color:#6a8aa8;cursor:pointer}
+.cworld button.on{background:#5aa8e8;color:#fff}
+.cworld.lock{opacity:.4;pointer-events:none}
+.cstage{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0}
+.mapbox{position:relative;flex:1 1 55%;min-height:240px;background:#bfe0fa;border-radius:20px;overflow:hidden;box-shadow:inset 0 0 0 3px #a8d0f0}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+#map path.land{stroke:#fff;stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-linejoin:round;cursor:pointer;transition:fill .3s}
+#map path.dim{fill:#dfe6ec}
+#map path.base{fill:#f6f0e2}
+#map path.tg{fill:#ff6b9a;animation:tg 1s infinite alternate}
+#map path.hint{animation:tg .35s infinite alternate}
+#map path.miss{fill:#b8c0c8}
+#map .frame{fill:none;stroke:#8ab0d0;stroke-width:1.5;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
+#map text{font-family:"M PLUS Rounded 1c",system-ui,sans-serif;font-weight:800;fill:#3a3030;stroke:#fff;stroke-width:4px;paint-order:stroke;stroke-linejoin:round;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+#map text.ng{fill:#8a8a8a}
+@keyframes tg{from{fill:#ff6b9a}to{fill:#ffc0d4}}
+.ctoast{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#4a5a6aee;color:#fff;font-weight:800;border-radius:999px;padding:6px 14px;font-size:14px;white-space:nowrap;pointer-events:none;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.ctoast[hidden]{display:none}
+.side{flex:0 0 auto;background:#fff;border-radius:20px;padding:12px;box-shadow:0 3px 0 #c4dcf0;overflow:auto;max-height:46vh;box-sizing:border-box}
+.side h3{margin:2px 0 8px;color:#3a7ac8;font-size:17px}
+.prog{display:flex;align-items:center;gap:8px;font-weight:800;color:#5a6a7a;margin-bottom:8px;font-size:14px}
+.prog .bar{flex:1;height:12px;background:#e6eef6;border-radius:99px;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:linear-gradient(90deg,#7fd6a0,#5aa8e8);border-radius:99px}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.menu button{border:0;background:#f2f8ff;border-radius:14px;padding:10px 6px;font:inherit;font-weight:800;color:#3a5a7a;box-shadow:0 2px 0 #c4dcf0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:15px;line-height:1.25}
+.menu button small{font-weight:700;color:#8aa0b4;font-size:11px}
+.menu button.wide{grid-column:1/-1;flex-direction:row;justify-content:center;gap:8px;background:#5aa8e8;color:#fff;box-shadow:0 3px 0 #3a88c8;font-size:17px}
+.menu button.wide small{color:#e6f2ff}
+.menu .sub{grid-column:1/-1;font-weight:800;color:#6a8aa8;font-size:13px;margin:4px 2px 0}
+.menu button.done{background:#fff6d0;box-shadow:0 2px 0 #f0d070}
+.tip{color:#8aa0b4;font-size:12px;text-align:center;margin:8px 0 0}
+.qhead{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#8aa0b4;font-size:13px;margin-bottom:4px}
+.qhead button{border:0;background:#f2f4f6;border-radius:999px;padding:4px 10px;font:inherit;font-weight:800;color:#8a9aa8;cursor:pointer}
+.qtext{font-weight:800;font-size:19px;color:#3a3030;text-align:center;margin:6px 0;line-height:1.45}
+.qart{display:flex;justify-content:center;margin:2px 0}
+.qart .flag{border-radius:6px;box-shadow:0 2px 6px #0002}
+.choices{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.choices button{border:0;background:#fff;border-radius:16px;padding:10px;font:inherit;font-weight:800;font-size:20px;color:#3a4a5a;box-shadow:0 3px 0 #c4dcf0,inset 0 0 0 3px #d8e8f6;cursor:pointer}
+.choices button small{display:block;font-size:12px;color:#8aa0b4;font-weight:700}
+.choices button.ok{background:#7fd6a0;color:#fff;box-shadow:0 3px 0 #4ab070}
+.choices button.ok small{color:#e6fff0}
+.choices button.ng{opacity:.35;animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fb{text-align:center;font-weight:800;min-height:1.4em;margin-top:6px;color:#e0507a}
+.fb.ok{color:#2a9a5a}
+.fb .kj{color:#8aa0b4;font-size:13px;margin-left:4px}
+.next{margin-top:8px}
+.info{display:flex;flex-direction:column;align-items:center;gap:4px}
+.info .nm{font-size:28px;font-weight:800;color:#3a5a7a}
+.info .kj{color:#8aa0b4;font-weight:700}
+.info .rg{display:inline-block;border-radius:999px;padding:2px 12px;font-weight:800;color:#fff;font-size:13px}
+.info .goods{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.info .goods div{display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:800;color:#6a5a4a}
+.res{font-size:44px;letter-spacing:4px;margin:4px 0}
+/* よこむき（iPad よこ など）：ちずが ひだり、パネルが みぎ */
+@media (min-aspect-ratio:5/4){
+  .cstage{flex-direction:row}
+  .mapbox{flex:1 1 auto}
+  .side{flex:0 0 340px;max-height:none}
+}
+@media (max-width:420px){
+  .ctitle{font-size:15px}
+  .cbtn{padding:6px 9px;font-size:13px}
+  .cworld button{padding:5px 10px;font-size:13px}
+  .qtext{font-size:17px}
+  .choices button{font-size:18px;padding:8px}
+}
