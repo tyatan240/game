@@ -23,6 +23,10 @@ html,body{margin:0;height:100%;background:#eef7ff;-webkit-user-select:none;user-
 @keyframes tg{from{fill:#ff6b9a}to{fill:#ffc0d4}}
 .ctoast{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#4a5a6aee;color:#fff;font-weight:800;border-radius:999px;padding:6px 14px;font-size:14px;white-space:nowrap;pointer-events:none;max-width:90%;overflow:hidden;text-overflow:ellipsis}
 .ctoast[hidden]{display:none}
+#map.pz{touch-action:none;cursor:grab}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+.zoom[hidden]{display:none}
+.zoom button{width:46px;height:46px;border:0;border-radius:14px;background:#fffffff0;color:#3a7ac8;font:inherit;font-size:26px;font-weight:800;box-shadow:0 2px 0 #a8c8e8;cursor:pointer;line-height:1}
 .side{flex:0 0 auto;background:#fff;border-radius:20px;padding:12px;box-shadow:0 3px 0 #c4dcf0;overflow:auto;max-height:46vh;box-sizing:border-box}
 .side h3{margin:2px 0 8px;color:#3a7ac8;font-size:17px}
 .prog{display:flex;align-items:center;gap:8px;font-weight:800;color:#5a6a7a;margin-bottom:8px;font-size:14px}

@@ -770,6 +770,10 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => +document.querySelector('[data-arg=g2] small').textContent.split('/')[0].replace(/\D/g, '')) >= 6, 'メニューに ぬった かず');
     await p.click('[data-act=czLook][data-arg=all]'); await p.waitForTimeout(100);
     ok(await p.locator('#labels text').count() === 47, 'ちずを みる：47の なまえ（クイズ なしで）');
+    { await p.waitForTimeout(600); const w0 = await p.evaluate(() => __cz.st.view[3]); await p.click('#zoomBtns [data-z=in]'); const w1 = await p.evaluate(() => __cz.st.view[3]);
+      const bx = await p.locator('#map').boundingBox(); await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.wheel(0, -200); await p.waitForTimeout(100);
+      const w2 = await p.evaluate(() => __cz.st.view[3]);
+      ok(w1 < w0 * .8 && w2 < w1 && await p.locator('#labels text').count() === 47, 'ちずを みる：＋ボタン・ホイールで かくだい（なまえも のこる）'); }
     await p.click('[data-act=czLook][data-arg=g4]'); ok(await p.evaluate(() => [...document.querySelectorAll('#labels text')].some(t => t.textContent === 'おおさかふ')), 'ちほうで おおきく みる');
     ok(await p.evaluate(() => PREFS.every(x => (PREF_INFO[x.id] || []).length && PREF_INFO[x.id].every(a => ART[a[0]]))), 'ぜんぶの けんに めいぶつ・ばしょの え');
     await p.locator('#map path[data-id="JP-34"]').dispatchEvent('click');

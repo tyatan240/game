@@ -93,7 +93,7 @@
   /* ---------- メニュー ---------- */
   const count = (ids, key) => ids.filter(id => (P[key][id] || 0) > 0).length;
   function home() {
-    st.quiz = null; st.q = null; st.look = null; $id('worldTabs').classList.remove('lock');
+    st.quiz = null; st.q = null; st.look = null; svg.classList.remove('pz'); $id('zoomBtns').hidden = true; $id('worldTabs').classList.remove('lock');
     for (const b of document.querySelectorAll('#worldTabs button')) b.classList.toggle('on', b.dataset.world === st.world);
     if (!feat[st.world] || svg.dataset.world !== st.world) { buildMap(st.world); svg.dataset.world = st.world; st.view = null; }
     paint(); clearLabels(); setView(fullBox(), !st.view);
@@ -133,16 +133,15 @@
     const grp = JP_GROUPS.find(x => x.id === g);
     setView(grp ? minSize(pad(jpBox(grp.prefs), 22), 150) : fullBox());
     for (const [id, f] of Object.entries(feat.jp)) { f.el.setAttribute('class', 'land'); f.el.style.fill = REGION[PREF[id].region].col; }
-    clearLabels();
-    const v = st.target, fs = Math.max(v[2], v[3]) / (grp ? 30 : 52);
-    for (const p of PREFS) { const t = label(p.id, grp || p.id === 'JP-01' ? p.name : shortName(p.id)); t.setAttribute('font-size', fs.toFixed(1)); t.style.strokeWidth = (fs / 5).toFixed(1) + 'px'; }
+    lookLabels(st.target);
+    svg.classList.add('pz'); $id('zoomBtns').hidden = false;
     side.innerHTML = `<div class="qhead"><span>📖 ちずを みる</span><button data-act="czQuit">もどる</button></div>
       <p class="tip" style="margin:0 0 8px">けんを タップすると めいぶつや<br>ゆうめいな ばしょが みられるよ</p>
       <div class="menu">
         <button class="wide${g === 'all' ? '' : ' off'}" data-act="czLook" data-arg="all">🗾 ぜんこく</button>
         ${JP_GROUPS.map(x => `<button class="${x.id === g ? 'on' : ''}" data-act="czLook" data-arg="${x.id}">${x.name}</button>`).join('')}
       </div>
-      <p class="tip">ちいさい けんは ちほうの ボタンで おおきく みてね</p>
+      <p class="tip">ゆび 2ほんで ひろげると おおきく なるよ（ゆび 1ぽんで うごかす）</p>
       <div class="legend">${REGIONS.map(r => `<span><i style="background:${r.col}"></i>${r.name}</span>`).join('')}</div>`;
   }
 
@@ -264,8 +263,63 @@
       <div class="btns"><button class="big gray" data-act="czMenu">メニュー</button><button class="big" data-act="czAgain" data-arg="${Z.kind}">もういちど</button></div>`);
   }
 
+  /* ---------- ちずを みる：ゆびで かくだい・うごかす ---------- */
+  // ちずの みえる はんいを がめんの よこ・たての わりあいに あわせる（ゆびの いちと ちずの いちを あわせやすく）
+  const fitBox = b => { const r = svg.getBoundingClientRect(); if (!r.width || !r.height) return b; const a = r.width / r.height; let [x, y, w, h] = b; if (w / h < a) { const nw = h * a; x -= (nw - w) / 2; w = nw; } else { const nh = w / a; y -= (nh - h) / 2; h = nh; } return [x, y, w, h]; };
+  function lookLabels(v) {
+    clearLabels();
+    const r = svg.getBoundingClientRect(), fb = fitBox(fullBox()), vb = fitBox(v), upp = vb[2] / (r.width || 1);   // 1px あたりの ちずの おおきさ
+    const zoom = Math.min(1, vb[2] / fb[2]), px = 12 + 4 * (1 - zoom), fs = upp * px, full = zoom < .55;
+    for (const p of PREFS) { const t = label(p.id, full || p.id === 'JP-01' ? p.name : shortName(p.id)); t.setAttribute('font-size', fs.toFixed(2)); t.style.strokeWidth = (fs / 5).toFixed(2) + 'px'; }
+  }
+  const ptrs = new Map(); let gest = null, lblRaf = 0;
+  function applyView(v) {
+    const fb = fitBox(fullBox()); let [x, y, w, h] = v;
+    const nw = Math.min(fb[2] * 1.15, Math.max(fb[2] * .06, w));   // ちいさすぎ・おおきすぎ に しない
+    x += (w - nw) / 2; y += (h - h * nw / w) / 2; h = h * nw / w; w = nw;
+    const cx = Math.min(fb[0] + fb[2], Math.max(fb[0], x + w / 2)), cy = Math.min(fb[1] + fb[3], Math.max(fb[1], y + h / 2));
+    st.view = st.target = [cx - w / 2, cy - h / 2, w, h]; cancelAnimationFrame(st.anim);
+    svg.setAttribute('viewBox', st.view.map(n => n.toFixed(1)).join(' '));
+    cancelAnimationFrame(lblRaf); lblRaf = requestAnimationFrame(() => lookLabels(st.view));
+  }
+  function gestStart() {
+    const r = svg.getBoundingClientRect(), v = fitBox(st.view), pts = [...ptrs.values()];
+    const m = pts.length > 1 ? [(pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2] : [pts[0].x, pts[0].y];
+    gest = { r, v, m, d: pts.length > 1 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0, P: [v[0] + (m[0] - r.left) * v[2] / r.width, v[1] + (m[1] - r.top) * v[3] / r.height] };
+  }
+  function zoomAt(f, cx, cy) {   // f > 1 で おおきく
+    const r = svg.getBoundingClientRect(), v = fitBox(st.view), P = [v[0] + (cx - r.left) * v[2] / r.width, v[1] + (cy - r.top) * v[3] / r.height];
+    const w = v[2] / f, h = v[3] / f; applyView([P[0] - (cx - r.left) * w / r.width, P[1] - (cy - r.top) * h / r.height, w, h]);
+  }
+  svg.addEventListener('pointerdown', e => {
+    if (!st.look) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); st.moved = ptrs.size > 1 ? true : false; gestStart();
+  });
+  window.addEventListener('pointermove', e => {
+    if (!st.look || !ptrs.has(e.pointerId) || !gest) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pts = [...ptrs.values()], { r, v } = gest;
+    if (pts.length > 1) {
+      const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1, m = [(pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2];
+      const w = v[2] * gest.d / d, h = v[3] * gest.d / d;
+      applyView([gest.P[0] - (m[0] - r.left) * w / r.width, gest.P[1] - (m[1] - r.top) * h / r.height, w, h]); st.moved = true;
+    } else {
+      const dx = pts[0].x - gest.m[0], dy = pts[0].y - gest.m[1];
+      if (!st.moved && Math.hypot(dx, dy) < 8) return;
+      st.moved = true; applyView([v[0] - dx * v[2] / r.width, v[1] - dy * v[3] / r.height, v[2], v[3]]);
+    }
+  });
+  const ptrEnd = e => { if (!ptrs.delete(e.pointerId)) return; if (ptrs.size) gestStart(); else gest = null; };
+  window.addEventListener('pointerup', ptrEnd); window.addEventListener('pointercancel', ptrEnd);
+  svg.addEventListener('wheel', e => { if (!st.look) return; e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY); }, { passive: false });
+  $id('zoomBtns').addEventListener('click', e => {
+    const b = e.target.closest('[data-z]'); if (!b || !st.look) return; snd(sTap);
+    const r = svg.getBoundingClientRect(); zoomAt(b.dataset.z === 'in' ? 1.5 : 1 / 1.5, r.left + r.width / 2, r.top + r.height / 2);
+  });
+
   /* ---------- ちずを タップ ---------- */
   svg.addEventListener('click', e => {
+    if (st.moved) { st.moved = false; return; }   // うごかした あとは タップに しない
     const p = e.target.closest('path.land'); if (!p) return;
     const id = p.dataset.id;
     if (st.q && st.q.t === 'find' && !st.q.done) return answer(id, null);
@@ -309,7 +363,7 @@
     const b = e.target.closest('[data-world]'); if (!b || st.quiz || b.dataset.world === st.world) return;
     snd(sTap); st.world = b.dataset.world; home();
   });
-  window.addEventListener('resize', () => { if (st.target) setView(st.target, true); });
+  window.addEventListener('resize', () => { if (st.target) setView(st.target, true); if (st.look) lookLabels(st.view); });
 
   if (/[?&#]w(orld)?=w\b/.test(location.href)) st.world = 'w';
   home();
