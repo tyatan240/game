@@ -99,3 +99,8 @@ localStorage と IndexedDB（DB `moko-town`、ストア `kv`）に二重保存�
 
 ## これから（案）
 - おねがいの追加（`quests.js` に足すだけ）
+
+## ぼくじょう（docs/ranch-spec.md の 第1段階）
+- パーツ `ranch`（とくべつ・6×5・⭐300・`one:true`＝まちに 1つ だけ）。え は `render/art.js`（こや・さく・なかよし10で はた）。
+- `machi/index.html` で `common/pet.js` も よむ。ペットの データは おうちの `S.pet`（`moko-math-v1`）。まちでは ペットの いる ばしょ（`rpets`）だけ もつ（ほぞん しない）。
+- ペットは さくの なかを あるく（`updRanch`）。タップで ペットの カード（`petOpen`：なでる・ごはん・おへやに つれていく）、こやを タップで いちらん（`openRanch`）。

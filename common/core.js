@@ -304,7 +304,8 @@ function defState(){return{v:1,t:0,points:0,
 // まいにちの えほん：story＝いま よんでいる はなしの ばんごう、open＝ひらいた ページの かず、last＝さいごに ページが ひらいた日、seen＝よんだ ページ、rewarded＝⭐を もらった はなし
 function defBook(){return{story:0,open:0,last:'',seen:{},rewarded:[]}}
 // モコの ペット：eggs＝あたためちゅうの たまご、pets＝そだてた ペット、stock＝まだ あげていない ごはん、day＝その日に もらった ごはんの かず
-function defPet(){return{eggs:[],pets:[],stock:0,day:{d:'',earned:0},lastSeen:'',started:false}}
+// home＝おへやに いる ペット（null＝いちばん あたらしい ペット）、love＝なかよし ハート { ペットid:{n,d} }（ぼくじょう。docs/ranch-spec.md）
+function defPet(){return{eggs:[],pets:[],stock:0,day:{d:'',earned:0},lastSeen:'',started:false,home:null,love:{}}}
 // はなまるスタンプ（パパ・ママから）：senders＝おくる ひと（さいだい4にん）、list＝おくった スタンプ
 function defNotes(){return{senders:[{id:'papa',name:'パパ',color:'#4a8fe0'},{id:'mama',name:'ママ',color:'#ff6b9a'}],list:[]}}
 function merge(d){
@@ -337,7 +338,8 @@ function merge(d){
   if(Array.isArray(P.eggs))Q.eggs=P.eggs.filter(e=>e&&typeof e.kind==='string');
   if(Array.isArray(P.pets))Q.pets=P.pets.filter(x=>x&&typeof x.kind==='string');
   if(typeof P.stock==='number')Q.stock=P.stock;if(P.day&&typeof P.day==='object')Q.day={d:String(P.day.d||''),earned:+P.day.earned||0};
-  if(typeof P.lastSeen==='string')Q.lastSeen=P.lastSeen;Q.started=!!P.started}
+  if(typeof P.lastSeen==='string')Q.lastSeen=P.lastSeen;Q.started=!!P.started;
+  if(typeof P.home==='string')Q.home=P.home;if(P.love&&typeof P.love==='object')for(const k in P.love){const v=P.love[k];if(v&&typeof v.n==='number')Q.love[k]={n:v.n,d:String(v.d||'')}}}
  if(d.notes&&typeof d.notes==='object'){
   if(Array.isArray(d.notes.senders)&&d.notes.senders.length) s.notes.senders=d.notes.senders.filter(x=>x&&typeof x.id==='string').slice(0,4).map(x=>({id:x.id,name:String(x.name||'').slice(0,8)||'おうちのひと',color:typeof x.color==='string'?x.color:'#4a8fe0'}));
   if(Array.isArray(d.notes.list)) s.notes.list=d.notes.list.filter(n=>n&&typeof n.stamp==='string'&&typeof n.day==='string')}

@@ -102,6 +102,8 @@ export const PARTS = [
   { id: 'school', cat: 'special', name: 'がっこう', size: [3, 3], price: 450 },
   { id: 'cafe', cat: 'special', name: 'ケーキやさん', size: [2, 2], price: 360, fav: 'bench' },
   { id: 'rainbow', cat: 'special', name: 'にじの アーチ', size: [2, 1], price: 300, walk: true, fav: 'park' },
+  // ぼくじょう：おうちで そだてた ペットが くらす（1つ だけ。docs/ranch-spec.md）。ひだりうえ 2×1 が こや、のこりが ペットの あるく ところ
+  { id: 'ranch', cat: 'special', name: 'ぼくじょう', size: [6, 5], price: 300, one: true },
   // 🧱 1マスずつ つくる（かべ・ゆか・かぐ）。paint … ゆびで なぞって つづけて おける
   { id: 'floor_wood', cat: 'room', name: 'きの ゆか', layer: 'ground', price: 0 },
   { id: 'floor_tile', cat: 'room', name: 'タイルの ゆか', layer: 'ground', price: 60 },

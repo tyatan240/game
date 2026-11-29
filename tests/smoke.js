@@ -642,6 +642,42 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
   }
 
+  console.log('14c. まちの ぼくじょう（ペットが くらす・なでる・おへやに つれていく）');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, serviceWorkers: 'block' });
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(B + 'index.html'); await p.waitForTimeout(400);
+    await p.evaluate(() => { closePop(); S.points = 500; S.pet.started = true; S.pet.stock = 3; S.pet.eggs = []; S.pet.pets = [{ id: 'pa', kind: 'cat', name: 'ミケ', food: 0, form: null, born: 1, bornDay: '' }, { id: 'pb', kind: 'bird', name: 'ピヨ', food: 12, form: null, born: 2, bornDay: '' }]; save(); });
+    await p.goto(B + 'machi/index.html'); await p.waitForSelector('body[data-ready="1"]');
+    const T = f => p.evaluate(f);
+    await T(() => { closePop(); __town.buy('ranch'); closePop(); });
+    ok(await T(() => S.points === 200 && __town.town.unlockedParts.includes('ranch')), 'ぼくじょうを ⭐300で かう');
+    const placed = await T(() => { const T = __town; T.setMode('build'); for (let y = 2; y < 30; y++) for (let x = 2; x < 30; x++) { T.chooseTool({ kind: 'part', id: 'ranch', r: 0 }); T.tapBuild(x, y); if (T.ui.pending && T.ui.pending.ok) { T.placePending(); return T.town.objects.filter(o => o.type === 'ranch').length; } } return 0; });
+    ok(placed === 1, 'ぼくじょうを おける');
+    const two = await T(() => { const T = __town; for (let y = 2; y < 30; y++) for (let x = 2; x < 30; x++) { T.chooseTool({ kind: 'part', id: 'ranch', r: 0 }); T.tapBuild(x, y); if (T.ui.pending && T.ui.pending.ok) { T.placePending(); T.ui.pending = null; return T.town.objects.filter(o => o.type === 'ranch').length; } } return -1; });
+    ok(two === 1, 'ぼくじょうは 1つ だけ');
+    await T(() => { const o = __town.town.objects.find(o => o.type === 'ranch'); __town.setMode('view'); __town.cam.x = o.x + 3; __town.cam.y = o.y + 2.5; });
+    await p.waitForTimeout(1200);
+    const pos = await T(() => { const o = __town.town.objects.find(o => o.type === 'ranch'); return { o, sp: __town.ranchPets() }; });
+    ok(pos.sp.length === 2 && pos.sp.every(r => r.x > pos.o.x && r.x < pos.o.x + 6 && r.y > pos.o.y && r.y < pos.o.y + 5), 'ペットが さくの なかに いる');
+    await T(() => __town.tapView(__town.town.objects.find(o => o.type === 'ranch').x + 1, __town.town.objects.find(o => o.type === 'ranch').y + .5));
+    ok(/ミケ/.test(await p.textContent('#ov')) && /ピヨ/.test(await p.textContent('#ov')), 'こやを タップで ペットの いちらん');
+    const a = pos.sp.find(r => r.id === 'pa'); await p.evaluate(a => __town.tapView(a.x, a.y - .4), a);
+    ok(/ミケ/.test(await p.textContent('#ov')) && await p.isVisible('#ov [data-act=petPat]'), 'ペットを タップで カード');
+    await p.click('#ov [data-act=petPat]'); await p.waitForTimeout(200);
+    ok(await T(() => S.pet.love.pa.n === 1) && await p.isDisabled('#ov [data-act=petPat]'), 'なでると なかよし＋1（1日1かい）');
+    await T(() => { S.pet.love.pa = { n: 4, d: '' }; petPat('pa'); });
+    ok(await T(() => S.pet.love.pa.n === 5) && /リボン/.test(await p.textContent('#ov')), 'なかよし 5で リボン');
+    await T(() => petOpen('pa')); await p.click('#ov [data-act=petFeed]'); await p.waitForTimeout(200);
+    ok(await T(() => S.pet.stock === 2 && S.pet.pets[0].food === 1), 'まちでも ごはんを あげられる');
+    await T(() => petOpen('pa')); await p.click('#ov [data-act=petHome]');
+    ok(await T(() => S.pet.home === 'pa'), 'おへやに つれていく ペットを えらぶ');
+    await p.goto(B + 'index.html'); await p.waitForTimeout(500);
+    ok(await T(() => [...document.querySelectorAll('.pet-in[data-act=petOpen]')].map(e => e.dataset.arg).join()) === 'pa', 'おへやには えらんだ ペットだけ');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
+    await ctx.close();
+  }
+
   console.log('15. 学習レポート（学習履歴の記録・保護者画面）');
   {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
