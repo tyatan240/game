@@ -12,9 +12,11 @@
   const toast = t => { const e = $id('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { e.hidden = true; }, 1600); };
 
   /* ---------- ほぞん ---------- */
-  const defP = () => ({ v: 1, t: 0, jp: {}, w: {}, plays: 0 });
+  // learn：くにごとの おぼえ レベル { くにid:{ name|place|flag:{lv,ok,day} } }、steps：{ s1:{passed,best,at} }、stamps：ごうかくした ステップ
+  const defP = () => ({ v: 1, t: 0, jp: {}, w: {}, plays: 0, learn: {}, steps: {}, stamps: [] });
+  const normP = v => ({ ...defP(), ...v, jp: { ...(v.jp || {}) }, w: { ...(v.w || {}) }, learn: { ...(v.learn || {}) }, steps: { ...(v.steps || {}) }, stamps: Array.isArray(v.stamps) ? v.stamps.slice() : [] });
   function loadP() {
-    try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && typeof v === 'object') { const d = defP(); return { ...d, ...v, jp: { ...(v.jp || {}) }, w: { ...(v.w || {}) } }; } } catch (e) { }
+    try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && typeof v === 'object') return normP(v); } catch (e) { }
     return defP();
   }
   const P = loadP();
@@ -27,21 +29,21 @@
   const saveP = () => { P.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } idbPut(JSON.parse(JSON.stringify(P))); };
   idbGet().then(d => {
     if (!d || typeof d !== 'object' || (d.t || 0) <= (P.t || 0)) return;
-    Object.assign(P, { ...d, jp: { ...(d.jp || {}) }, w: { ...(d.w || {}) } });
+    Object.assign(P, normP(d));
     try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { }
-    if (!st.quiz && !st.look) home();
+    if (!st.quiz && !st.look && !st.meet) home();
   });
 
   /* ---------- ⭐（おうちの points に たす）と 学習きろく ---------- */
   const addStars = n => { if (!n || typeof S === 'undefined') return; S.points += n; save(); const e = $id('pts'); if (e) e.textContent = S.points; };
   const TOPIC = { region: 'jp-region', good: 'jp-goods', cont: 'w-cont', flag: 'w-flag', wgood: 'w-goods' };
-  const topicOf = q => TOPIC[q.t] || (st.world === 'jp' ? 'jp-pref' : 'w-country');
+  const topicOf = q => q.learn ? (q.test ? 'w-learn-test' : 'w-learn') : TOPIC[q.t] || (st.world === 'jp' ? 'jp-pref' : 'w-country');
   const ansName = (q, k) => q.t === 'region' ? REGION[k].name + 'ちほう' : q.t === 'cont' ? CONT[k].name : (st.world === 'jp' ? PREF[k] : COUNTRY[k])?.name || k;
   function lhRec(q, k, ok) {
     try {
       if (typeof LH === 'undefined') return;
-      const qt = { region: 'ひかっている ちほう', cont: 'ひかっている たいりく', name: st.world === 'jp' ? 'ひかっている けん' : 'ひかっている くに', find: `${ansName(q, q.id)}は どこ？（ちずを タップ）`, good: q.good && q.good.q, flag: 'この はたの くには？', wgood: (COUNTRY[q.id] || {}).q }[q.t];
-      LH.recordAttempt({ questionInstanceId: q.iid, questionKey: `shakai:${topicOf(q)}:${q.t}:${q.id}`, subject: 'shakai', topic: topicOf(q), skill: topicOf(q) + '-' + q.t, difficulty: 0, mode: 'quiz',
+      const qt = { region: 'ひかっている ちほう', cont: 'ひかっている たいりく', name: st.world === 'jp' ? 'ひかっている けん' : 'ひかっている くに', find: `${ansName(q, q.id)}は どこ？（ちずを タップ）`, good: q.good && q.good.q, flag: 'この はたの くには？', wgood: (COUNTRY[q.id] || {}).q, flagpick: `${ansName(q, q.id)}の こっきは どれ？`, flagfind: 'この はたの くには どこ？（ちずを タップ）' }[q.t];
+      LH.recordAttempt({ questionInstanceId: q.iid, questionKey: `shakai:${topicOf(q)}:${q.t}:${q.id}`, subject: 'shakai', topic: topicOf(q), skill: q.sk ? q.sk.join('+') : topicOf(q) + '-' + q.t, difficulty: q.lvl || 0, mode: q.learn ? (q.test ? 'test' : 'practice') : 'quiz',
         questionText: qt, correctAnswer: ansName(q, q.id), userAnswer: ansName(q, k), isCorrect: ok, attemptNumber: q.miss + 1, earnedStars: ok && !q.miss ? 1 : 0, params: { id: q.id, world: st.world } });
     } catch (e) { }
   }
@@ -59,7 +61,7 @@
     jp: { map: MAP_JP, info: PREF, fillKey: 'jp' },
     w: { map: MAP_WORLD, info: COUNTRY, fillKey: 'w' },
   };
-  const st = { world: 'jp', view: null, anim: 0, q: null, quiz: null };
+  const st = { world: 'jp', view: null, anim: 0, q: null, quiz: null, meet: null };
   const feat = {};   // world → id → { el, o }
   const pad = (b, p) => [b[0] - p, b[1] - p, b[2] + p * 2, b[3] + p * 2];
   const union = boxes => { const x0 = Math.min(...boxes.map(b => b[0])), y0 = Math.min(...boxes.map(b => b[1])), x1 = Math.max(...boxes.map(b => b[0] + b[2])), y1 = Math.max(...boxes.map(b => b[1] + b[3])); return [x0, y0, x1 - x0, y1 - y0]; };
@@ -130,7 +132,7 @@
   /* ---------- メニュー ---------- */
   const count = (ids, key) => ids.filter(id => (P[key][id] || 0) > 0).length;
   function home() {
-    st.quiz = null; st.q = null; st.look = null; svg.classList.remove('pz'); $id('zoomBtns').hidden = true; $id('worldTabs').classList.remove('lock');
+    st.quiz = null; st.q = null; st.look = null; st.meet = null; svg.classList.remove('pz'); $id('zoomBtns').hidden = true; $id('worldTabs').classList.remove('lock');
     for (const b of document.querySelectorAll('#worldTabs button')) b.classList.toggle('on', b.dataset.world === st.world);
     if (!feat[st.world] || svg.dataset.world !== st.world) { buildMap(st.world); svg.dataset.world = st.world; st.view = null; }
     paint(); clearLabels(); setView(fullBox(), !st.view);
@@ -153,7 +155,10 @@
       side.innerHTML = `<h3>🌏 せかいの ちず</h3>
         <div class="prog">ぬった くに<div class="bar"><i style="width:${n / COUNTRIES.length * 100}%"></i></div>${n} / ${COUNTRIES.length}</div>
         <div class="menu">
+          <button class="wide learn" data-act="czLearn">📚 くにを おぼえよう <small>${STEPS.filter(x => P.steps[x.id] && P.steps[x.id].passed).length} / ${STEPS.length} ステップ</small></button>
           <button class="wide look" data-act="czLook" data-arg="all">📖 ちずを みる <small>くにの なまえ・ゆうめいな もの</small></button>
+          <button class="wide pass" data-act="czPass">🛂 パスポート <small>おぼえた くに・スタンプ</small></button>
+          <div class="sub">チャレンジ</div>
           <button class="wide" data-act="czStart" data-arg="cont">🌏 たいりくを おぼえよう <small>6もん</small></button>
           <button data-act="czStart" data-arg="country">📍 くにの なまえ<small>10もん</small></button>
           <button data-act="czStart" data-arg="flag">🚩 こっき クイズ<small>10もん</small></button>
@@ -204,6 +209,7 @@
   const prefChoices = (id, pool, ng = []) => shuffle([id, ...pick(pool.filter(x => x !== id && !ng.includes(x)), 2)]);
   const isGroup = k => JP_GROUPS.some(g => g.id === k);   // g1〜g6（'goods' と まちがえない）
   function makeQuiz(kind) {
+    if (/^[LT]:/.test(kind)) return makeLearn(kind);
     const qs = [];
     if (kind === 'region') {
       for (const r of shuffle(REGIONS)) qs.push({ t: 'region', id: r.id, choices: shuffle([r.id, ...pick(REGIONS.filter(x => x.id !== r.id).map(x => x.id), 2)]) });
@@ -226,7 +232,7 @@
   /* ---------- クイズ ---------- */
   function start(kind) {
     snd(sTap); st.quiz = makeQuiz(kind); $id('worldTabs').classList.add('lock'); clearLabels();
-    try { if (typeof LH !== 'undefined') LH.startSession({ subject: 'shakai', mode: 'quiz' }); } catch (e) { }
+    try { if (typeof LH !== 'undefined') LH.startSession({ subject: 'shakai', mode: /^T:/.test(kind) ? 'test' : /^L:/.test(kind) ? 'practice' : 'quiz' }); } catch (e) { }
     show();
   }
   function qView(q) {
@@ -240,6 +246,7 @@
     return pad(contBox(CONT[c.cont]), 6);
   }
   const optLabel = (q, k) => {
+    if (q.t === 'flagpick') return flagSVG(k, 96);
     if (q.t === 'region') return `${REGION[k].name}<small>${REGION[k].kanji}ちほう</small>`;
     if (q.t === 'cont') return CONT[k].name;
     if (st.world === 'jp') return `${PREF[k].name}<small>${PREF[k].kanji}</small>`;
@@ -263,11 +270,15 @@
     else if (q.t === 'good') { text = q.good.q; art = artSVG(q.good.art, 92); }
     else if (q.t === 'flag') { text = 'この はたの くには？'; art = flagSVG(q.id, 150); }
     else if (q.t === 'wgood') { const c = COUNTRY[q.id]; text = c.q; art = artSVG(c.art, 92); }
-    side.innerHTML = `<div class="qhead"><span>もんだい ${Z.i + 1} / ${Z.qs.length}　⭕ ${Z.first}</span><button data-act="czQuit">やめる</button></div>
+    else if (q.t === 'flagpick') text = `<b style="color:#e0507a">${nameOf(q.id)}</b>の こっきは どれ？ <button class="sayb" data-act="czSay" data-arg="${q.id}">🔊</button>`;
+    else if (q.t === 'flagfind') { text = 'この はたの くには どこ？<br><small style="font-size:14px;color:#8aa0b4">ちずを タップしてね</small>'; art = flagSVG(q.id, 150); }
+    const tap = q.t === 'find' || q.t === 'flagfind';
+    side.innerHTML = `<div class="qhead"><span>${q.test ? '🏆 テスト ' : ''}もんだい ${Z.i + 1} / ${Z.qs.length}　⭕ ${Z.first}</span><button data-act="czQuit">やめる</button></div>
       ${art ? `<div class="qart">${art}</div>` : ''}<div class="qtext">${text}</div>
-      ${q.t === 'find' ? '' : `<div class="choices">${q.choices.map(k => `<button data-act="czAns" data-arg="${k}">${optLabel(q, k)}</button>`).join('')}</div>`}
+      ${tap ? '' : `<div class="choices${q.t === 'flagpick' ? ' flags' : ''}"${q.t === 'flagpick' ? ` style="grid-template-columns:repeat(${q.choices.length},minmax(0,1fr))"` : ''}>${q.choices.map(k => `<button data-act="czAns" data-arg="${k}">${optLabel(q, k)}</button>`).join('')}</div>`}
       <div class="fb" id="fb"></div><div id="nextBox"></div>`;
     if (q.t === 'find') say(nameOf(q.id) + 'は どこ？');
+    if (q.t === 'flagpick') say(nameOf(q.id) + 'の こっきは どれ？');
   }
   function answer(k, btn) {
     const Z = st.quiz, q = st.q; if (!q || q.done) return;
@@ -275,7 +286,7 @@
       lhRec(q, k, false); q.miss++; snd(sNg);
       if (btn) { btn.classList.add('ng'); btn.disabled = true; }
       const fb = $id('fb'); fb.className = 'fb';
-      if (q.t === 'find') {
+      if (q.t === 'find' || q.t === 'flagfind') {
         const f = feat[st.world][k];
         if (f && (st.world === 'jp' || COUNTRY[k])) { f.el.classList.add('miss'); const t = label(k, nameOf(k), 'ng'); setTimeout(() => t && t.remove(), 1500); fb.textContent = `そこは ${nameOf(k)}。もういちど！`; }
         else fb.textContent = 'そこじゃ ないよ。もういちど！';
@@ -286,7 +297,8 @@
     q.done = true; snd(sOk); Z.seen.push(q.id); lhRec(q, k, true);
     if (!q.miss) {
       Z.first++; addStars(1);
-      if (q.t !== 'region' && q.t !== 'cont') { const key = W[st.world].fillKey; P[key][q.id] = (P[key][q.id] || 0) + 1; if (P[key][q.id] === 1) Z.got.push(q.id); saveP(); }
+      if (q.learn) { for (const sk of q.sk) gotLv(q.id, sk, Z); saveP(); }
+      else if (q.t !== 'region' && q.t !== 'cont') { const key = W[st.world].fillKey; P[key][q.id] = (P[key][q.id] || 0) + 1; if (P[key][q.id] === 1) Z.got.push(q.id); saveP(); }
     }
     // こたえを みせる
     let name = '', kj = '';
@@ -299,7 +311,8 @@
       // めいぶつ・こっきは こたえの ばしょへ ズーム
       if (q.t === 'good') setView(qView({ t: 'name', id: q.id, view: PREFS.filter(p => p.region === PREF[q.id].region).map(p => p.id) }));
       if (q.t === 'flag' || q.t === 'wgood') setView(qView({ t: 'name', id: q.id }));
-      setTimeout(() => label(q.id, name), q.t === 'name' || q.t === 'find' ? 0 : 460);
+      if (q.t === 'flagpick') setView(qView({ t: 'name', id: q.id }));
+      setTimeout(() => label(q.id, name), q.t === 'name' || q.t === 'find' || q.t === 'flagfind' ? 0 : 460);
     }
     if (btn) btn.classList.add('ok');
     for (const b of side.querySelectorAll('.choices button')) b.disabled = true;
@@ -314,6 +327,7 @@
     if (Z.i < Z.qs.length - 1) { Z.i++; show(); return; }
     P.plays++; saveP(); st.quiz = null; st.q = null;   // おわり（つぎは メニューか もういちど）
     try { if (typeof LH !== 'undefined') LH.endSession(); } catch (e) { }
+    if (Z.step != null) return learnEnd(Z);
     const n = Z.qs.length, r = Z.first / n, stars = r === 1 ? 3 : r >= .6 ? 2 : 1, bonus = r === 1 ? 3 : 0;
     addStars(bonus);
     showPop(`<h3>${stars === 3 ? 'ぜんもん せいかい！' : 'よく がんばったね！'}</h3>
@@ -394,7 +408,7 @@
     if (st.moved) { st.moved = false; return; }   // うごかした あとは タップに しない
     const p = e.target.closest('path.land'); if (!p) return;
     const id = p.dataset.id;
-    if (st.q && st.q.t === 'find' && !st.q.done) return answer(id, null);
+    if (st.q && (st.q.t === 'find' || st.q.t === 'flagfind') && !st.q.done) return answer(id, null);
     if (st.quiz) return;
     infoPop(id);
   });
@@ -420,6 +434,118 @@
     }
   }
 
+  /* ---------- せかいの くにを まなぶ（ステップ・であう・れんしゅう・テスト・パスポート）docs/chizu-learn-spec.md ---------- */
+  const SK = ['name', 'place', 'flag'], SKI = { name: '🗣️', place: '📍', flag: '🚩' };
+  const QSK = { wgood: ['name'], flag: ['flag', 'name'], flagpick: ['flag', 'name'], name: ['place', 'name'], find: ['place', 'name'], flagfind: ['flag', 'place'] };
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  const lvOf = (id, sk) => ((P.learn[id] || {})[sk] || {}).lv || 0;
+  const minLv = id => Math.min(...SK.map(sk => lvOf(id, sk)));
+  const recOf = (id, sk) => { const c = P.learn[id] || (P.learn[id] = {}); return c[sk] || (c[sk] = { lv: 0, ok: 0, day: '' }); };
+  const metLv = id => { for (const sk of SK) { const r = recOf(id, sk); if (r.lv < 1) r.lv = 1; } };
+  // いっかいで せいかい：まだなら「できた」(2)。ちがう 日に もういちど できたら「おぼえた」(3)
+  function gotLv(id, sk, Z) {
+    const r = recOf(id, sk), d = today(); r.ok++;
+    if (r.lv < 2) r.lv = 2; else if (r.day && r.day !== d) r.lv = 3;
+    r.day = d;
+    if (SK.every(k => lvOf(id, k) >= 2) && !(P.w[id] > 0)) { P.w[id] = 1; if (Z) Z.got.push(id); }   // 3つ とも できたら ちずに いろ
+  }
+  const isAdmin = () => { try { return typeof ADMIN === 'function' && ADMIN(); } catch (e) { return false; } };
+  const passed = i => !!(P.steps[STEPS[i].id] && P.steps[STEPS[i].id].passed);
+  const unlocked = i => i === 0 || passed(i - 1) || isAdmin();
+  const marks = id => SK.map(sk => `<i class="mk l${lvOf(id, sk)}">${SKI[sk]}</i>`).join('');
+  const stampSVG = (i, size = 56) => { const s = STEPS[i]; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}"><circle cx="50" cy="50" r="44" fill="#fff6f0" stroke="#e0507a" stroke-width="5"/><circle cx="50" cy="50" r="36" fill="none" stroke="#e0507a" stroke-width="2" stroke-dasharray="4 3"/><g transform="translate(28 26) scale(.29)">${FLAG[s.ids[0]] || ''}</g><text x="50" y="80" font-size="18" font-weight="900" text-anchor="middle" fill="#e0507a" font-family="sans-serif">${i}</text></svg>`; };
+  function stepPaint(ids) {
+    for (const [id, f] of Object.entries(feat.w)) {
+      f.el.setAttribute('class', 'land'); f.el.style.fill = '';
+      if (ids.includes(id)) f.el.style.fill = (CONT[f.o.c] || {}).col || '#ffd46a';
+      else f.el.classList.add(COUNTRY[id] && minLv(id) >= 2 ? 'base' : 'dim');
+    }
+  }
+  function learnMenu() {
+    snd(sTap); st.quiz = null; st.q = null; st.meet = null; clearLabels(); $id('worldTabs').classList.remove('lock');
+    stepPaint([]); setView(fullBox());
+    side.innerHTML = `<div class="qhead"><span>📚 くにを おぼえよう</span><button data-act="czMenu">もどる</button></div>
+      <p class="tip" style="margin:0 0 8px">すこしずつ おぼえよう。🏆テストに ごうかくすると つぎの ステップが ひらくよ</p>
+      <div class="steps">${STEPS.map((s, i) => { const op = unlocked(i), ok = passed(i); return `<button class="stp${ok ? ' ok' : ''}${op ? '' : ' lock'}" data-act="czStep" data-arg="${i}" ${op ? '' : 'disabled'}>
+        <span class="sn">${ok ? stampSVG(i, 40) : op ? `<b>${i}</b>` : '🔒'}</span><span class="st"><b>${s.name}</b><span class="fl">${s.ids.map(id => op ? flagSVG(id, 30) : '').join('')}</span></span></button>`; }).join('')}</div>`;
+  }
+  function stepMenu(i) {
+    snd(sTap); st.quiz = null; st.q = null; st.meet = null; clearLabels(); $id('worldTabs').classList.remove('lock');
+    const s = STEPS[i], best = (P.steps[s.id] || {}).best;
+    stepPaint(s.ids); setView(i === 0 ? qView({ t: 'name', id: 'JPN' }) : fullBox());
+    for (const id of s.ids) if (minLv(id) >= 1) label(id, COUNTRY[id].name);
+    side.innerHTML = `<div class="qhead"><span>ステップ ${i}</span><button data-act="czLearn">もどる</button></div>
+      <h3 style="margin:0 0 6px">${s.name}</h3>
+      <div class="ccards">${s.ids.map(id => `<div class="cc">${flagSVG(id, 64)}<b>${minLv(id) ? COUNTRY[id].name : '？'}</b><span>${marks(id)}</span></div>`).join('')}</div>
+      <div class="menu">
+        <button class="wide look" data-act="czMeet" data-arg="${i}">① であう <small>くにを みてみよう</small></button>
+        <button class="wide" data-act="czStart" data-arg="L:${i}">② れんしゅう <small>${i === 0 ? 5 : 8}もん</small></button>
+        <button class="wide test" data-act="czStart" data-arg="T:${i}">③ 🏆 テスト <small>${passed(i) ? 'ごうかく！' : best != null ? `さいこう ${best}もん` : 'ごうかくで スタンプ'}</small></button>
+      </div>
+      <p class="tip">🗣️ なまえ　📍 ばしょ　🚩 こっき（いろが つくと おぼえた しるし）</p>`;
+  }
+  function meet(i, j = 0) {
+    const s = STEPS[i], id = s.ids[j], c = COUNTRY[id]; st.meet = { i, j }; st.quiz = null; st.q = null;
+    snd(sTap); metLv(id); saveP();
+    stepPaint(s.ids); feat.w[id].el.setAttribute('class', 'land tg'); clearLabels();
+    setView(qView({ t: 'name', id })); setTimeout(() => label(id, c.name), 460);
+    const last = j >= s.ids.length - 1, more = WORLD_INFO[id] || [];
+    side.innerHTML = `<div class="qhead"><span>① であう ${j + 1} / ${s.ids.length}</span><button data-act="czStep" data-arg="${i}">もどる</button></div>
+      <div class="info meet"><div class="qart">${flagSVG(id, 160)}</div><div class="nm">${c.name} <button class="sayb" data-act="czSay" data-arg="${id}">🔊</button></div>
+        <span class="rg" style="background:${CONT[c.cont].col}">${CONT[c.cont].name}に ある くに</span>
+        <div class="goods">${[[c.art, c.good], ...more.slice(0, 1)].map(([a, t]) => `<div>${artSVG(a, 72)}<span>${t}</span></div>`).join('')}</div></div>
+      <button class="big next" data-act="${last ? 'czStart' : 'czMeet'}" data-arg="${last ? `L:${i}` : `${i}|${j + 1}`}">${last ? '② れんしゅうへ ▶' : 'つぎの くに ▶'}</button>`;
+    say(`${c.name}。${CONT[c.cont].name}に ある くに だよ`);
+  }
+  function makeLearn(kind) {
+    const test = kind[0] === 'T', i = +kind.slice(2), s = STEPS[i], prev = STEPS.slice(0, i).flatMap(x => x.ids);
+    const all = COUNTRIES.map(c => c.id), near = [...s.ids, ...prev], qs = [];
+    const mk = (id, t, nc) => { const pool = (near.length > nc ? near : all).filter(x => x !== id); return { t, id, learn: true, test, sk: QSK[t], lvl: minLv(id), choices: shuffle([id, ...pick(pool, nc - 1)]) }; };
+    if (i === 0) for (const t of test ? ['flag', 'flagpick', 'name', 'find'] : ['wgood', 'flag', 'flagpick', 'name', 'find']) qs.push(mk('JPN', t, test ? 3 : 2));
+    else if (test) {
+      for (const id of s.ids) for (const t of ['name', 'find', Math.random() < .5 ? 'flag' : 'flagpick']) qs.push(mk(id, t, 3));
+      for (const id of pick(prev, 2)) qs.push(mk(id, Math.random() < .5 ? 'name' : 'flag', 3));
+    } else {
+      const ids = []; while (ids.length < 6) ids.push(...shuffle(s.ids)); ids.length = 6; ids.push(...pick(prev, 2));
+      while (ids.length < 8) ids.push(pick(s.ids, 1)[0]);
+      for (const id of ids) {
+        const l = minLv(id), ts = l <= 1 ? ['wgood', 'flag', 'name'] : l === 2 ? ['flagpick', 'name', 'find'] : ['find', 'flagfind', 'flagpick'];
+        qs.push(mk(id, ts[Math.random() * ts.length | 0], l <= 1 ? 2 : 3));
+      }
+    }
+    const list = i === 0 ? qs : shuffle(qs);
+    return { kind, qs: test ? list.slice(0, Math.max(4, Math.min(list.length, 8 + (s.ids.length > 3 ? 2 : 0)))) : list, i: 0, first: 0, got: [], seen: [], step: i, test };
+  }
+  function learnEnd(Z) {
+    const s = STEPS[Z.step], n = Z.qs.length, rec = P.steps[s.id] || (P.steps[s.id] = { passed: false, best: 0, at: 0 });
+    rec.best = Math.max(rec.best || 0, Z.first);
+    if (!Z.test) {
+      saveP();
+      return showPop(`<h3>れんしゅう おわり！</h3><div class="res">${'⭐'.repeat(Z.first >= n ? 3 : Z.first >= n * .6 ? 2 : 1)}</div>
+        <p>${n}もんの うち ${Z.first}もん いっかいで せいかい！<br>⭐＋${Z.first}</p>
+        <div class="btns"><button class="big gray" data-act="czStep" data-arg="${Z.step}">ステップへ</button><button class="big" data-act="czAgain" data-arg="T:${Z.step}">🏆 テストへ</button></div>`);
+    }
+    const need = Math.ceil(n * .75), ok = Z.first >= need, first = ok && !rec.passed;
+    if (ok) { rec.passed = true; rec.at = Date.now(); if (!P.stamps.includes(s.id)) P.stamps.push(s.id); addStars(5); }
+    saveP();
+    const nx = Z.step + 1 < STEPS.length ? Z.step + 1 : null;
+    showPop(ok ? `<h3>ごうかく！ 🎉</h3><div class="stampin">${stampSVG(Z.step, 110)}</div>
+        <p>${n}もんの うち ${Z.first}もん せいかい！<br>${first ? 'パスポートに スタンプ！ ' : ''}⭐＋${Z.first + 5}</p>
+        <div class="btns"><button class="big gray" data-act="czLearn">ステップ いちらん</button>${nx != null ? `<button class="big" data-act="czStep" data-arg="${nx}">つぎの ステップ ▶</button>` : `<button class="big" data-act="czPass">🛂 パスポート</button>`}</div>`
+      : `<h3>あと すこし！</h3><p>${n}もんの うち ${Z.first}もん せいかい<br>（${need}もん で ごうかく）<br>⭐＋${Z.first}</p>
+        <div class="btns"><button class="big gray" data-act="czAgain" data-arg="L:${Z.step}">② れんしゅう</button><button class="big" data-act="czAgain" data-arg="T:${Z.step}">もういちど</button></div>`);
+  }
+  function passport() {
+    snd(sTap); st.quiz = null; st.q = null; st.meet = null; clearLabels(); $id('worldTabs').classList.remove('lock');
+    stepPaint(COUNTRIES.filter(c => minLv(c.id) >= 2).map(c => c.id)); setView(fullBox());
+    const ids = STEPS.flatMap(x => x.ids), done = ids.filter(id => SK.every(sk => lvOf(id, sk) >= 3)).length;
+    side.innerHTML = `<div class="qhead"><span>🛂 パスポート</span><button data-act="czMenu">もどる</button></div>
+      <div class="stamps">${STEPS.map((x, i) => `<span class="${passed(i) ? '' : 'none'}">${stampSVG(i, 44)}</span>`).join('')}</div>
+      <p class="tip">ぜんぶ おぼえた くに：${done} / ${ids.length}</p>
+      <div class="ccards pp">${ids.map(id => { const m = minLv(id); return `<div class="cc${SK.every(sk => lvOf(id, sk) >= 3) ? ' gold' : ''}"${m ? ` data-act="czInfo" data-arg="${id}"` : ''}>${m ? flagSVG(id, 52) : '<i class="qm">？</i>'}<b>${m ? COUNTRY[id].name : '？？？'}</b><span>${marks(id)}</span></div>`; }).join('')}</div>
+      <p class="tip">🗣️ なまえ　📍 ばしょ　🚩 こっき<br>うすい：であった　こい：できた　きん：おぼえた（ちがう 日にも できた）</p>`;
+  }
+
   /* ---------- ボタン ---------- */
   Object.assign(ACT, {
     close: () => closePop(),
@@ -427,10 +553,15 @@
     czLook: g => look(g),
     czAns: (k, b) => answer(k, b),
     czNext: () => next(),
-    czQuit: () => { snd(sTap); try { if (st.quiz && typeof LH !== 'undefined') LH.endSession(); } catch (e) { } home(); },
+    czQuit: () => { snd(sTap); try { if (st.quiz && typeof LH !== 'undefined') LH.endSession(); } catch (e) { } const z = st.quiz; if (z && z.step != null) return stepMenu(z.step); home(); },
     czMenu: () => { closePop(); home(); },
     czAgain: k => { closePop(); start(k); },
     czSay: id => say(nameOf(id) || WORLD_NAME[id]),
+    czLearn: () => { closePop(); learnMenu(); },
+    czStep: i => { closePop(); stepMenu(+i); },
+    czMeet: a => { const [i, j] = String(a).split('|').map(Number); meet(i, j || 0); },
+    czPass: () => { closePop(); passport(); },
+    czInfo: id => infoPop(id),
   });
   $id('worldTabs').addEventListener('click', e => {
     const b = e.target.closest('[data-world]'); if (!b || st.quiz || b.dataset.world === st.world) return;
@@ -441,6 +572,6 @@
   if (/[?&#]w(orld)?=w\b/.test(location.href)) st.world = 'w';
   if (typeof S !== 'undefined' && $id('pts')) $id('pts').textContent = S.points;
   home();
-  window.__cz = { st, P, feat, answer: k => answer(k, side.querySelector(`.choices [data-arg="${k}"]`)), start, home };
+  window.__cz = { st, P, feat, answer: k => answer(k, side.querySelector(`.choices [data-arg="${k}"]`)), start, home, minLv, lvOf };
   document.body.dataset.ready = '1';
 })();

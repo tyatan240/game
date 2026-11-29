@@ -804,6 +804,22 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.locator('#map path[data-id="NOR"]').dispatchEvent('click');
     ok(await p.evaluate(() => /ノルウェー/.test(document.querySelector('.info').textContent) && /フィヨルド/.test(document.querySelector('.info').textContent) && document.querySelectorAll('.info .goods svg').length === 2), 'くにを タップ → なまえと ゆうめいな もの（クイズに ない くにも）');
     await p.evaluate(() => closePop()); await p.click('[data-act=czQuit]');
+    // せかいの くにを まなぶ（ステップ）
+    await p.click('[data-act=czLearn]'); await p.waitForTimeout(200);
+    ok(await p.locator('.stp').count() === 7 && await p.isDisabled('.stp[data-arg="1"]'), 'ステップ 0〜6（0 だけ ひらいている）');
+    await p.click('.stp[data-arg="0"]'); await p.click('[data-act=czMeet]'); await p.waitForTimeout(200);
+    ok(/にほん/.test(await p.textContent('.info.meet')) && await p.evaluate(() => __cz.minLv('JPN') === 1), 'であう：こっき・なまえ・ゆうめいな もの（であった レベル）');
+    await p.click('.next'); await p.waitForTimeout(100);
+    for (let i = 0; i < 5 && await p.evaluate(() => !!__cz.st.quiz); i++) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); }
+    ok(await p.evaluate(() => ['name', 'place', 'flag'].every(k => __cz.lvOf('JPN', k) === 2)), 'れんしゅう：なまえ・ばしょ・こっき が「できた」');
+    await p.click('[data-act=czAgain][data-arg="T:0"]'); await p.waitForTimeout(100);
+    for (let i = 0; i < 6 && await p.evaluate(() => !!__cz.st.quiz); i++) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); }
+    ok(await p.isVisible('.stampin') && await p.evaluate(() => __cz.P.steps.s0.passed && __cz.P.stamps.includes('s0')), 'テスト ごうかく → スタンプ');
+    await p.click('.pop [data-act=czStep][data-arg="1"]'); await p.click('[data-act=czStart][data-arg="L:1"]'); await p.waitForTimeout(100);
+    ok(await p.evaluate(() => __cz.st.quiz.qs.length === 8 && __cz.st.quiz.qs.every(q => q.choices.includes(q.id))), 'ステップ1 の れんしゅう（8もん）');
+    await p.click('[data-act=czQuit]'); await p.click('[data-act=czLearn]'); await p.click('[data-act=czMenu]'); await p.click('[data-act=czPass]'); await p.waitForTimeout(100);
+    ok(await p.locator('.ccards.pp .cc').count() === 23 && await p.locator('.stamps span:not(.none)').count() === 1, 'パスポート：23かこく・スタンプ 1');
+    await p.click('[data-act=czMenu]');
     await p.reload(); await p.waitForSelector('body[data-ready="1"]');
     ok(await p.evaluate(() => Object.keys(__cz.P.jp).length >= 6 && __cz.P.jp[Object.keys(__cz.P.jp)[0]] >= 1), 'ひらきなおしても のこる');
     await p.goto(B + 'parent/index.html'); await p.waitForTimeout(300);

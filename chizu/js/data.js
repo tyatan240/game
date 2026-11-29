@@ -124,3 +124,14 @@ const COUNTRIES = [
   ['NZL', 'ニュージーランド', '', 'oc', 'kiwi', 'キウイ（とり）', 'とべない とり「キウイ」が いる くには？'],
 ].map(([id, name, kanji, cont, art, good, q]) => ({ id, name, kanji, cont, art, good, q }));
 const COUNTRY = Object.fromEntries(COUNTRIES.map(c => [c.id, c]));
+
+// せかいの くにを まなぶ ステップ（docs/chizu-learn-spec.md §1）。id は ほぞんに つかうので かえない
+const STEPS = [
+  { id: 's0', name: 'じぶんの くに', ids: ['JPN'] },
+  { id: 's1', name: 'にほんの おとなり', ids: ['KOR', 'CHN', 'RUS'] },
+  { id: 's2', name: 'おおきな くに', ids: ['USA', 'BRA', 'AUS', 'CAN'] },
+  { id: 's3', name: 'ヨーロッパの ゆうめいな くに', ids: ['GBR', 'FRA', 'ITA', 'DEU'] },
+  { id: 's4', name: 'アジアの くに', ids: ['IND', 'THA', 'PHL', 'SAU'] },
+  { id: 's5', name: 'アメリカたいりくと アフリカ', ids: ['MEX', 'PER', 'EGY', 'KEN'] },
+  { id: 's6', name: 'もっと ヨーロッパと オセアニア', ids: ['NLD', 'FIN', 'NZL'] },
+];
