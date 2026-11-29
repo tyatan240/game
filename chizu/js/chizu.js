@@ -78,6 +78,17 @@
     h += `<g id="lands">${M.list.map(o => `<path class="land" data-id="${o.id}" d="${o.d}"/>`).join('')}</g><g id="labels"></g>`;
     svg.innerHTML = h;
     for (const el of svg.querySelectorAll('path.land')) feat[world][el.dataset.id] = { el, o: M.list.find(o => o.id === el.dataset.id) };
+    if (world === 'w') for (const f of Object.values(feat.w)) {   // いちばん おおきい しま（フランスの みなみアメリカの ぶぶん など を のぞく）
+      let best = null;
+      for (const sp of f.o.d.split('M').filter(Boolean)) {
+        const n = sp.replace(/Z/g, '').split('L').map(q => q.trim().split(' ').map(Number));
+        const xs = n.map(q => q[0]), ys = n.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+        if (!best || w * h > best[2] * best[3]) best = [x0, y0, w, h];
+      }
+      f.lb = best;
+      // data の ラベル いちが この しまの なかなら それを つかう
+      if (best && f.o.lx >= best[0] && f.o.lx <= best[0] + best[2] && f.o.ly >= best[1] && f.o.ly <= best[1] + best[3]) Object.assign(best, { inside: true, lx: f.o.lx, ly: f.o.ly });
+    }
   }
   function setView(b, now) {
     const to = b.slice(), from = (st.view || to).slice(); cancelAnimationFrame(st.anim);
@@ -142,13 +153,14 @@
       side.innerHTML = `<h3>🌏 せかいの ちず</h3>
         <div class="prog">ぬった くに<div class="bar"><i style="width:${n / COUNTRIES.length * 100}%"></i></div>${n} / ${COUNTRIES.length}</div>
         <div class="menu">
+          <button class="wide look" data-act="czLook" data-arg="all">📖 ちずを みる <small>くにの なまえ・ゆうめいな もの</small></button>
           <button class="wide" data-act="czStart" data-arg="cont">🌏 たいりくを おぼえよう <small>6もん</small></button>
           <button data-act="czStart" data-arg="country">📍 くにの なまえ<small>10もん</small></button>
           <button data-act="czStart" data-arg="flag">🚩 こっき クイズ<small>10もん</small></button>
           <button data-act="czStart" data-arg="wgoods">🍕 めいぶつ クイズ<small>10もん</small></button>
           <button data-act="czStart" data-arg="wall">🏆 ぜんぶ まぜて<small>10もん</small></button>
         </div>
-        <p class="tip">いろの ついた くにを タップすると なまえが わかるよ</p>`;
+        <p class="tip">くにを タップすると なまえと ゆうめいな ものが みられるよ</p>`;
     }
   }
 
@@ -156,6 +168,7 @@
   const shortName = id => PREF[id].name.replace(/(けん|ふ|と)$/, '');
   function look(g) {
     snd(sTap); st.look = g;
+    if (st.world === 'w') return lookW(g);
     const grp = JP_GROUPS.find(x => x.id === g);
     setView(grp ? minSize(pad(jpBox(grp.prefs), 22), 150) : fullBox());
     for (const [id, f] of Object.entries(feat.jp)) { f.el.setAttribute('class', 'land'); f.el.style.fill = REGION[PREF[id].region].col; }
@@ -169,6 +182,22 @@
       </div>
       <p class="tip">ゆび 2ほんで ひろげると おおきく なるよ（ゆび 1ぽんで うごかす）</p>
       <div class="legend">${REGIONS.map(r => `<span><i style="background:${r.col}"></i>${r.name}</span>`).join('')}</div>`;
+  }
+  // せかい：たいりくの いろ。かくだいすると くにの なまえ
+  function lookW(g) {
+    const c = CONT[g];
+    setView(c ? pad(contBox(c), 6) : fullBox());
+    for (const f of Object.values(feat.w)) { f.el.setAttribute('class', 'land'); f.el.style.fill = (CONT[f.o.c] || {}).col || '#d8dce0'; }
+    lookLabels(st.target);
+    svg.classList.add('pz'); $id('zoomBtns').hidden = false;
+    side.innerHTML = `<div class="qhead"><span>📖 せかいの ちずを みる</span><button data-act="czQuit">もどる</button></div>
+      <p class="tip" style="margin:0 0 8px">くにを タップすると なまえと<br>ゆうめいな ものが みられるよ</p>
+      <div class="menu">
+        <button class="wide${g === 'all' ? '' : ' off'}" data-act="czLook" data-arg="all">🌏 せかい ぜんぶ</button>
+        ${CONTS.map(x => `<button class="${x.id === g ? 'on' : ''}" data-act="czLook" data-arg="${x.id}">${x.name}</button>`).join('')}
+      </div>
+      <p class="tip">ゆび 2ほんで ひろげると くにの なまえが でるよ（ゆび 1ぽんで うごかす）</p>
+      <div class="legend">${CONTS.map(r => `<span><i style="background:${r.col}"></i>${r.name}</span>`).join('')}</div>`;
   }
 
   /* ---------- もんだいを つくる ---------- */
@@ -302,6 +331,17 @@
     clearLabels();
     const r = svg.getBoundingClientRect(), fb = fitBox(fullBox()), vb = fitBox(v), upp = vb[2] / (r.width || 1);   // 1px あたりの ちずの おおきさ
     const zoom = Math.min(1, vb[2] / fb[2]), px = 12 + 4 * (1 - zoom), fs = upp * px, full = zoom < .55;
+    if (st.world === 'w') {   // くにの おおきさが がめんで なまえより おおきい ときだけ だす（かくだいすると ふえる）
+      for (const [id, f] of Object.entries(feat.w)) {
+        const nm = WORLD_NAME[id]; if (!nm) continue;
+        const b = f.lb || f.o.box, wpx = b[2] / upp, hpx = b[3] / upp, tpx = nm.length * px * .95;
+        if (wpx < tpx * .8 || hpx < px * 1.2) continue;
+        const t = label(id, nm); t.setAttribute('x', (b[0] + b[2] / 2).toFixed(1)); t.setAttribute('y', (b[1] + b[3] / 2).toFixed(1));
+        if (f.lb && f.lb.inside) { t.setAttribute('x', f.lb.lx.toFixed(1)); t.setAttribute('y', f.lb.ly.toFixed(1)); }
+        t.setAttribute('font-size', fs.toFixed(2)); t.style.strokeWidth = (fs / 5).toFixed(2) + 'px';
+      }
+      return;
+    }
     for (const p of PREFS) { const t = label(p.id, full || p.id === 'JP-01' ? p.name : shortName(p.id)); t.setAttribute('font-size', fs.toFixed(2)); t.style.strokeWidth = (fs / 5).toFixed(2) + 'px'; }
   }
   const ptrs = new Map(); let gest = null, lblRaf = 0;
@@ -369,12 +409,13 @@
         <p class="muted">${filled(id) ? '✅ クイズで ぬったよ' : 'クイズで せいかいすると いろが つくよ'}</p></div>
         <div class="btns"><button class="big gray" data-act="czSay" data-arg="${id}">🔊</button><button class="big" data-act="close">とじる</button></div>`);
     } else {
-      const c = COUNTRY[id]; if (!c) return toast('この くには まだ クイズに ないよ');
-      snd(sTap); say(c.name);
-      showPop(`<div class="info">${flagSVG(id, 120)}<div class="nm">${c.name}</div>${c.kanji ? `<div class="kj">${c.kanji}</div>` : ''}
-        <span class="rg" style="background:${CONT[c.cont].col}">${CONT[c.cont].name}</span>
-        <div class="goods"><div>${artSVG(c.art, 64)}${c.good}</div></div>
-        <p class="muted">${filled(id) ? '✅ ぬったよ' : 'クイズで せいかいすると いろが つくよ'}</p></div>
+      const nm = WORLD_NAME[id]; if (!nm) return;
+      const c = COUNTRY[id], cont = CONT[(feat.w[id] && feat.w[id].o.c) || (c && c.cont)], items = [...(c ? [[c.art, c.good]] : []), ...(WORLD_INFO[id] || [])];
+      snd(sTap); say(nm);
+      showPop(`<div class="info">${FLAG[id] ? flagSVG(id, 120) : ''}<div class="nm">${nm}</div>${c && c.kanji ? `<div class="kj">${c.kanji}</div>` : ''}
+        ${cont ? `<span class="rg" style="background:${cont.col}">${cont.name}</span>` : ''}
+        ${items.length ? `<div class="isec">⭐ ゆうめいな もの</div><div class="goods${items.length > 2 ? ' many' : ''}">${items.map(([art, t]) => `<div>${artSVG(art, 72)}<span>${t}</span></div>`).join('')}</div>` : ''}
+        ${c ? `<p class="muted">${filled(id) ? '✅ クイズで ぬったよ' : 'クイズで せいかいすると いろが つくよ'}</p>` : ''}</div>
         <div class="btns"><button class="big gray" data-act="czSay" data-arg="${id}">🔊</button><button class="big" data-act="close">とじる</button></div>`);
     }
   }
@@ -389,7 +430,7 @@
     czQuit: () => { snd(sTap); try { if (st.quiz && typeof LH !== 'undefined') LH.endSession(); } catch (e) { } home(); },
     czMenu: () => { closePop(); home(); },
     czAgain: k => { closePop(); start(k); },
-    czSay: id => say(nameOf(id)),
+    czSay: id => say(nameOf(id) || WORLD_NAME[id]),
   });
   $id('worldTabs').addEventListener('click', e => {
     const b = e.target.closest('[data-world]'); if (!b || st.quiz || b.dataset.world === st.world) return;

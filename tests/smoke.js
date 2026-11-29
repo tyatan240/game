@@ -795,6 +795,15 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => Object.keys(__cz.P.w).length >= 10), 'せかい：こっき・めいぶつ・くにで ぬる');
     await p.locator('#map path[data-id="FRA"]').dispatchEvent('click'); ok(await p.isVisible('.info .flag'), 'くにを タップ → こっきと めいぶつ');
     await p.evaluate(() => closePop());
+    await p.click('[data-act=czLook][data-arg=all]'); await p.waitForTimeout(600);
+    const nFull = await p.locator('#labels text').count();
+    await p.click('[data-act=czLook][data-arg=eu]'); await p.waitForTimeout(600);
+    const nEu = await p.locator('#labels text').count(); await p.click('#zoomBtns [data-z=in]'); const nEu2 = await p.locator('#labels text').count();
+    ok(nFull > 3 && nEu > nFull && nEu2 >= nEu && await p.evaluate(() => [...document.querySelectorAll('#labels text')].some(t => t.textContent === 'ドイツ')), `せかいの ちずを みる：かくだいすると くにの なまえが ふえる（${nFull}→${nEu}→${nEu2}）`);
+    ok(await p.evaluate(() => Object.values(WORLD_INFO).flat().every(a => ART[a[0]]) && Object.keys(WORLD_INFO).length >= 50), 'ゆうめいな ものの え（50かこく いじょう）');
+    await p.locator('#map path[data-id="NOR"]').dispatchEvent('click');
+    ok(await p.evaluate(() => /ノルウェー/.test(document.querySelector('.info').textContent) && /フィヨルド/.test(document.querySelector('.info').textContent) && document.querySelectorAll('.info .goods svg').length === 2), 'くにを タップ → なまえと ゆうめいな もの（クイズに ない くにも）');
+    await p.evaluate(() => closePop()); await p.click('[data-act=czQuit]');
     await p.reload(); await p.waitForSelector('body[data-ready="1"]');
     ok(await p.evaluate(() => Object.keys(__cz.P.jp).length >= 6 && __cz.P.jp[Object.keys(__cz.P.jp)[0]] >= 1), 'ひらきなおしても のこる');
     await p.goto(B + 'parent/index.html'); await p.waitForTimeout(300);
