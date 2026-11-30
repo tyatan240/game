@@ -131,9 +131,14 @@ const SPOTS = [[3, -6], [11, -7.5], [19, -6], [27, -7.5], [35, -6], [46, 3], [47
 const LAND = {
   green: { base: '#8fcf6e' }, snow: { base: '#eef4fa' }, desert: { base: '#f0d48a' }, savanna: { base: '#e4cc72' },
   outback: { base: '#d8885a' }, sea: { base: '#6cc0ea' }, jungle: { base: '#5aa850' }, mountain: { base: '#8fcf6e' }, dry: { base: '#e2c890' },
+  europe: { base: '#d6cdbf' },
 };
 const LAND_OF = { 'JP-01': 'snow', 'JP-47': 'sea', 'JP-19': 'mountain', 'JP-20': 'mountain', EGY: 'desert', SAU: 'desert', KEN: 'savanna', AUS: 'outback',
-  RUS: 'snow', FIN: 'snow', CAN: 'snow', PHL: 'sea', THA: 'sea', BRA: 'jungle', IND: 'jungle', PER: 'mountain', CHE: 'mountain', NPL: 'mountain', MEX: 'dry' };
+  RUS: 'snow', FIN: 'snow', CAN: 'snow', PHL: 'sea', THA: 'sea', BRA: 'jungle', IND: 'jungle', PER: 'mountain', CHE: 'mountain', NPL: 'mountain', MEX: 'dry',
+  // ヨーロッパの まちなみ（いしだたみ）
+  FRA: 'europe', ITA: 'europe', DEU: 'europe', GBR: 'europe', NLD: 'europe', ESP: 'europe', BEL: 'europe', AUT: 'europe', DNK: 'europe', GRC: 'europe', POL: 'europe', CZE: 'europe', PRT: 'europe', SWE: 'europe', HUN: 'europe', IRL: 'europe',
+  NOR: 'snow', ISL: 'snow', UKR: 'green', TUR: 'dry', IRN: 'dry', ARE: 'desert', MNG: 'savanna', KHM: 'jungle', MYS: 'jungle', IDN: 'sea', VNM: 'jungle', LKA: 'jungle',
+  TZA: 'savanna', MDG: 'savanna', GHA: 'jungle', ETH: 'savanna', CHL: 'mountain', ZAF: 'savanna', ARG: 'green', NZL: 'green' };
 const landKind = () => LAND_OF[SCN.id] || 'green';
 const h2 = (x, y) => { let v = ((x * 73856093) ^ (y * 19349663) ^ 0x5bd1e995) >>> 0; v = Math.imul(v ^ (v >>> 15), 2246822507) >>> 0; return (v ^ (v >>> 13)) / 4294967296; };
 function drawLand(t, time) {
@@ -165,6 +170,17 @@ function landDeco(k, x, y, t, r, r2, time) {
   else if (k === 'sea') { if (r < .35) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = t * .07; const o = Math.sin(time / 900 + r * 9) * t * .15; g.beginPath(); g.moveTo(x - t * .3 + o, y); g.quadraticCurveTo(x + o, y - t * .18, x + t * .3 + o, y); g.stroke(); } }
   else if (k === 'jungle') { if (r < .55) tree(r2 < .5 ? '#2a7a3a' : '#3a8a2a', '#6ac060', 1.3); else if (r < .7) grass('#2a6a2a'); }
   else if (k === 'mountain') { if (r < .16) mtn(); else if (r < .4) tree('#5aa850', '#8ad070'); }
+  else if (k === 'europe') {   // いしだたみ・いろとりどりの いえ・がいとう・うえきばち
+    if (r < .26) {
+      const w = t * 1.3, h = t * (1 + r2 * .5), fc = ['#f4d8b0', '#f0b8a8', '#c8dcf0', '#f8f0d8', '#d8e8c0', '#f6c8d8'][Math.floor(r2 * 6)], rc = r2 < .5 ? '#a84a3a' : '#4a5a7a';
+      g.fillStyle = fc; g.fillRect(x - w / 2, y - h, w, h); g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = t * .04; g.strokeRect(x - w / 2, y - h, w, h);
+      g.fillStyle = rc; g.beginPath(); g.moveTo(x - w * .6, y - h); g.lineTo(x, y - h - t * .6); g.lineTo(x + w * .6, y - h); g.closePath(); g.fill();
+      g.fillStyle = '#7ab0e0'; for (const [dx, dy] of [[-.3, .7], [.3, .7], [-.3, .35], [.3, .35]]) if (dy * t < h - t * .2) g.fillRect(x + dx * w - t * .1, y - h + dy * t - t * .12, t * .2, t * .24);
+      g.fillStyle = '#8a5a3a'; g.fillRect(x - t * .13, y - t * .4, t * .26, t * .4);
+    } else if (r < .34) { g.fillStyle = '#3a3a48'; g.fillRect(x - t * .04, y - t * 1, t * .08, t * 1); g.fillStyle = '#ffe080'; g.beginPath(); g.arc(x, y - t * 1.02, t * .13, 0, 7); g.fill(); }
+    else if (r < .42) { g.fillStyle = '#c8784a'; g.fillRect(x - t * .2, y - t * .22, t * .4, t * .22); g.fillStyle = '#5aa850'; g.beginPath(); g.arc(x, y - t * .4, t * .25, 0, 7); g.fill(); }
+    else { g.strokeStyle = 'rgba(120,108,96,.35)'; g.lineWidth = t * .04; for (let i = 0; i < 3; i++) { const ox = (i - 1) * t * .4, oy = (i % 2) * t * .3; g.strokeRect(x + ox - t * .17, y + oy - t * .12, t * .34, t * .24); } }
+  }
   else if (k === 'dry') { if (r < .15) cactus(); else if (r < .35) rock('#b89a70'); else if (r < .5) grass('#a89a50'); }
   else { if (r < .22) tree('#5aa850', '#8ad070'); else if (r < .32) { g.fillStyle = ['#ff8ab0', '#ffd34f', '#fff'][Math.floor(r2 * 3)]; g.beginPath(); g.arc(x, y, t * .1, 0, 7); g.fill(); } }
 }
@@ -180,7 +196,7 @@ function drawScenery(t) {
   });
   if (SCN.name) {   // かんばん
     const [cx, cy] = toScreen(20, -2.3); if (cy < -40 || cy > vh + 40) return;
-    const txt = `${SCN.name}に すんでいるよ`; g.font = `800 ${Math.max(12, t * .5)}px "M PLUS Rounded 1c",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const txt = `${SCN.name}に すんでいるよ（タップで かえる）`; g.font = `800 ${Math.max(12, t * .5)}px "M PLUS Rounded 1c",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     const w = g.measureText(txt).width + 24, h = Math.max(26, t * .9);
     g.fillStyle = '#a8784a'; g.fillRect(cx - t * .12, cy, t * .24, t * 1.2);
     g.fillStyle = '#fff8ec'; g.strokeStyle = '#a8784a'; g.lineWidth = 3; g.beginPath(); g.rect(cx - w / 2, cy - h / 2, w, h); g.fill(); g.stroke();
@@ -190,6 +206,49 @@ function drawScenery(t) {
 addEventListener('pageshow', refreshHome); addEventListener('focus', refreshHome);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshHome(); });
 refreshHome();
+
+// まちの そとを タップ：かんばん → すんでいる ところを かえる、ゆうめいな もの の え → せつめい
+function tapOutside(wx, wy) {
+  if (SCN.name && Math.abs(wx - 20) < 5 && Math.abs(wy + 2.3) < .9) { beep(880, .05); return homePickPop('jp'); }
+  if (!SCN.items.length) return;
+  const i = SPOTS.findIndex(([x, y]) => Math.hypot(wx - x, wy - y) < 2.8); if (i < 0) return;
+  beep(880, .05); sceneryInfo(SCN.items[i % SCN.items.length]);
+}
+const KIND = { g: 'めいぶつ', p: 'ゆうめいな ばしょ', o: 'まつり・いきもの・ひと' };
+const sayJa = t => { try { if (S.settings.sound === false || !('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; u.rate = .95; speechSynthesis.speak(u); } catch (e) { } };
+function sceneryInfo(it) {
+  const [art, name, k] = it, where = /^JP-/.test(SCN.id) ? `${SCN.name}の ${KIND[k] || 'ゆうめいな もの'}` : `${SCN.name}の ゆうめいな もの`;
+  sayJa(`${name}。${where}`);
+  showPop(`<div class="scinfo">${artSVG(art, 150)}<h3>${name}</h3><p>${where}だよ</p>
+    <div class="btns"><button class="big gray" data-act="tsay" data-arg="${name}。${where}">🔊</button><button class="big" data-act="close">とじる</button></div>
+    <p><a href="../chizu/index.html">🗾 ちずの へやで しらべる</a>　<button class="linkb" data-act="thome" data-arg="jp">🏠 すむ ところを かえる</button></p></div>`);
+}
+// すんでいる ところを かえる（ちずの へやの moko-chizu-v1 の home。localStorage と IndexedDB の あたらしい ほうに かく）
+const canLive = id => !!((typeof PREF !== 'undefined' && PREF[id]) || (typeof WORLD_NAME !== 'undefined' && WORLD_NAME[id] && ((COUNTRY[id]) || (WORLD_INFO[id] && WORLD_INFO[id].length))));
+function homePickPop(tab) {
+  if (typeof PREFS === 'undefined') return;
+  const btn = (id, nm) => `<button class="${id === SCN.id ? 'on' : ''}" data-act="thomeSet" data-arg="${id}">${nm}</button>`;
+  const body = tab === 'w'
+    ? CONTS.map(c => { const ids = Object.keys(WORLD_NAME).filter(id => canLive(id) && (COUNTRY[id] ? COUNTRY[id].cont === c.id : (WORLD_CONT[id] === c.id))); return ids.length ? `<div class="hsec"><b style="background:${c.col}">${c.name}</b>${ids.map(id => btn(id, WORLD_NAME[id])).join('')}</div>` : ''; }).join('')
+    : REGIONS.map(r => `<div class="hsec"><b style="background:${r.col}">${r.name}</b>${PREFS.filter(p => p.region === r.id).map(p => btn(p.id, p.name)).join('')}</div>`).join('');
+  showPop(`<h3>🏠 すむ ところを かえる</h3><div class="htabs"><button class="${tab !== 'w' ? 'on' : ''}" data-act="thome" data-arg="jp">🗾 にほん</button><button class="${tab === 'w' ? 'on' : ''}" data-act="thome" data-arg="w">🌏 せかい</button></div>
+    <div class="hlist">${body}</div><p class="muted">まちの そとの けしきが かわるよ</p><div class="btns"><button class="big gray" data-act="close">やめる</button></div>`);
+}
+// くにの たいりく（ちずの へやの ちずデータ MAP_WORLD は よまない ので、ゆうめいな もの が ある くにだけ かく）
+const WORLD_CONT = { MNG: 'as', NPL: 'as', TUR: 'as', IRN: 'as', ARE: 'as', KHM: 'as', MYS: 'as', IDN: 'as', VNM: 'as', TWN: 'as', LKA: 'as', ESP: 'eu', CHE: 'eu', AUT: 'eu', GRC: 'eu', NOR: 'eu', DNK: 'eu', BEL: 'eu', UKR: 'eu', ISL: 'eu', IRL: 'eu', TZA: 'af', MDG: 'af', GHA: 'af', ETH: 'af', ZAF: 'af', ARG: 'sa', CHL: 'sa' };
+const chizuDB = () => new Promise((ok, ng) => { try { const q = indexedDB.open('moko-chizu', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => ok(q.result); q.onerror = () => ng(q.error); } catch (e) { ng(e); } });
+async function setHomeTown(id) {
+  if (!canLive(id)) return;
+  let a = null, b = null;
+  try { a = JSON.parse(localStorage.getItem('moko-chizu-v1') || 'null'); } catch (e) { }
+  try { const db = await Promise.race([chizuDB(), new Promise((_, ng) => setTimeout(() => ng(), 1500))]); b = await new Promise(ok => { const r = db.transaction('kv').objectStore('kv').get('moko-chizu-v1'); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); } catch (e) { }
+  const v = (b && (!a || (b.t || 0) > (a.t || 0)) ? b : a) || { v: 1 };   // あたらしい ほうに ついか（ほかの きろくは そのまま）
+  v.home = id; v.t = Date.now();
+  try { localStorage.setItem('moko-chizu-v1', JSON.stringify(v)); } catch (e) { }
+  try { const db = await chizuDB(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, 'moko-chizu-v1'); } catch (e) { }
+  refreshHome(); closePop(); sayJa(`${SCN.name}に ひっこしたよ`); toast(`🏠 ${SCN.name}に ひっこしたよ！`);
+  const [x, y] = SPOTS[0]; cam.x = Math.max(0, Math.min(W, x)); cam.y = 0; clampCam();
+}
 
 // まだ ひらいて いない とち：くもで おおう
 function drawLocked(a, t, time) {
@@ -460,6 +519,7 @@ function claimQuest(id) {
   questBadge(); if (ui.mode === 'build') renderBuild();
 }
 Object.assign(ACT, { tclaim: id => claimQuest(id), tquests: () => openQuests() });
+Object.assign(ACT, { thome: tab => homePickPop(tab), thomeSet: id => setHomeTown(id), tsay: t => sayJa(t) });
 
 /* ---------- まちレベル・あたらしい とち ---------- */
 function levelInfo() { return scoreTown(town, PART); }
@@ -529,6 +589,7 @@ function tapBuild(wx, wy) {
 }
 
 function tapView(wx, wy) {
+  if (wx < 0 || wy < 0 || wx >= W || wy >= H) return tapOutside(wx, wy);   // まちの そと：かんばん・ゆうめいな もの
   const rp = ranchOf() && ranchPetAt(wx, wy);
   if (rp) { beep(880, .05); return petOpen(rp.id); } // ペットの カード（pet.js：なでる・ごはん・おへやに つれていく）
   const p = people.at(wx, wy);

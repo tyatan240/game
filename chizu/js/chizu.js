@@ -645,13 +645,21 @@
       </div>
       <p class="tip">かち ${T.win || 0}　まけ ${T.lose || 0}</p>`;
   }
-  function homePick() {
-    snd(sTap); clearBoard(); ensureMap('jp'); paint(); clearLabels(); setView(fullBox()); st.pickHome = true; st.trip = null;
-    if (feat.jp[P.home]) feat.jp[P.home].el.style.fill = '#ff8fb1';
+  // すんでいる ところを えらぶ：にほんの けん か、ゆうめいな ものが ある くに
+  const canLive = id => !!(PREF[id] || (WORLD_NAME[id] && placeItems(id).length));
+  function homePick(world) {
+    world = world === 'w' || world === 'jp' ? world : (/^JP-/.test(P.home) ? 'jp' : 'w');
+    snd(sTap); clearBoard(); ensureMap(world); clearLabels(); setView(fullBox()); st.pickHome = true; st.trip = null;
+    for (const [id, f] of Object.entries(feat[world])) { f.el.setAttribute('class', 'land'); f.el.style.fill = ''; f.el.classList.add(canLive(id) ? 'base' : 'dim'); }
+    if (feat[world][P.home]) feat[world][P.home].el.style.fill = '#ff8fb1';
     side.innerHTML = `<div class="qhead"><span>🏠 すんでいる ところ</span><button data-act="czTrip">もどる</button></div>
-      <p class="qtext">すんでいる けんを ちずで タップしてね</p><p class="tip">いまは ${placeName(P.home)}</p>`;
+      <div class="menu"><button class="${world === 'jp' ? 'on' : ''}" data-act="czHome" data-arg="jp">🗾 にほんの けん</button><button class="${world === 'w' ? 'on' : ''}" data-act="czHome" data-arg="w">🌏 せかいの くに</button></div>
+      <p class="qtext">すんでいる ${world === 'jp' ? 'けん' : 'くに'}を ちずで タップしてね</p><p class="tip">いまは ${placeName(P.home)}${world === 'w' ? '<br>（いろの ついた くにを えらべるよ。ゆびで かくだい できるよ）' : ''}</p>`;
   }
-  function setHome(id) { if (!PREF[id]) return; P.home = id; saveP(); say(PREF[id].name); toast(`🏠 ${PREF[id].name}に したよ`); tripMenu(); }
+  function setHome(id) {
+    if (!canLive(id)) return toast('その くには まだ えらべないよ');
+    P.home = id; saveP(); say(placeName(id)); toast(`🏠 ${placeName(id)}に したよ`); tripMenu();
+  }
   // もくてきちを ルーレットで きめる
   function roulette(mode) {
     if (mode === 'resume' && P.trip) { st.trip = P.trip; return drawBoardTurn('つづきから はじめよう！'); }
@@ -834,7 +842,7 @@
     czPass: () => { closePop(); passport(); },
     czInfo: id => infoPop(id),
     czTrip: () => tripMenu(),
-    czHome: () => homePick(),
+    czHome: w => homePick(w),
     czTripGo: m => { closePop(); roulette(m); },
     czBoard: a => { closePop(); const [m, d] = String(a).split('|'); clearBoard(); startBoard(m, d); },
     czRoll: () => roll(),
