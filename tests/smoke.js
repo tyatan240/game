@@ -846,7 +846,8 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.click('[data-act=czMenu]').catch(() => { }); await p.evaluate(() => __cz.home());
     await p.click('[data-act=czTrip]'); await p.waitForTimeout(100);
     ok(/しがけん/.test(await p.textContent('.homebox')), 'すんでいる ところ：はじめは しが');
-    ok(await p.evaluate(() => __cz.destPool().length > 0 && !__cz.destPool().includes('JP-25')), 'もくてきちの こうほ（すんでいる ところ いがい）');
+    ok(await p.evaluate(() => __cz.destPool().length === 47 - 1 + 23 - 1 && !__cz.destPool().includes('JP-25') && __cz.destPool().includes('BRA')), 'もくてきちの こうほ：ぜんぶの けん・くに（すんでいる ところ・にほん いがい）');
+    ok(await p.evaluate(() => { const o = __cz.feat.jp['JP-47'].o, k = __cz.feat.jp['JP-46'].o; return o.ly > k.ly && o.lx < k.lx; }), 'おきなわは かごしまの みなみにし（ほんとうの ばしょ）');
     await p.click('[data-act=czHome]'); await p.locator('#map path[data-id="JP-27"]').dispatchEvent('click');
     ok(await p.evaluate(() => __cz.P.home === 'JP-27') && /おおさかふ/.test(await p.textContent('.homebox')), 'すんでいる ところを えらべる');
     await p.evaluate(() => ACT.czBoard('move|JP-26')); await p.waitForTimeout(200);
@@ -860,6 +861,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.evaluate(() => closePop());
     await p.goto(B + 'machi/index.html'); await p.waitForTimeout(800);
     ok(await p.evaluate(() => { const s = __town.scenery(); return s.id === 'JP-26' && s.n >= 3 && s.name === 'きょうとふ'; }), 'まちの そとの けしきが きょうとに なる');
+    ok(await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('moko-chizu-v1')); const h = v.home; v.home = 'EGY'; localStorage.setItem('moko-chizu-v1', JSON.stringify(v)); const a = __town.scenery().land; v.home = 'JP-47'; localStorage.setItem('moko-chizu-v1', JSON.stringify(v)); const b = __town.scenery().land; v.home = h; localStorage.setItem('moko-chizu-v1', JSON.stringify(v)); return a === 'desert' && b === 'sea' && __town.scenery().land === 'green'; }), 'まちの そとの とち：さばく・うみ・さとやま');
     await p.goto(B + 'chizu/index.html'); await p.waitForSelector('body[data-ready="1"]');
     await p.reload(); await p.waitForSelector('body[data-ready="1"]');
     ok(await p.evaluate(() => Object.keys(__cz.P.jp).length >= 6 && __cz.P.jp[Object.keys(__cz.P.jp)[0]] >= 1), 'ひらきなおしても のこる');

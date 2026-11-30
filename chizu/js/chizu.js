@@ -72,13 +72,12 @@
   const my = lat => { lat = Math.max(-58, Math.min(82, lat)); return 1.25 * Math.log(Math.tan(Math.PI / 4 + .4 * lat * Math.PI / 180)); };
   const wx = lon => ((lon < -25 ? lon + 360 : lon) + 25) * 2.9, wy = lat => (my(84) - my(lat)) * 180 / Math.PI * 2.9;
   const contBox = c => { const x0 = wx(c.lon[0]), x1 = wx(c.lon[1]), y0 = wy(c.lat[0]), y1 = wy(c.lat[1]); return [x0, y0, x1 - x0, y1 - y0]; };
-  const jpBox = ids => union(ids.filter(id => id !== 'JP-47' || ids.length === 1).map(id => feat.jp[id].o.box));
+  const jpBox = ids => union(ids.map(id => feat.jp[id].o.box));
   const fullBox = () => { const b = W[st.world].map.box; return pad([b[0], b[1], b[2] - b[0], b[3] - b[1]], st.world === 'jp' ? 14 : 4); };
 
   function buildMap(world) {
     const M = W[world].map; feat[world] = {};
     let h = `<rect x="-2000" y="-2000" width="6000" height="6000" fill="#bfe0fa"/>`;
-    if (world === 'jp') { const b = M.list.find(o => o.id === 'JP-47').box; h += `<rect class="frame" x="${b[0] - 14}" y="${b[1] - 14}" width="${b[2] + 28}" height="${b[3] + 28}" rx="8"/>`; }
     h += `<g id="lands">${M.list.map(o => `<path class="land" data-id="${o.id}" d="${o.d}"/>`).join('')}</g><g id="labels"></g>`;
     svg.innerHTML = h;
     for (const el of svg.querySelectorAll('path.land')) feat[world][el.dataset.id] = { el, o: M.list.find(o => o.id === el.dataset.id) };
@@ -603,7 +602,7 @@
   }
 
   /* ---------- 🎲 りょこう すごろく（docs/chizu-learn-spec.md §3）---------- */
-  const ROBO_MAX = { easy: 3, normal: 4, hard: 5 }, ROBO_NAME = { easy: 'やさしい', normal: 'ふつう', hard: 'つよい' };
+  // ド・ロボーも モコと おなじ サイコロ（1〜6）。2026-11 ユーザー：よわすぎる ので つよさの きりかえは なし（P.robo は のこす だけ）
   const GREET = { JPN: 'こんにちは', KOR: 'アンニョンハセヨ', CHN: 'ニーハオ', RUS: 'ズドラーストヴィチェ', USA: 'ハロー', GBR: 'ハロー', CAN: 'ハロー', AUS: 'ハロー', NZL: 'ハロー', BRA: 'オラ', MEX: 'オラ', PER: 'オラ', FRA: 'ボンジュール', ITA: 'ボンジョルノ', DEU: 'グーテン ターク', NLD: 'ハロー', FIN: 'モイ', IND: 'ナマステ', THA: 'サワディー', PHL: 'クムスタ', SAU: 'アッサラーム アライクム', EGY: 'アッサラーム アライクム', KEN: 'ジャンボ' };
   const placeName = id => /^JP-/.test(id) ? PREF[id].name : (WORLD_NAME[id] || (COUNTRY[id] || {}).name || id);
   const placeItems = id => /^JP-/.test(id) ? uniqItems(id) : [...(COUNTRY[id] ? [[COUNTRY[id].art, COUNTRY[id].good]] : []), ...(WORLD_INFO[id] || [])];
@@ -614,10 +613,9 @@
   const SQ = { quiz: { c: '#5aa8e8', t: '?' }, star: { c: '#ffc830', t: '★' }, jet: { c: '#7ad0a0', t: '≫' }, storm: { c: '#9a8ac8', t: '〜' }, trick: { c: '#e8705a', t: '!' }, normal: { c: '#fff', t: '' } };
   const SQNAME = { quiz: 'クイズ（せいかいで ＋2）', star: '⭐ ＋1', jet: 'ジェット（＋3）', storm: 'あらし（1かい やすみ）', trick: 'ド・ロボーの いたずら' };
   const maxIdx = L => { let k = 0; while (k < L.length - 1 && (P.steps[L[k].id] && P.steps[L[k].id].passed || isAdmin())) k++; return k; };
+  // もくてきち：ぜんぶの けん（47）と くに（23）から（すんでいる ところ いがい）。まだ おみやげを もらって いない ところを さきに
   function destPool() {
-    const h = P.home, w = STEPS.slice(0, maxIdx(STEPS) + 1).flatMap(x => x.ids), j = JSTEPS.slice(0, maxIdx(JSTEPS) + 1).flatMap(x => x.ids);
-    let all = [...j, ...w].filter(id => id !== h && !(id === 'JPN' && /^JP-/.test(h)));
-    if (!all.length) all = PREFS.map(p => p.id).filter(id => id !== h);
+    const h = P.home, all = [...PREFS.map(p => p.id), ...COUNTRIES.map(c => c.id)].filter(id => id !== h && !(id === 'JPN' && /^JP-/.test(h)));
     const fresh = all.filter(id => !P.souv.includes(id));
     return fresh.length >= 2 ? fresh : all;
   }
@@ -645,7 +643,6 @@
         <button class="wide trip" data-act="czTripGo" data-arg="move">🏡 ひっこし <small>すむ ところが かわる・まちの けしきも</small></button>
         <button class="wide pass" data-act="czShelf">🎁 おみやげ だな <small>${P.souv.length}こ</small></button>
       </div>
-      <div class="robosel">ド・ロボーの つよさ：${Object.keys(ROBO_MAX).map(k => `<button class="${P.robo === k ? 'on' : ''}" data-act="czRobo" data-arg="${k}">${ROBO_NAME[k]}</button>`).join('')}</div>
       <p class="tip">かち ${T.win || 0}　まけ ${T.lose || 0}</p>`;
   }
   function homePick() {
@@ -772,7 +769,7 @@
     if (T.roboRest) { T.roboRest = 0; tmsg('ド・ロボーは あらしで やすみ！'); await wait(800); }
     else {
       tmsg('ド・ロボーの ばん…'); await wait(500);
-      const n = await rollDie(ROBO_MAX[P.robo] || 4); tmsg(`ド・ロボーは <b>${n}</b>`); await stepTo('robo', n);
+      const n = await rollDie(6); tmsg(`ド・ロボーは <b>${n}</b>`); await stepTo('robo', n);
       if (T.robo >= T.N) return finish(false);
       const k = T.sq[T.robo];
       if (k === 'jet') { tmsg('ド・ロボーが ジェットで 3マス！'); await stepTo('robo', 3); if (T.robo >= T.N) return finish(false); }
@@ -842,7 +839,6 @@
     czBoard: a => { closePop(); const [m, d] = String(a).split('|'); clearBoard(); startBoard(m, d); },
     czRoll: () => roll(),
     czTripStop: () => { if (st.trip && st.trip.busy) return; P.trip = st.trip; saveP(); toast('つづきは「つづきから」で できるよ'); tripMenu(); },
-    czRobo: k => { P.robo = k; saveP(); tripMenu(); },
     czShelf: () => shelf(),
     czSayP: id => say(placeName(id)),
   });
