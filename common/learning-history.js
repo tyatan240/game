@@ -26,7 +26,9 @@
           if (!db.objectStoreNames.contains('sessions')) { const s = db.createObjectStore('sessions', { keyPath: 'id' }); s.createIndex('start', 'start'); s.createIndex('subject', 'subject'); }
           if (!db.objectStoreNames.contains('metadata')) db.createObjectStore('metadata', { keyPath: 'k' });
         };
-        q.onsuccess = () => { if (done) return; done = true; clearTimeout(t); const db = q.result; try { db.transaction('metadata', 'readwrite').objectStore('metadata').put({ k: 'schema', v: SCHEMA }); } catch (e) { } ok(db); };
+        q.onsuccess = () => { if (done) return; done = true; clearTimeout(t); const db = q.result;
+          // iPad の Safari は アプリを うらに まわすと つながりが きれる ことが ある → つぎは ひらきなおす
+          db.onclose = () => { dbP = null; }; db.onversionchange = () => { try { db.close(); } catch (e) { } dbP = null; }; try { db.transaction('metadata', 'readwrite').objectStore('metadata').put({ k: 'schema', v: SCHEMA }); } catch (e) { } ok(db); };
         q.onerror = () => { if (done) return; done = true; clearTimeout(t); ng(q.error); };
       } catch (e) { done = true; clearTimeout(t); ng(e); }
     }).catch(e => { dbP = null; throw e; });
@@ -41,20 +43,29 @@
   }
 
   /* ---------- 書き込みキュー（失敗しても止めない・再試行）---------- */
-  const queue = []; let busy = false, errors = 0;
-  function enqueue(store, rec) { queue.push({ store, rec, tries: 0 }); flush(); }
+  // 2026-11：iPad で テストを なんかいも やっても 1かいぶん しか のこらない ことが あった。
+  //  ・きろくは まず localStorage（moko-learning-pending）に かいて、IndexedDB に はいったら けす（へやを すぐ でても きえない）
+  //  ・IndexedDB に かけない ときは つながりを ひらきなおして なんども やりなおす（すてない）
+  const queue = []; let busy = false, errors = 0, wseq = 0;
+  const PENDING = 'moko-learning-pending';
+  function wal(fn) { try { const a = fn(JSON.parse(localStorage.getItem(PENDING) || '[]')); if (a.length) localStorage.setItem(PENDING, JSON.stringify(a.slice(-5000))); else localStorage.removeItem(PENDING); } catch (e) { } }
+  function enqueue(store, rec, w) {
+    if (!w) { w = now().toString(36) + '-' + (wseq++); wal(a => [...a.filter(j => !(j.store === store && j.rec && j.rec.id === rec.id)), { store, rec, w }]); }
+    queue.push({ store, rec, w, tries: 0 }); flush();
+  }
   function flush() {
     if (busy || !queue.length) return; busy = true;
     const job = queue[0];
-    tx(job.store, 'readwrite', st => st.put(job.rec)).then(() => { queue.shift(); busy = false; flush(); }).catch(() => {
+    tx(job.store, 'readwrite', st => st.put(job.rec)).then(() => {
+      queue.shift(); busy = false; wal(a => a.filter(j => j.w !== job.w)); flush();
+    }).catch(() => {
       errors++; job.tries++; busy = false;
-      if (job.tries >= 4) { queue.shift(); remember(job); flush(); } else setTimeout(flush, 800 * job.tries);
+      if (dbP) { dbP.then(db => { try { db.close(); } catch (e) { } }, () => { }); dbP = null; }   // つぎは ひらきなおす
+      setTimeout(flush, Math.min(800 * job.tries, 15000));   // すてない（localStorage にも のこっている）
     });
   }
-  // どうしても保存できなかった記録は localStorage に一時退避（次に開いたとき再試行）
-  const PENDING = 'moko-learning-pending';
-  function remember(job) { try { const a = JSON.parse(localStorage.getItem(PENDING) || '[]'); a.push(job); localStorage.setItem(PENDING, JSON.stringify(a.slice(-200))); } catch (e) { } }
-  function retryPending() { try { const a = JSON.parse(localStorage.getItem(PENDING) || '[]'); if (!a.length) return; localStorage.removeItem(PENDING); a.forEach(j => enqueue(j.store, j.rec)); } catch (e) { } }
+  // まえに ひらいた ときに IndexedDB に はいらなかった きろく を いれなおす（おなじ id は うわがき なので ふえない）
+  function retryPending() { try { const a = JSON.parse(localStorage.getItem(PENDING) || '[]'); const inQ = new Set(queue.map(j => j.w)); a.forEach(j => { if (j && j.store && j.rec && !inQ.has(j.w)) { if (!j.w) j.w = 'old-' + (wseq++); enqueue(j.store, j.rec, j.w); } }); if (a.some(j => j && !j.w)) wal(() => a.filter(j => j && j.store && j.rec)); } catch (e) { } }
 
   /* ---------- 時間の計測（非表示の間は止める）---------- */
   let hiddenAt = 0, hiddenTotal = 0;
@@ -117,6 +128,7 @@
     /* ---------- 読み出し（保護者画面用）---------- */
     async getAttempts(o = {}) {
       try {
+        await Promise.race([LH.flushed(), new Promise(ok => setTimeout(ok, 3000))]);   // まだ かいていない きろく を さきに
         const from = o.startDate ? +new Date(o.startDate) : 0, to = o.endDate ? +new Date(o.endDate) : Infinity;
         const all = await tx('attempts', 'readonly', st => st.index('ts').getAll(IDBKeyRange.bound(from, Math.min(to, 8.64e15))));
         return (all || []).filter(a => (!o.subject || a.subject === o.subject) && (!o.topic || a.topic === o.topic) && (!o.incorrectOnly || !a.isCorrect));
@@ -186,6 +198,7 @@
     async clearAll() { await tx('attempts', 'readwrite', st => st.clear()); await tx('sessions', 'readwrite', st => st.clear()); },
   };
   addEventListener('pagehide', () => LH.endSession());
-  setTimeout(retryPending, 1000);
+  retryPending();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flush(); });
   window.LearningHistory = window.LH = LH;
 })();

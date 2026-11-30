@@ -988,6 +988,16 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.setInputFiles('#imf', file); ok(/すでにある（同じID）5件/.test(await p.textContent('.dlg')), '同じIDは 重複して 入れない'); await p.click('.dlg [data-x="0"]');
     fs.writeFileSync(file, JSON.stringify({ hello: 1 })); await p.setInputFiles('#imf', file); await p.waitForTimeout(200);
     ok(/ではありません/.test(await p.textContent('#bkmsg')), '不正な ファイルは 拒否');
+    // iPad で IndexedDB の つながりが きれても、へやを すぐ でても きろくが きえない（2026-11）
+    {
+      const pg = await ctx.newPage(); await pg.goto(B + 'sansu/index.html'); await pg.waitForTimeout(500);
+      const n0 = await pg.evaluate(async () => (await LH.getAttempts()).length);
+      await pg.evaluate(() => { IDBDatabase.prototype.transaction = function () { throw new DOMException('Connection to Indexed Database server lost', 'InvalidStateError'); }; for (let i = 0; i < 6; i++) LH.recordAttempt({ questionInstanceId: 'lost' + i, questionKey: 'sansu:add1:1+' + i, subject: 'sansu', topic: 'add1', isCorrect: true, attemptNumber: 1 }); });
+      await pg.goto(B + 'kokugo/index.html'); await pg.waitForTimeout(800);
+      ok(await pg.evaluate(async () => (await LH.getAttempts()).length) === n0 + 6 && await pg.evaluate(() => !localStorage.getItem('moko-learning-pending')), 'つながりが きれて すぐ へやを でても きろくが のこる');
+      await pg.evaluate(() => new Promise(ok => { const q = indexedDB.open('moko-learning-history'); q.onsuccess = () => { const t = q.result.transaction('attempts', 'readwrite'), st = t.objectStore('attempts'); st.openCursor().onsuccess = e => { const c = e.target.result; if (!c) return; if (/^lost/.test(c.value.questionInstanceId)) c.delete(); c.continue(); }; t.oncomplete = () => { q.result.close(); ok(); }; }; }));
+      await pg.close();
+    }
     // 9. さいきどう・10. オフライン
     await p.reload(); await gate();
     ok(/4問/.test(await p.textContent('.kpis')), '9. 再読み込みしても 履歴が 残る');
