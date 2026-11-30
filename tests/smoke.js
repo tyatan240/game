@@ -867,6 +867,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.evaluate(() => closePop());
     ok(await p.evaluate(() => { const t = k => (__cz.newBoard('trip', k).tr || {}).kind; return t('JP-47') === 'plane' && t('JP-13') === 'rail' && t('JP-27') === undefined && t('FRA') === 'plane'; }), 'のりもの：とおい → しんかんせん・おきなわ／がいこく → ひこうき・ちかい → なし');
     ok(await p.evaluate(() => { const T = __cz.newBoard('trip', 'JP-13'), T2 = __cz.newBoard('trip', 'JP-02'); return T.tr.ids[0] === 'kyoto' && T.tr.ids.at(-1) === 'tokyo' && T.tr.ids.includes('nagoya') && T.tr.name === 'とうかいどう しんかんせん' && T2.tr.ids.includes('tokyo') && T2.tr.ids.at(-1) === 'shinaomori' && T2.tr.names.includes('とうほく しんかんせん'); }), 'しんかんせんは ほんとうの せんろ（きょうと→なごや→とうきょう、とうきょうで とうほく しんかんせん）');
+    ok(await p.evaluate(() => ['KOR', 'PHL', 'FRA'].every(k => { const T = __cz.newBoard('trip', k), A = T.pts[0], B = T.pts[T.N], d = Math.hypot(B[0] - A[0], B[1] - A[1]); return T.pts.every(q => Math.abs((B[0] - A[0]) * (q[1] - A[1]) - (B[1] - A[1]) * (q[0] - A[0])) / d < Math.max(3, d * .11)); })), 'せかいの すごろく：まっすぐ とぶ（かんこく・フィリピンで ほかの くにを まわらない）');
     await p.evaluate(() => ACT.czBoard('trip|JP-13')); await p.waitForTimeout(200);
     ok(await p.evaluate(() => { const T = __cz.st.trip; return T.tr && T.sq[T.tr.s] === 'station' && T.sq[T.tr.e] === 'arrive' && document.querySelector('.legend').textContent.includes('しんかんせん') && /きょうとえき/.test(document.getElementById('board').textContent); }), 'えき → しんかんせん の みち（えきの なまえ）');
     for (let k = 0; k < 80 && !(await p.isVisible('.pop')); k++) {
@@ -987,6 +988,16 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.setInputFiles('#imf', file); ok(/すでにある（同じID）5件/.test(await p.textContent('.dlg')), '同じIDは 重複して 入れない'); await p.click('.dlg [data-x="0"]');
     fs.writeFileSync(file, JSON.stringify({ hello: 1 })); await p.setInputFiles('#imf', file); await p.waitForTimeout(200);
     ok(/ではありません/.test(await p.textContent('#bkmsg')), '不正な ファイルは 拒否');
+    // iPad で IndexedDB の つながりが きれても、へやを すぐ でても きろくが きえない（2026-11）
+    {
+      const pg = await ctx.newPage(); await pg.goto(B + 'sansu/index.html'); await pg.waitForTimeout(500);
+      const n0 = await pg.evaluate(async () => (await LH.getAttempts()).length);
+      await pg.evaluate(() => { IDBDatabase.prototype.transaction = function () { throw new DOMException('Connection to Indexed Database server lost', 'InvalidStateError'); }; for (let i = 0; i < 6; i++) LH.recordAttempt({ questionInstanceId: 'lost' + i, questionKey: 'sansu:add1:1+' + i, subject: 'sansu', topic: 'add1', isCorrect: true, attemptNumber: 1 }); });
+      await pg.goto(B + 'kokugo/index.html'); await pg.waitForTimeout(800);
+      ok(await pg.evaluate(async () => (await LH.getAttempts()).length) === n0 + 6 && await pg.evaluate(() => !localStorage.getItem('moko-learning-pending')), 'つながりが きれて すぐ へやを でても きろくが のこる');
+      await pg.evaluate(() => new Promise(ok => { const q = indexedDB.open('moko-learning-history'); q.onsuccess = () => { const t = q.result.transaction('attempts', 'readwrite'), st = t.objectStore('attempts'); st.openCursor().onsuccess = e => { const c = e.target.result; if (!c) return; if (/^lost/.test(c.value.questionInstanceId)) c.delete(); c.continue(); }; t.oncomplete = () => { q.result.close(); ok(); }; }; }));
+      await pg.close();
+    }
     // 9. さいきどう・10. オフライン
     await p.reload(); await gate();
     ok(/4問/.test(await p.textContent('.kpis')), '9. 再読み込みしても 履歴が 残る');

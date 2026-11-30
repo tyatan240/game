@@ -20,7 +20,9 @@
   ```
 - `sessions`（keyPath `id`）：`{id, subject, mode, start, end, activeMs, attempts, correctFirst}`
 - `metadata`：`{k:'schema', v:1}`
-- `moko-math-v1` などの既存セーブデータには書かない。保存できなかった記録は localStorage `moko-learning-pending` に一時退避して次回再試行。
+- `moko-math-v1` などの既存セーブデータには書かない。
+- 書き込み（2026-11 見直し）：記録はまず localStorage `moko-learning-pending` に書き（`{store, rec, w}` の配列、最大5000件）、IndexedDB に入ったら消す。ページを開くたびに残っているものを入れ直す（同じ id は上書きなので増えない）。IndexedDB に書けないときは接続を閉じて開き直し、捨てずに再試行し続ける。レポートは読む前に未保存分を書き終えるのを最大3秒待つ。
+  - 経緯：iPad で こくごの テスト・テスト練習を何度もしても1回分しか残らなかった。Safari（ホーム画面アプリ）はアプリを裏に回すと IndexedDB の接続が切れることがあり、旧版は切れた接続を使い続けて1件ごとに数秒の再試行 → 部屋を出るとメモリ上の未保存分が消えていた。
 
 ## 問題IDの考え方
 - `questionKey`：同じ内容の問題（さんすう `sansu:種類:a+b`、こくご `kokugo:種類:ことばのキー`、えいご `eigo:種類:文字/単語id`、プログラミング `prog:stage-N`）
