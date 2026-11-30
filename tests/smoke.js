@@ -806,6 +806,9 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => PREFS.every(x => (PREF_INFO[x.id] || []).length && PREF_INFO[x.id].every(a => ART[a[0]]))), 'ぜんぶの けんに めいぶつ・ばしょの え');
     await p.locator('#map path[data-id="JP-34"]').dispatchEvent('click');
     ok(await p.evaluate(() => document.querySelectorAll('.info .goods svg').length >= 4 && /げんばく ドーム/.test(document.querySelector('.info').textContent) && /いつくしま/.test(document.querySelector('.info').textContent)), 'けんを タップ → めいぶつ・ゆうめいな ばしょ');
+    ok(await p.evaluate(() => { const n = new Set([...Object.values(PREF_INFO).flat().map(a => a[1]), ...COUNTRIES.map(c => c.good), ...Object.values(WORLD_INFO).flat().map(a => a[1])]); return [...n].every(x => DESC[x]); }), 'ぜんぶの え に みじかい せつめい');
+    await p.click('.info .itm >> nth=0'); ok(await p.isVisible('.idesc'), 'カードの え を タップ → せつめい');
+    await p.click('[data-act=czInfo]'); ok(await p.isVisible('.info .itm'), 'もどる → けんの カード');
     await p.evaluate(() => closePop()); await p.click('[data-act=czQuit]');
     await p.click('[data-world=w]'); await p.waitForTimeout(200);
     ok(await p.locator('#map path.land').count() > 150, 'せかいちず');
@@ -850,6 +853,9 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => { const o = __cz.feat.jp['JP-47'].o, k = __cz.feat.jp['JP-46'].o; return o.ly > k.ly && o.lx < k.lx; }), 'おきなわは かごしまの みなみにし（ほんとうの ばしょ）');
     await p.click('[data-act=czHome]'); await p.locator('#map path[data-id="JP-27"]').dispatchEvent('click');
     ok(await p.evaluate(() => __cz.P.home === 'JP-27') && /おおさかふ/.test(await p.textContent('.homebox')), 'すんでいる ところを えらべる');
+    await p.click('[data-act=czHome]'); await p.click('[data-act=czHome][data-arg=w]'); await p.locator('#map path[data-id="ITA"]').dispatchEvent('click');
+    ok(await p.evaluate(() => __cz.P.home === 'ITA'), 'くにも えらべる（イタリア）');
+    await p.click('[data-act=czHome]'); await p.click('[data-act=czHome][data-arg=jp]'); await p.locator('#map path[data-id="JP-27"]').dispatchEvent('click');
     await p.evaluate(() => ACT.czBoard('move|JP-26')); await p.waitForTimeout(200);
     ok(await p.evaluate(() => __cz.st.trip && __cz.st.trip.N >= 10 && document.querySelectorAll('#board .sq').length === __cz.st.trip.N + 1), 'すごろくの マス（10マス いじょう）');
     for (let k = 0; k < 60 && !(await p.isVisible('.pop')); k++) {
@@ -861,7 +867,13 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.evaluate(() => closePop());
     await p.goto(B + 'machi/index.html'); await p.waitForTimeout(800);
     ok(await p.evaluate(() => { const s = __town.scenery(); return s.id === 'JP-26' && s.n >= 3 && s.name === 'きょうとふ'; }), 'まちの そとの けしきが きょうとに なる');
-    ok(await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('moko-chizu-v1')); const h = v.home; v.home = 'EGY'; localStorage.setItem('moko-chizu-v1', JSON.stringify(v)); const a = __town.scenery().land; v.home = 'JP-47'; localStorage.setItem('moko-chizu-v1', JSON.stringify(v)); const b = __town.scenery().land; v.home = h; localStorage.setItem('moko-chizu-v1', JSON.stringify(v)); return a === 'desert' && b === 'sea' && __town.scenery().land === 'green'; }), 'まちの そとの とち：さばく・うみ・さとやま');
+    { const [sx, sy] = await p.evaluate(() => __town.toScreen(20, -2.3)); await p.evaluate(() => __town.tapView(20, -2.3)); }
+    ok(await p.isVisible('.hlist') && await p.locator('[data-act=thomeSet][data-arg="JP-01"]').count() === 1, 'まちの かんばん → すむ ところを えらぶ');
+    await p.click('[data-act=thome][data-arg=w]'); await p.click('[data-act=thomeSet][data-arg=FRA]'); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => { const s = __town.scenery(); return s.id === 'FRA' && s.land === 'europe' && JSON.parse(localStorage.getItem('moko-chizu-v1')).home === 'FRA'; }), 'まちから フランスに ひっこし（いしだたみの まちなみ）');
+    await p.evaluate(() => __town.tapView(3, -6)); ok(await p.isVisible('.scinfo') && /フランス/.test(await p.textContent('.scinfo')) && await p.isVisible('.scdesc'), 'まちの そとの え を タップ → せつめい（みじかい ぶん つき）');
+    await p.evaluate(() => closePop());
+    ok(await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('moko-chizu-v1')); const h = v.home; v.home = 'EGY'; localStorage.setItem('moko-chizu-v1', JSON.stringify(v)); const a = __town.scenery().land; v.home = 'JP-47'; localStorage.setItem('moko-chizu-v1', JSON.stringify(v)); const b = __town.scenery().land; v.home = h; localStorage.setItem('moko-chizu-v1', JSON.stringify(v)); return a === 'desert' && b === 'sea' && __town.scenery().land === 'europe'; }), 'まちの そとの とち：さばく・うみ・（もどすと フランスの まちなみ）');
     await p.goto(B + 'chizu/index.html'); await p.waitForSelector('body[data-ready="1"]');
     await p.reload(); await p.waitForSelector('body[data-ready="1"]');
     ok(await p.evaluate(() => Object.keys(__cz.P.jp).length >= 6 && __cz.P.jp[Object.keys(__cz.P.jp)[0]] >= 1), 'ひらきなおしても のこる');

@@ -139,3 +139,7 @@ html,body{margin:0;height:100%;background:#eef7ff;-webkit-user-select:none;user-
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;max-height:55vh;overflow:auto;background:linear-gradient(#fff 0 66px,#e8d0b0 66px 72px) top/100% 96px;padding:6px}
 .shelf div{display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:800;color:#6a5a4a;height:90px}
 #board text{font-family:sans-serif;font-weight:900;fill:#fff;stroke:#4a5a6a;paint-order:stroke;text-anchor:middle;dominant-baseline:middle}
+
+.itm{cursor:pointer}
+.itm:active{transform:scale(.95)}
+.idesc{font-size:16px;line-height:1.6;color:#4a5a6a;margin:8px 4px 0;text-align:left;background:#f7fbff;border-radius:12px;padding:8px 12px}
