@@ -310,10 +310,10 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     const p = await page();
     await p.goto(B + 'index.html'); await p.waitForTimeout(500);
     await p.evaluate(() => { closePop(); S.points = 3500; S.settings.goalPts = 0; S.settings.goalAll = 0; S.tests = {}; save(); });
-    ok(await p.evaluate(() => ITEMS.filter(i => i.dream).every(i => i.price >= 1000) && ITEMS.filter(i => i.dream).length >= 10 && SECRETS.length === 5), 'ゆめの ごほうび（⭐1000〜）と ひみつの なかま 5つ');
+    ok(await p.evaluate(() => ITEMS.filter(i => i.dream).every(i => i.price >= 1000) && ITEMS.filter(i => i.dream).length >= 10 && SECRETS.length === 12), 'ゆめの ごほうび（⭐1000〜）と ひみつの なかま 12（テスト・ほかの へや・がんばり カレンダー）');
     ok(await p.evaluate(() => ITEMS.filter(i => i.dream || i.secret).every(i => thumb(i).includes('<svg'))), 'ぜんぶ え が ある');
     await p.evaluate(() => { shopCat = 'special'; go('shop'); });
-    ok(await p.isVisible('h2.dreamh') && await p.locator('.item.secret.lock').count() === 5, 'おみせに ゆめの ごほうび・ひみつ（？？？）');
+    ok(await p.isVisible('h2.dreamh') && await p.locator('.item.secret.lock').count() === 12, 'おみせに ゆめの ごほうび・ひみつ（？？？）');
     await p.click('[data-act=buy][data-arg=c_lily]'); await p.click('#ov [data-act=dobuy]');
     ok(await p.evaluate(() => S.owned.includes('c_lily') && S.points === 500 && S.equip.char === 'c_lily'), '⭐3000 の おひめさまを かえる');
     await p.click('#ov [data-act=close] >> nth=0').catch(() => {});
@@ -2123,6 +2123,27 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.click('.pop .rtabs button >> nth=2'); await p.evaluate(() => ACT.tinset('c1|u_bed'));
     ok(await p.evaluate(() => __town.town.objects.find(o => o.id === 'c1').rooms[1].furn.join() === 'u_lamp,u_bed'), 'まちで その へやを かざれる');
     await p.click('.pop .rtabs button >> nth=1'); ok(await p.isVisible('.pop .kindpick'), 'まちでも あたらしい へやの しゅるいを えらぶ');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
+  console.log('14z. あたらしい なかま 10にん（docs/house-rooms-spec.md 第3段階）');
+  {
+    const p = await page({ width: 820, height: 1180 });
+    await p.goto(B + 'index.html'); await p.waitForTimeout(1200);
+    const NEW = ['c_squirrel', 'c_mermaid', 'c_polar', 'c_koala', 'c_lion', 'c_fawn', 'c_owl', 'c_dragon', 'c_lulucana', 'c_lulucanadark'];
+    ok(await p.evaluate(N => N.every(c => ITEM[c] && CH[c] && charSVG({ ...S.equip, char: c }).length > 1500), NEW), 'え が ある（10にん）');
+    await p.evaluate(() => { closePop(); S.owned = S.owned.filter(i => !ITEMS.some(x => x.id === i && x.cat === 'char' && i !== 'c_moko')); S.tests = {}; for (let k = 0; k < 65; k++) S.tests['t' + k] = { pass: true, best: 5 }; save(); localStorage.removeItem('moko-chizu-v1'); localStorage.removeItem('moko-dungeon-v1'); });
+    ok(await p.evaluate(() => { const n = newSecrets().map(i => i.id); return n.includes('c_koala') && n.includes('c_lulucana') && !n.includes('c_lulucanadark') && !n.includes('c_lion') && !n.includes('c_owl'); }), 'ごうかく 65：コアラ・ルルカナ（ダークは ルルカナの あと・レオは 80）');
+    await p.evaluate(() => { S.owned.push('c_lulucana'); for (let k = 65; k < 72; k++) S.tests['t' + k] = { pass: true, best: 5 }; save(); });
+    ok(await p.evaluate(() => newSecrets().some(i => i.id === 'c_lulucanadark')), 'ルルカナが いて ごうかく 72 → ルルカナダーク');
+    await p.evaluate(() => { localStorage.setItem('moko-chizu-v1', JSON.stringify({ v: 1, t: 1, stamps: ['s0', 's1', 's2', 's3', 's4', 's5', 's6'] })); const cards = {}; for (let k = 0; k < 50; k++) cards['C' + k] = { n: 1 }; localStorage.setItem('moko-dungeon-v1', JSON.stringify({ treasure: { cards } })); });
+    ok(await p.evaluate(() => { const n = newSecrets().map(i => i.id); return n.includes('c_owl') && n.includes('c_dragon'); }), 'ちずの パスポート → ホーホ・たからさがし 50まい → ドララ');
+    await p.evaluate(() => { S.settings.sound = false; closePop(); ACT.go('home'); secretCheck(); }); await p.waitForTimeout(200);
+    ok(await p.isVisible('.pop') && /ひみつの (なかま|アイテム)/.test(await p.textContent('.pop')), 'おうちに もどると ひみつの なかま・アイテムが くる');
+    await p.evaluate(() => { closePop(); shopCat = 'char'; ACT.go('shop'); });
+    ok(/りすの クルミ/.test(await p.textContent('#view')) && /にち れんぞく/.test(await p.textContent('#view')) && await p.evaluate(() => ITEM.c_polar.gacha === 'sr'), 'おみせ：クルミ（⭐）・ノエル（がんばり 60にち）・ユキは ガチャ');
+    await p.evaluate(() => { S.owned.push('c_lulucanadark'); S.equip.char = 'c_lulucana'; S.baseRooms = [{ kind: 'play', wall: 'w_cream', floor: 'f_wood', furn: [], guests: ['c_lulucanadark'] }]; S.roomAt = 1; save(); ACT.go('home'); ACT.pet(); });
+    ok(/ふたりで ひとつ/.test(await p.textContent('.room')), 'ルルカナ と ルルカナダーク が おなじ へや → とくべつな セリフ');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 

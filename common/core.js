@@ -276,6 +276,17 @@ const ITEMS=[
  {id:'c_starfox',cat:'char',name:'ほしぎつねの ルル',secret:10},
  {id:'h_startiara',cat:'hat',name:'ひみつの ほしの ティアラ',secret:20},
  {id:'c_angelbear',cat:'char',name:'てんしの こぐま ハニー',secret:30},
+ // あたらしい なかま 10にん（docs/house-rooms-spec.md §2）。after＝その キャラを もっていると、unlock＝ほかの へやの がんばり（UNLOCKS）、streak＝がんばり カレンダー
+ {id:'c_squirrel',cat:'char',name:'りすの クルミ',price:1800,dream:true},
+ {id:'c_mermaid',cat:'char',name:'にんぎょの マリン',price:4000,dream:true},
+ {id:'c_polar',cat:'char',name:'しろくまの ユキ',gacha:'sr'},
+ {id:'c_koala',cat:'char',name:'コアラの ユーカ',secret:50},
+ {id:'c_lulucana',cat:'char',name:'ひかりの まほうつかい ルルカナ',secret:60},
+ {id:'c_lulucanadark',cat:'char',name:'かげの まほうつかい ルルカナダーク',secret:70,after:'c_lulucana'},
+ {id:'c_lion',cat:'char',name:'らいおんの おうじ レオ',secret:80},
+ {id:'c_fawn',cat:'char',name:'こじかの ノエル',streak:60},
+ {id:'c_owl',cat:'char',name:'ふくろうの はかせ ホーホ',unlock:'chizuPass'},
+ {id:'c_dragon',cat:'char',name:'ドラゴンの こども ドララ',unlock:'treasure50'},
  {id:'o_queen',cat:'outfit',name:'ゆめの じょおうさまドレス',secret:40},
 ];
 const ITEM=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
@@ -989,6 +1000,79 @@ Object.assign(CH,{
   front:`<ellipse cx="100" cy="130" rx="22" ry="15" fill="#fff3dc"/><ellipse cx="100" cy="34" rx="28" ry="8" fill="none" stroke="#ffd34f" stroke-width="6"/><ellipse cx="100" cy="34" rx="28" ry="8" fill="none" stroke="#fff6c2" stroke-width="2"/>${sparkle(136,30,5)}`,
   nose:'#8a5a2b',blush:'#ffb1c0'}
 });
+/* ---------- あたらしい なかま 10にん（コードで かく オリジナル）---------- */
+const mirror=f=>[1,-1].map(d=>`<g ${d<0?'transform="translate(200 0) scale(-1 1)"':''}>${f()}</g>`).join('');
+Object.assign(CH,{
+ c_squirrel:{body:'#e3a56a',line:'#b8763c',
+  back:`<path d="M138 214 C196 214 200 150 176 118 C160 96 128 104 140 128 C150 148 172 150 160 176 C152 194 132 192 136 206 Z" fill="#e3a56a" stroke="#b8763c" stroke-width="3" stroke-linejoin="round"/><path d="M168 126 C182 146 182 176 166 196" fill="none" stroke="#f6d2a8" stroke-width="8" stroke-linecap="round"/>
+   ${mirror(()=>`<path d="M58 70 L56 30 L88 56 Z" fill="#e3a56a" stroke="#b8763c" stroke-width="3" stroke-linejoin="round"/><path d="M56 30 l-4 -8 M56 30 l5 -8" stroke="#b8763c" stroke-width="3" stroke-linecap="round"/>`)}`,
+  belly:`<ellipse cx="100" cy="196" rx="25" ry="23" fill="#fff1dc"/>`,
+  front:`<ellipse cx="100" cy="130" rx="30" ry="18" fill="#fff1dc"/><g transform="translate(150 66) rotate(18)"><ellipse rx="9" ry="11" fill="#c98a4a" stroke="#8a5a2b" stroke-width="2"/><path d="M-10 -6 Q0 -16 10 -6 Z" fill="#8a5a2b"/><path d="M0 -14 v-5" stroke="#8a5a2b" stroke-width="2.5" stroke-linecap="round"/></g>`,
+  nose:'#8a5a2b',blush:'#ffb3a8',cheek:12},
+ c_mermaid:{body:'#ffe9dc',line:'#e8b49e',feet:'#5ac8c8',footLine:'#2a9a9a',
+  back:`<path d="M44 108 C38 50 72 36 100 36 C128 36 162 50 156 108 C164 150 176 196 156 216 C146 222 136 214 134 200 L66 200 C64 214 54 222 44 216 C24 196 36 150 44 108 Z" fill="#6ad4cc" stroke="#2fa8a0" stroke-width="3" stroke-linejoin="round"/>
+   <path d="M52 150 q-6 18 0 34 M148 150 q6 18 0 34" fill="none" stroke="#a8eee6" stroke-width="4" stroke-linecap="round"/>
+   <path d="M100 216 C84 228 70 240 76 246 C88 246 96 236 100 230 C104 236 112 246 124 246 C130 240 116 228 100 216 Z" fill="#5ac8c8" stroke="#2a9a9a" stroke-width="3" stroke-linejoin="round"/>`,
+  belly:`<path d="M66 200 Q100 186 134 200 L138 226 Q100 236 62 226 Z" fill="#5ac8c8" stroke="#2a9a9a" stroke-width="3"/><g fill="none" stroke="#a8eee6" stroke-width="2">${[0,1,2].map(k=>`<path d="M${74+k*18} 214 q9 -7 18 0"/>`).join('')}</g><g transform="translate(100 172)"><path d="M-14 0 Q-14 -12 0 -12 Q14 -12 14 0 Z" fill="#ffc2d6" stroke="#f08aa8" stroke-width="2"/><path d="M-7 0 v-9 M0 0 v-11 M7 0 v-9" stroke="#f08aa8" stroke-width="1.5"/></g>`,
+  front:`<path d="M44 104 C44 62 70 46 100 46 C130 46 156 62 156 104 C148 86 132 74 118 72 C112 84 100 88 90 76 C80 88 66 90 58 80 C52 86 48 94 44 104 Z" fill="#6ad4cc" stroke="#2fa8a0" stroke-width="3" stroke-linejoin="round"/>
+   <path d="M66 62 Q80 52 96 54" fill="none" stroke="#a8eee6" stroke-width="4" stroke-linecap="round"/>
+   <g transform="translate(140 72) rotate(15)"><path d="M0 -12 Q12 -12 12 0 L0 10 L-12 0 Q-12 -12 0 -12Z" fill="#ffd6e2" stroke="#f08aa8" stroke-width="2"/><path d="M0 -12 v20 M-6 -10 l3 16 M6 -10 l-3 16" stroke="#f08aa8" stroke-width="1.3"/></g><polygon points="${star(62,66,8,3.5)}" fill="#ffd34f" stroke="#e5a91c" stroke-width="1.5" stroke-linejoin="round"/>`,
+  blush:'#ffb3c4',bigEyes:true},
+ c_polar:{body:'#f8fbff',line:'#aebfd2',
+  back:`<g fill="#f8fbff" stroke="#aebfd2" stroke-width="3"><circle cx="60" cy="62" r="17"/><circle cx="140" cy="62" r="17"/></g><g fill="#dceaf8"><circle cx="60" cy="62" r="8"/><circle cx="140" cy="62" r="8"/></g>`,
+  belly:`<ellipse cx="100" cy="196" rx="25" ry="23" fill="#e8f2fc"/>`,
+  front:`<ellipse cx="100" cy="130" rx="24" ry="16" fill="#e8f2fc"/><g transform="translate(144 76)" stroke="#8fc8ff" stroke-width="2.5" stroke-linecap="round">${[0,60,120].map(a=>`<line x1="0" y1="-9" x2="0" y2="9" transform="rotate(${a})"/>`).join('')}<circle r="2.5" fill="#fff" stroke="none"/></g>`,
+  nose:'#4a4a5a',blush:'#ffc2d0'},
+ c_koala:{body:'#bfc4cc',line:'#8a909c',
+  back:`${mirror(()=>`<circle cx="46" cy="84" r="28" fill="#bfc4cc" stroke="#8a909c" stroke-width="3"/><circle cx="48" cy="86" r="16" fill="#f4e8ee"/><path d="M30 72 q6 -6 12 -2 M28 92 q4 6 10 6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`)}`,
+  belly:`<ellipse cx="100" cy="196" rx="25" ry="23" fill="#eceef2"/><g transform="translate(100 186)"><path d="M0 -14 C-10 -8 -10 6 0 12 C10 6 10 -8 0 -14Z" fill="#8ed08a" stroke="#5fae5b" stroke-width="2"/><path d="M0 -12 v22" stroke="#5fae5b" stroke-width="1.5"/></g>`,
+  front:`<ellipse cx="100" cy="120" rx="11" ry="13" fill="#4a4549"/><ellipse cx="96" cy="114" rx="3.5" ry="4" fill="#7a7579"/>`,
+  blush:'#ffb8c8'},
+ c_lion:{body:'#ffd27a',line:'#d8a040',
+  back:`<g fill="#e88a2a" stroke="#c06a18" stroke-width="3" stroke-linejoin="round">${[...Array(14)].map((_,k)=>{const a=k/14*Math.PI*2,x=100+Math.cos(a)*64,y=108+Math.sin(a)*62;return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="20"/>`}).join('')}</g><circle cx="100" cy="108" r="66" fill="#e88a2a"/>
+   <path d="M136 214 Q178 218 174 176" fill="none" stroke="#d8a040" stroke-width="9" stroke-linecap="round"/><path d="M136 214 Q178 218 174 176" fill="none" stroke="#ffd27a" stroke-width="5" stroke-linecap="round"/><circle cx="174" cy="170" r="9" fill="#e88a2a" stroke="#c06a18" stroke-width="2.5"/>
+   <g fill="#ffd27a" stroke="#d8a040" stroke-width="3"><circle cx="62" cy="58" r="13"/><circle cx="138" cy="58" r="13"/></g>`,
+  belly:`<ellipse cx="100" cy="196" rx="25" ry="23" fill="#fff1cc"/>`,
+  front:`<ellipse cx="100" cy="130" rx="26" ry="17" fill="#fff1cc"/><path d="M78 50 L80 32 L90 42 L100 26 L110 42 L120 32 L122 50 Q100 44 78 50 Z" fill="#ffe27a" stroke="#e5a91c" stroke-width="2.5" stroke-linejoin="round"/><circle cx="100" cy="40" r="3.5" fill="#ff6f8a"/><circle cx="82" cy="40" r="2.5" fill="#8fc8ff"/><circle cx="118" cy="40" r="2.5" fill="#8fc8ff"/>`,
+  nose:'#8a4a2b',blush:'#ffb08a'},
+ c_fawn:{body:'#d9a273',line:'#ad7748',
+  back:`${mirror(()=>`<path d="M58 80 C30 70 18 48 26 40 C40 38 60 54 70 70 Z" fill="#d9a273" stroke="#ad7748" stroke-width="3" stroke-linejoin="round"/><path d="M56 72 C40 64 32 52 34 48 C44 48 56 58 62 66 Z" fill="#ffd6cc"/>`)}`,
+  belly:`<ellipse cx="100" cy="196" rx="25" ry="23" fill="#fff3e4"/><g fill="#fff3e4">${[[70,170],[132,172],[64,196],[138,198]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4"/>`).join('')}</g>`,
+  front:`<ellipse cx="100" cy="132" rx="26" ry="16" fill="#fff3e4"/><g fill="#fff3e4">${[[78,64],[92,58],[110,58],[124,64]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.5"/>`).join('')}</g><g transform="translate(136 70)"><path d="M0 0 C-6 -10 -16 -6 -12 2 C-8 8 0 4 0 0 C0 4 8 8 12 2 C16 -6 6 -10 0 0Z" fill="#ff8fb1" stroke="#e0688f" stroke-width="1.5"/></g>`,
+  nose:'#5a3a2a',blush:'#ffb3a8',bigEyes:true},
+ c_owl:{body:'#b08b5e',line:'#7a5a34',feet:'#ffb347',footLine:'#e08f1f',
+  back:`${mirror(()=>`<path d="M54 70 L48 36 L78 56 Z" fill="#b08b5e" stroke="#7a5a34" stroke-width="3" stroke-linejoin="round"/>`)}`,
+  belly:`<ellipse cx="100" cy="196" rx="27" ry="25" fill="#f2e2c4"/><g fill="none" stroke="#c8a878" stroke-width="2">${[[86,186],[100,186],[114,186],[93,198],[107,198],[100,210]].map(([x,y])=>`<path d="M${x-6} ${y} q6 6 12 0"/>`).join('')}</g>`,
+  front:`<g fill="#f2e2c4"><circle cx="80" cy="110" r="20"/><circle cx="120" cy="110" r="20"/></g><g fill="none" stroke="#6a4a2a" stroke-width="3"><circle cx="80" cy="110" r="15"/><circle cx="120" cy="110" r="15"/><path d="M95 108 Q100 104 105 108"/></g>
+   <g transform="translate(100 52)"><path d="M-30 0 L0 -12 L30 0 L0 12 Z" fill="#3a3a5a" stroke="#22223a" stroke-width="2" stroke-linejoin="round"/><rect x="-14" y="2" width="28" height="10" fill="#3a3a5a"/><path d="M22 2 v14" stroke="#ffd34f" stroke-width="2.5"/><circle cx="22" cy="18" r="3" fill="#ffd34f"/></g>`,
+  beak:true,blush:'#ffb3a8'},
+ c_dragon:{body:'#9ad88a',line:'#5aa84a',
+  back:`${wingPath(-1,'#c8b0ff','#8a6ad8',1)}${wingPath(1,'#c8b0ff','#8a6ad8',1)}<path d="M136 210 Q186 214 186 170" fill="none" stroke="#5aa84a" stroke-width="16" stroke-linecap="round"/><path d="M136 210 Q186 214 186 170" fill="none" stroke="#9ad88a" stroke-width="10" stroke-linecap="round"/><path d="M180 172 L186 152 L194 170 Z" fill="#ffb3c4" stroke="#e0688f" stroke-width="2" stroke-linejoin="round"/>
+   ${mirror(()=>`<path d="M70 62 L62 28 L84 54 Z" fill="#ffe27a" stroke="#e5a91c" stroke-width="2.5" stroke-linejoin="round"/>`)}`,
+  belly:`<ellipse cx="100" cy="196" rx="24" ry="24" fill="#fff0a8"/><g stroke="#e5c84a" stroke-width="2">${[182,194,206].map(y=>`<line x1="${82}" y1="${y}" x2="${118}" y2="${y}"/>`).join('')}</g>`,
+  front:`<ellipse cx="100" cy="130" rx="26" ry="16" fill="#c8f0bc"/><g fill="#ffb3c4" stroke="#e0688f" stroke-width="2" stroke-linejoin="round">${[86,100,114].map(x=>`<path d="M${x-5} 52 L${x} 42 L${x+5} 52 Z"/>`).join('')}</g><g fill="#5aa84a"><circle cx="94" cy="124" r="1.8"/><circle cx="106" cy="124" r="1.8"/></g>`,
+  blush:'#ffb3c4',bigEyes:true},
+ // ひかりの まほうつかい（オリジナル）：しろ と きん・ほし と カードの マント・ほしの ステッキ
+ c_lulucana:{body:'#fff0e6',line:'#e8bca0',
+  back:`<path d="M60 146 Q100 136 140 146 L184 232 Q100 250 16 232 Z" fill="#fffdf6" stroke="#e5c060" stroke-width="3" stroke-linejoin="round"/><path d="M22 224 Q100 242 178 224" stroke="#ffd34f" stroke-width="5" fill="none"/>
+   ${[[40,206,-14],[160,206,14]].map(([x,y,a])=>`<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-9" y="-13" width="18" height="26" rx="3" fill="#fff6d6" stroke="#e5c060" stroke-width="2"/><polygon points="${star(0,0,6,2.6)}" fill="#ffd34f"/></g>`).join('')}${sparkle(30,180,6,'#ffe27a')}${sparkle(172,176,6,'#ffe27a')}
+   <path d="M44 108 C38 54 70 38 100 38 C130 38 162 54 156 108 C162 140 166 164 158 180 C150 186 142 180 140 172 L60 172 C58 180 50 186 42 180 C34 164 38 140 44 108 Z" fill="#fff3c2" stroke="#e5c060" stroke-width="3" stroke-linejoin="round"/>
+   ${mirror(()=>`<path d="M44 96 C22 104 16 140 26 166 C32 180 46 178 46 166 C40 146 44 124 52 106 Z" fill="#fff3c2" stroke="#e5c060" stroke-width="3" stroke-linejoin="round"/><polygon points="${star(44,98,8,3.4)}" fill="#ffd34f" stroke="#e5a91c" stroke-width="1.5" stroke-linejoin="round"/>`)}`,
+  belly:`<path d="M70 162 Q100 152 130 162 L140 214 Q100 226 60 214 Z" fill="#ffffff" stroke="#e5c060" stroke-width="3"/><path d="M62 212 Q100 224 138 212" stroke="#ffd34f" stroke-width="4" fill="none"/><polygon points="${star(100,176,8,3.4)}" fill="#ffd34f" stroke="#e5a91c" stroke-width="1.5" stroke-linejoin="round"/><g transform="translate(150 186) rotate(20)"><line x1="0" y1="0" x2="0" y2="-40" stroke="#e5c060" stroke-width="4" stroke-linecap="round"/><polygon points="${star(0,-46,11,4.6)}" fill="#ffe27a" stroke="#e5a91c" stroke-width="2" stroke-linejoin="round"/>${sparkle(10,-58,4)}</g>`,
+  front:`<path d="M44 102 C44 62 70 46 100 46 C130 46 156 62 156 102 C146 90 138 80 128 78 C122 88 110 90 104 80 C96 92 82 90 76 80 C64 82 52 90 44 102 Z" fill="#fff3c2" stroke="#e5c060" stroke-width="3" stroke-linejoin="round"/>
+   <path d="M70 60 Q84 50 98 52" fill="none" stroke="#fffbe8" stroke-width="4" stroke-linecap="round"/><path d="M78 48 Q100 36 122 48" fill="none" stroke="#e5c060" stroke-width="3"/><polygon points="${star(100,38,10,4.2)}" fill="#ffe27a" stroke="#e5a91c" stroke-width="2" stroke-linejoin="round"/><circle cx="100" cy="38" r="2.5" fill="#ff9ec0"/>${sparkle(140,40,5)}`,
+  blush:'#ffb8cc',bigEyes:true},
+ // かげの まほうつかい（オリジナル）：むらさき と こん・つきの かざり・よぞらの マント・つきの ステッキ
+ c_lulucanadark:{body:'#f6e8ee',line:'#c8a0b8',
+  back:`<path d="M60 146 Q100 136 140 146 L184 232 Q100 250 16 232 Z" fill="#2e2a5e" stroke="#1c1840" stroke-width="3" stroke-linejoin="round"/><path d="M22 224 Q100 242 178 224" stroke="#b89cff" stroke-width="4" fill="none"/>
+   ${[[34,200],[60,222],[150,214],[170,196],[120,226]].map(([x,y],i)=>`<polygon points="${star(x,y,i%2?3:4.5,i%2?1.3:2)}" fill="#fff6a8"/>`).join('')}<g transform="translate(160 214)"><circle r="8" fill="#fff3b0"/><circle cx="4" cy="-3" r="7" fill="#2e2a5e"/></g>
+   <path d="M44 108 C38 52 70 36 100 36 C130 36 162 52 156 108 L166 206 C150 214 136 204 136 192 L64 192 C64 204 50 214 34 206 Z" fill="#4a3a7a" stroke="#2e2052" stroke-width="3" stroke-linejoin="round"/>
+   <path d="M48 140 Q44 170 46 196 M152 140 Q156 170 154 196" fill="none" stroke="#7a68b8" stroke-width="4" stroke-linecap="round"/>`,
+  belly:`<path d="M70 162 Q100 152 130 162 L140 214 Q100 226 60 214 Z" fill="#5a4a9a" stroke="#2e2052" stroke-width="3"/><path d="M62 212 Q100 224 138 212" stroke="#b89cff" stroke-width="4" fill="none"/><g transform="translate(100 178)"><circle r="8" fill="#fff3b0"/><circle cx="4" cy="-3" r="7" fill="#5a4a9a"/></g><g transform="translate(50 186) rotate(-20)"><line x1="0" y1="0" x2="0" y2="-40" stroke="#8a78c8" stroke-width="4" stroke-linecap="round"/><circle cy="-48" r="10" fill="#fff3b0" stroke="#e5c060" stroke-width="2"/><circle cx="5" cy="-52" r="9" fill="#2e2a5e"/>${sparkle(-12,-56,4,'#d8c8ff')}</g>`,
+  front:`<path d="M44 102 C44 60 70 44 100 44 C130 44 156 60 156 102 C150 84 140 74 130 70 C122 86 112 88 104 76 C96 90 80 88 72 74 C60 78 50 88 44 102 Z" fill="#4a3a7a" stroke="#2e2052" stroke-width="3" stroke-linejoin="round"/>
+   <path d="M70 58 Q84 48 98 50" fill="none" stroke="#7a68b8" stroke-width="4" stroke-linecap="round"/><g transform="translate(134 62)"><circle r="10" fill="#fff3b0" stroke="#e5c060" stroke-width="1.5"/><circle cx="5" cy="-4" r="9" fill="#4a3a7a"/></g><polygon points="${star(66,62,6,2.6)}" fill="#d8c8ff"/>${sparkle(150,36,5,'#d8c8ff')}`,
+  blush:'#e8b0d0',bigEyes:true},
+});
 Object.assign(WALLX,{
  w_dream:()=>{let s=`<rect width="360" height="200" fill="#ffe8f4"/>`;['#ffe8f4','#fbe6fb','#f1e6ff','#e8ecff'].forEach((c,i)=>{s+=`<rect y="${i*50}" width="360" height="50" fill="${c}"/>`});
   [[160,40],[300,30],[240,110],[340,150],[180,160]].forEach(([x,y],i)=>{s+=`<g fill="#fff" opacity=".95"><ellipse cx="${x}" cy="${y}" rx="26" ry="10"/><circle cx="${x-10}" cy="${y-6}" r="11"/><circle cx="${x+8}" cy="${y-9}" r="13"/></g>`});
@@ -1107,9 +1191,18 @@ const testLimit=(tid,lv)=>Math.round(TLV[lv].n*TBASE[tid]*TLV[lv].mul*S.settings
 const testItem=key=>ITEMS.find(i=>i.test===key);
 // 🔒 ひみつの なかま：テストに ごうかく した かず（しゅるい×だんかい。れんしゅうは ふくまない）
 const passCount=(st=S)=>Object.values(st.tests||{}).filter(t=>t&&t.pass).length;
-const SECRETS=ITEMS.filter(i=>i.secret).sort((a,b)=>a.secret-b.secret);
+const SECRETS=ITEMS.filter(i=>i.secret||i.unlock||(i.streak&&i.cat==='char')).sort((a,b)=>(a.secret||(a.streak?900:999))-(b.secret||(b.streak?900:999))); // ひみつの なかま（テスト・ほかの へや・がんばり カレンダー）
 // あたらしく あえる ひみつの なかま（まだ もっていない もの）
-const newSecrets=()=>{const n=passCount();return SECRETS.filter(i=>n>=i.secret&&!S.owned.includes(i.id))};
+// ほかの へやの がんばり で あえる なかま（よむ だけ。docs/house-rooms-spec.md §2）
+const lsJSON=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const UNLOCKS={
+ chizuPass:{t:'ちずの へやで せかいの パスポートの スタンプを ぜんぶ あつめた',ok:()=>{const c=lsJSON('moko-chizu-v1');return !!(c&&Array.isArray(c.stamps)&&['s0','s1','s2','s3','s4','s5','s6'].every(id=>c.stamps.includes(id)))}},
+ treasure50:{t:'たからさがしダンジョンで カードを 50まい あつめた',ok:()=>{const d=lsJSON('moko-dungeon-v1'),c=d&&d.treasure&&d.treasure.cards;return !!c&&Object.keys(c).length>=50}},
+};
+const secretOk=(i,n)=>i.secret?n>=i.secret&&(!i.after||S.owned.includes(i.after)):i.unlock?!!(UNLOCKS[i.unlock]&&UNLOCKS[i.unlock].ok()):false;
+const newSecrets=()=>{const n=passCount();return ITEMS.filter(i=>(i.secret||i.unlock)&&!S.owned.includes(i.id)&&secretOk(i,n)).sort((a,b)=>(a.secret||999)-(b.secret||999))};
+// まだの ひみつの なかまの もらいかた（おみせ の シルエット）
+const lockHint=i=>i.unlock?(UNLOCKS[i.unlock]||{}).t+'ら':i.streak?`📅 ${i.streak}にち れんぞく`:`🏆 ${i.secret}かい ごうかく${i.after?`（${ITEM[i.after].name.split(' ').pop()}の あと）`:''}`;
 const parseKey=key=>{const [tid,l]=key.split('-');return{tid,lv:Number(l)-1}};
 const testUnlocked=key=>{const {tid,lv}=parseKey(key);return lv===0||ADMIN()||!!(S.tests[tid+'-'+lv]||{}).pass};
 const passRule=L=>L.need===L.n?'ぜんもん せいかい':`${L.need}もん いじょう せいかい`;
