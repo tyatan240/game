@@ -232,3 +232,11 @@ h2{font-size:18px;margin:4px 0 10px;color:#c8577f}
 .kindpick{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
 .kindpick button{border:0;border-radius:14px;padding:10px;font:inherit;font-weight:800;background:#fff4f6;color:#7a5a6a;box-shadow:0 2px 0 #f0d0dc;cursor:pointer}
 .kindpick button b{display:block;font-size:28px}.kindpick button.on{background:#ff8fb1;color:#fff}
+
+/* はなまる：1しゅうかんの ひにち えらび */
+.hm-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.hm-days button{border:2px solid #d8d0f8;background:#fff;color:#6a5ac8;border-radius:12px;padding:4px 0 2px;font:inherit;font-weight:800;display:flex;flex-direction:column;align-items:center;line-height:1.15;cursor:pointer}
+.hm-days button small{font-size:10px;white-space:nowrap}.hm-days button b{font-size:18px}.hm-days button i{font-style:normal;font-size:11px;min-height:13px}
+.hm-days button.sun small{color:#e0587a}.hm-days button.sat small{color:#4a8fe0}
+.hm-days button.on{background:#7c6cf0;border-color:#7c6cf0;color:#fff}.hm-days button.on small{color:#fff}
+.hm-daysel{font-size:13px;font-weight:800;color:#7c6cf0;margin-top:4px}

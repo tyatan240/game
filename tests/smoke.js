@@ -893,7 +893,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.reload(); await p.waitForSelector('body[data-ready="1"]');
     ok(await p.evaluate(() => Object.keys(__cz.P.jp).length >= 6 && __cz.P.jp[Object.keys(__cz.P.jp)[0]] >= 1), 'ひらきなおしても のこる');
     await p.goto(B + 'parent/index.html'); await p.waitForTimeout(300);
-    { const [x, y] = (await p.textContent('#gq')).match(/\d+/g).map(Number); await p.fill('#gin', String(x * y)); await p.click('#gok'); await p.waitForSelector('#report:not([hidden]) .kpis'); }
+    { await p.waitForFunction(() => /\d+ × \d+/.test((document.getElementById('gq') || {}).textContent || '')); const [x, y] = (await p.textContent('#gq')).match(/\d+/g).map(Number); await p.fill('#gin', String(x * y)); await p.click('#gok'); await p.waitForSelector('#report:not([hidden]) .kpis'); }
     { const t = await p.evaluate(() => [...document.querySelectorAll('.subj')].map(x => x.textContent.replace(/\s+/g, ' ')).join(' | ')); ok(/社会（ちず）/.test(t) && /都道府県の名前と場所/.test(t), '保護者レポートに 社会（ちず） ' + t.slice(0, 80)); }
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
     await ctx.close();
@@ -967,7 +967,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     // 保護者画面
     await p.goto(B + 'parent/index.html'); await p.waitForTimeout(400);
     ok(await p.isVisible('#gate') && !await p.isVisible('#report') && !/初回正答率/.test(await p.textContent('body')), '16. 直接URLで ひらいても 保護者確認なしでは 見られない');
-    const gate = async () => { const [x, y] = (await p.textContent('#gq')).match(/\d+/g).map(Number); await p.fill('#gin', String(x * y)); await p.click('#gok'); await p.waitForSelector('#report:not([hidden]) .kpis'); };
+    const gate = async () => { await p.waitForFunction(() => /\d+ × \d+/.test((document.getElementById('gq') || {}).textContent || '')); const [x, y] = (await p.textContent('#gq')).match(/\d+/g).map(Number); await p.fill('#gin', String(x * y)); await p.click('#gok'); await p.waitForSelector('#report:not([hidden]) .kpis'); };
     await p.fill('#gin', '1'); await p.click('#gok'); ok(/ちがいます/.test(await p.textContent('#gmsg')), 'まちがえると ひらかない');
     await gate();
     const kp = await p.textContent('.kpis');
@@ -1013,7 +1013,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.goto(B + 'index.html'); await p.waitForTimeout(300);
     ok(await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('moko-math-v1')); return JSON.stringify({ owned: d.owned, equip: d.equip, tests: d.tests }); }) === save0, '13・15. 星いがいの セーブデータ（持ち物・着せかえ・テスト）は そのまま');
     // 設定画面の 入口
-    await p.evaluate(() => { closePop(); gate(); }); const [g1, g2] = (await p.textContent('#ov')).match(/(\d) × (\d)/).slice(1).map(Number);
+    await p.evaluate(() => { closePop(); gate(); }); const [g1, g2] = (await p.textContent('#ov')).match(/(\d+) × (\d+)/).slice(1).map(Number);
     await p.fill('#gatein', String(g1 * g2)); await p.click('#ov [data-act=gateok]');
     await p.click('a[href="parent/index.html"]'); await p.waitForSelector('#report:not([hidden]) .kpis', { timeout: 5000 }).catch(() => { });
     ok(await p.isVisible('.kpis'), '⚙️設定の「📊 学習レポート」から ひらける（かけ算を 通ったあと）');
@@ -1049,7 +1049,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       localStorage.setItem('robomoko-build-v1', JSON.stringify({ v: 1, t: 5, world: { size: [16, 12, 16], blocks: [[1, 1, 1, 'wood']] } }));
       localStorage.setItem('moko-dungeon-v1', JSON.stringify({ v: 1, t: 5, best: 7, dex: { slime: { seen: 1 } }, treasure: { cards: { A1: { n: 1 } } } }));
       await LH.importData({ format: 'moko-learning-history', version: 1, attempts: [{ id: 'x1', ts: Date.now(), questionInstanceId: 'q1', subject: 'sansu', topic: 'add1', isCorrect: true, attemptNumber: 1 }], sessions: [] }); });
-    const gate = async () => { await p.evaluate(() => gate()); const [x, y] = (await p.textContent('#ov')).match(/(\d) × (\d)/).slice(1).map(Number); await p.fill('#gatein', String(x * y)); await p.click('#ov [data-act=gateok]'); };
+    const gate = async () => { await p.evaluate(() => gate()); const [x, y] = (await p.textContent('#ov')).match(/(\d+) × (\d+)/).slice(1).map(Number); await p.fill('#gatein', String(x * y)); await p.click('#ov [data-act=gateok]'); };
     await gate();
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-act=fullsave]')]);
     const file = path.join(require('os').tmpdir(), 'moko-full-test.json'); await dl.saveAs(file);
@@ -1777,6 +1777,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.isVisible('[data-act=hmSend]'), 'せってい（おうちのひと よう）に「はなまるを おくる」');
     await p.click('[data-act=hmSend]'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => document.querySelectorAll('#ov [data-act=hmStamp]').length === 16), 'スタンプは 16しゅるい');
+    ok(await p.evaluate(() => { const b = [...document.querySelectorAll('#ov .hm-days [data-act=hmDay]')]; return b.length === 7 && b[6].dataset.arg === hmToday() && b[0].dataset.arg === hmDayOff(-6) && /きのう/.test(b[5].textContent) && b[6].classList.contains('on'); }), 'どの日：1しゅうかん（6日まえ〜きょう）から えらべる');
     await p.click('#ov [data-act=hmStamp][data-arg=kin]'); await p.click('#ov [data-act=hmPre] >> nth=0'); await p.click('#ov [data-act=hmGo]'); await p.waitForTimeout(150);
     await p.click('#ov [data-act=hmSend]'); await p.click('#ov [data-act=hmFrom][data-arg=mama]'); await p.click('#ov [data-act=hmStamp][data-arg=heart]'); await p.fill('#hmText', '7のだん すごい！'); await p.click('#ov [data-act=hmGo]'); await p.click('#ov [data-act=hmClose]');
     ok(await p.evaluate(() => { const L = S.notes.list; return L.length === 2 && L[0].from === 'papa' && L[0].stamp === 'kin' && L[1].from === 'mama' && L[1].text === '7のだん すごい！' && L.every(n => !n.seen); }), 'パパと ママから おくれる（ひとことつき）');
@@ -1798,6 +1799,9 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => document.querySelectorAll('#ov .hm-c.has').length === 1 && /パパ 1こ/.test(document.getElementById('ov').textContent) && /ママ 1こ/.test(document.getElementById('ov').textContent)), 'はなまるノート（カレンダー・パパ ママの かず）');
     await p.click('#ov .hm-c.has'); await p.waitForTimeout(150);
     ok(await p.evaluate(() => document.querySelectorAll('#ov .hm-dn').length === 2), 'その日の はなまるを おおきく みる');
+    await p.evaluate(() => { closePop(); go('settings'); }); await p.click('[data-act=hmSend]'); await p.click('#ov .hm-days [data-act=hmDay] >> nth=1'); await p.click('#ov [data-act=hmGo]');
+    ok(await p.evaluate(() => S.notes.list.at(-1).day === hmDayOff(-5)) && /がつ/.test(await p.textContent('#ov')), '5日まえの がんばりにも おくれる');
+    await p.evaluate(() => closePop());
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 

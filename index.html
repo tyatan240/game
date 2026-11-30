@@ -333,7 +333,7 @@ function dress(){
 let gateQ=null;
 function gate(){
  if(view==='settings')return;
- gateQ=[r(6,9),r(6,9)];
+ gateQ=[r(13,49),r(6,9)]; // 2けた × 1けた（2026-11：くく だと こどもが とけて しまう）
  showPop(`<h3 style="font-size:18px">おうちのひと よう</h3><div>せっていを ひらくには こたえてね</div><div style="font-size:30px;font-weight:800;margin:10px 0">${gateQ[0]} × ${gateQ[1]} =</div><input id="gatein" type="number" inputmode="numeric"><div class="msg" id="gatemsg"></div><div class="btns"><button class="big gray" data-act="close">やめる</button><button class="big" data-act="gateok">ひらく</button></div>`);
  setTimeout(()=>{const i=$('#gatein');i&&i.focus()},100)}
 function gateOk(){const v=Number(($('#gatein')||{}).value);if(v===gateQ[0]*gateQ[1]){closePop();resetArm=false;try{sessionStorage.setItem('moko-parent-ok',Date.now())}catch(e){}go('settings')}else{$('#gatemsg').textContent='ちがいます'}}

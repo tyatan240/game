@@ -50,6 +50,9 @@ const hmSender = id => (S.notes.senders.find(x => x.id === id) || { name: 'お�
 const hmStampBox = (n, size = 80) => { const sd = hmSender(n.from); return `<span class="hm-st" style="--hc:${sd.color}">${hmSvg(n.stamp, size)}<i>${hmEsc(sd.name)}</i></span>`; };
 const hmDayLabel = day => { const [, m, d] = day.split('-').map(Number); return `${m}がつ ${d}にち`; };
 const hmToday = () => (typeof todayStr === 'function' ? todayStr() : new Date().toISOString().slice(0, 10));
+const HM_WD = ['にち', 'げつ', 'か', 'すい', 'もく', 'きん', 'ど'];
+// えらべる 日（6日まえ 〜 きょう。2026-11：まえの 日にも おくりたい）
+const hmWeek = () => [-6, -5, -4, -3, -2, -1, 0].map(n => hmDayOff(n));
 const hmDayOff = n => { const t = new Date(); t.setDate(t.getDate() + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 function hmSay(text) { // にほんごで よみあげ
   try { if (S.settings.sound === false || !('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = 0.95; u.pitch = 1.1; speechSynthesis.speak(u); } catch (e) { }
@@ -76,12 +79,15 @@ let HM = null;
 function hmSendPop() {
   if (!HM) HM = { from: S.notes.senders[0].id, stamp: 'hanamaru', text: '', day: hmToday() };
   const N = S.notes, today = hmToday(), yday = hmDayOff(-1);
+  if (!hmWeek().includes(HM.day)) HM.day = today;
   showPop(`<div class="hm-send"><div class="hm-body"><h3>💮 はなまるを おくる</h3>
     <div class="hm-lbl">だれから</div><div class="hm-from">${N.senders.map(sd => `<button class="${HM.from === sd.id ? 'on' : ''}" style="--hc:${sd.color}" data-act="hmFrom" data-arg="${sd.id}">${hmEsc(sd.name)}</button>`).join('')}</div>
     <div class="hm-lbl">スタンプ</div><div class="hm-grid">${HM_STAMPS.map(st => `<button class="${HM.stamp === st.id ? 'on' : ''}" data-act="hmStamp" data-arg="${st.id}" title="${st.name}">${hmSvg(st.id, 44)}</button>`).join('')}</div>
     <div class="hm-lbl">ひとこと（なくても いいよ）</div><input id="hmText" maxlength="20" value="${hmEsc(HM.text)}" placeholder="れい：7のだん すごい！" oninput="HM.text=this.value">
     <div class="hm-pre">${HM_PRESETS.map(t => `<button data-act="hmPre" data-arg="${t}">${t}</button>`).join('')}</div>
-    <div class="hm-lbl">どの日の がんばりに</div><div class="hm-from">${[[today, 'きょう'], [yday, 'きのう']].map(([d, l]) => `<button class="${HM.day === d ? 'on' : ''}" style="--hc:#7c6cf0" data-act="hmDay" data-arg="${d}">${l}（${hmDayLabel(d)}）</button>`).join('')}</div>
+    <div class="hm-lbl">どの日の がんばりに <small>（1しゅうかん まえ まで）</small></div><div class="hm-days">${hmWeek().map(d => { const [y, m, dd] = d.split('-').map(Number), w = new Date(y, m - 1, dd).getDay(), sent = N.list.some(n => n.day === d);
+      return `<button class="${HM.day === d ? 'on' : ''} ${w === 0 ? 'sun' : w === 6 ? 'sat' : ''}" data-act="hmDay" data-arg="${d}"><small>${d === today ? 'きょう' : d === yday ? 'きのう' : HM_WD[w]}</small><b>${dd}</b><i>${sent ? hmSvg('hanamaru', 14) : ''}</i></button>`; }).join('')}</div>
+    <div class="hm-daysel">${hmDayLabel(HM.day)}の がんばりに おくるよ</div>
     <div class="hm-sum" id="hmSum">…</div></div>
     <div class="hm-foot"><span class="hm-prev" id="hmPrev">${hmStampBox(HM, 54)}</span><button class="big gray" data-act="hmCancel">やめる</button><button class="big" data-act="hmGo">おくる</button></div></div>`);
   hmDaySummary(HM.day).then(t => { const e = document.getElementById('hmSum'); if (e) e.innerHTML = t; });
@@ -91,6 +97,7 @@ function hmRefresh(sum) {
   document.querySelectorAll('#ov [data-act=hmFrom]').forEach(b => b.classList.toggle('on', b.dataset.arg === HM.from));
   document.querySelectorAll('#ov [data-act=hmStamp]').forEach(b => b.classList.toggle('on', b.dataset.arg === HM.stamp));
   document.querySelectorAll('#ov [data-act=hmDay]').forEach(b => b.classList.toggle('on', b.dataset.arg === HM.day));
+  const ds = document.querySelector('#ov .hm-daysel'); if (ds) ds.textContent = hmDayLabel(HM.day) + 'の がんばりに おくるよ';
   const t = document.getElementById('hmText'); if (t && t.value !== HM.text) t.value = HM.text;
   const pv = document.getElementById('hmPrev'); if (pv) pv.innerHTML = hmStampBox(HM, 54);
   if (sum) hmDaySummary(HM.day).then(x => { const e = document.getElementById('hmSum'); if (e) e.innerHTML = x; });
@@ -111,7 +118,7 @@ function hmGo() {
   const n = { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), from: HM.from, stamp: HM.stamp, text: HM.text, day: HM.day, at: Date.now(), seen: false };
   S.notes.list.push(n); save();
   HM = null;
-  showPop(`<h3>おくったよ！</h3><div class="hm-prev">${hmStampBox(n, 90)}</div><p>${hmEsc(n.text)}</p><p class="muted">つぎに おうちを ひらいた とき、モコが「おてがみ」として とどけます。</p>
+  showPop(`<h3>おくったよ！</h3><div class="hm-daysel">${hmDayLabel(n.day)}の がんばりに</div><div class="hm-prev">${hmStampBox(n, 90)}</div><p>${hmEsc(n.text)}</p><p class="muted">つぎに おうちを ひらいた とき、モコが「おてがみ」として とどけます。</p>
     <div class="btns"><button class="big sub" data-act="hmSend">もう 1つ おくる</button><button class="big gray" data-act="hmClose">とじる</button></div>`);
   if (typeof sBuy === 'function') sBuy();
 }

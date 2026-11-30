@@ -37,7 +37,7 @@
   function showGate() {
     $('#report').hidden = true; $('#report').innerHTML = ''; $('#gate').hidden = false;
     const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-    gq = [r(6, 9), r(6, 9)]; $('#gq').textContent = `${gq[0]} × ${gq[1]} =`; $('#gin').value = ''; $('#gmsg').textContent = '';
+    gq = [r(13, 49), r(6, 9)]; /* 2けた × 1けた（くく だと こどもが とけて しまう） */ $('#gq').textContent = `${gq[0]} × ${gq[1]} =`; $('#gin').value = ''; $('#gmsg').textContent = '';
     setTimeout(() => $('#gin').focus(), 100);
   }
   function gateOk() {
