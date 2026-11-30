@@ -220,9 +220,7 @@ function sceneryInfo(it) {
   const [art, name, k] = it, where = /^JP-/.test(SCN.id) ? `${SCN.name}の ${KIND[k] || 'ゆうめいな もの'}` : `${SCN.name}の ゆうめいな もの`;
   const d = typeof descOf === 'function' ? descOf(name) : '';
   sayJa(`${name}。${where}。${d}`);
-  const ph = typeof PHOTO !== 'undefined' && PHOTO[name];   // ほんものの しゃしん（ちずの へやと おなじ）
-  showPop(`<div class="scinfo">${ph ? artSVG(art, 64) : artSVG(art, 150)}<h3>${name}</h3><p>${where}だよ</p>
-    ${ph ? `<figure class="photo"><img src="../chizu/photos/${ph.f}" alt="" loading="lazy"><figcaption>しゃしん：${ph.a.replace(/[<>&]/g, '')}（${ph.l}）</figcaption></figure>` : ''}${d ? `<p class="scdesc">${d}</p>` : ''}
+  showPop(`<div class="scinfo">${artSVG(art, 150)}<h3>${name}</h3><p>${where}だよ</p>${d ? `<p class="scdesc">${d}</p>` : ''}
     <div class="btns"><button class="big gray" data-act="tsay" data-arg="${name}。${where}。${d}">🔊</button><button class="big" data-act="close">とじる</button></div>
     <p><a href="../chizu/index.html">🗾 ちずの へやで しらべる</a>　<button class="linkb" data-act="thome" data-arg="jp">🏠 すむ ところを かえる</button></p></div>`);
 }

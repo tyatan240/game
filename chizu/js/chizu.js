@@ -155,8 +155,7 @@
           <button data-act="czStart" data-arg="goods">🍎 めいぶつ クイズ<small>10もん</small></button>
           <button data-act="czStart" data-arg="all">🏆 ぜんこく クイズ<small>10もん</small></button>
         </div>
-        <p class="tip">けんを タップすると めいぶつや ゆうめいな ばしょが みられるよ</p>
-        <p class="tip"><a href="credits.html">📷 しゃしんの クレジット（おうちの ひとへ）</a></p>`;
+        <p class="tip">けんを タップすると めいぶつや ゆうめいな ばしょが みられるよ</p>`;
     } else {
       const n = count(COUNTRIES.map(c => c.id), 'w');
       side.innerHTML = `<h3>🌏 せかいの ちず</h3>
@@ -173,8 +172,7 @@
           <button data-act="czStart" data-arg="wgoods">🍕 めいぶつ クイズ<small>10もん</small></button>
           <button data-act="czStart" data-arg="wall">🏆 ぜんぶ まぜて<small>10もん</small></button>
         </div>
-        <p class="tip">くにを タップすると なまえと ゆうめいな ものが みられるよ</p>
-        <p class="tip"><a href="credits.html">📷 しゃしんの クレジット（おうちの ひとへ）</a></p>`;
+        <p class="tip">くにを タップすると なまえと ゆうめいな ものが みられるよ</p>`;
     }
   }
 
@@ -430,14 +428,10 @@
   });
   // え を タップ → せつめい（desc.js）
   const itemCell = (art, nm, size, place) => `<div class="itm" data-act="czItem" data-arg="${encodeURIComponent([art, nm, place || ''].join('|'))}">${artSVG(art, size)}<span>${nm}</span></div>`;
-  // しゃしん と クレジット（リンクには しない）
-  const photoHTML = (ph, dir) => `<figure class="photo"><img src="${dir}${ph.f}" alt="" loading="lazy"><figcaption>しゃしん：${ph.a.replace(/[<>&]/g, '')}（${ph.l}）</figcaption></figure>`;
   function itemPop(arg) {
     const [art, nm, place] = decodeURIComponent(arg).split('|'), d = descOf(nm), where = place ? placeName(place) : '';
     snd(sTap); say(`${nm}。${d}`);
-    const ph = typeof PHOTO !== 'undefined' && PHOTO[nm];   // ほんものの しゃしん（あれば）
-    showPop(`<div class="info">${ph ? `<div class="qart sm">${artSVG(art, 64)}</div>` : `<div class="qart">${artSVG(art, 140)}</div>`}<div class="nm" style="font-size:24px">${nm}</div>
-      ${ph ? photoHTML(ph, 'photos/') : ''}${where ? `<span class="rg" style="background:#8ab0d0">${where}</span>` : ''}
+    showPop(`<div class="info"><div class="qart">${artSVG(art, 140)}</div><div class="nm" style="font-size:24px">${nm}</div>${where ? `<span class="rg" style="background:#8ab0d0">${where}</span>` : ''}
       ${d ? `<p class="idesc">${d}</p>` : ''}</div>
       <div class="btns"><button class="big gray" data-act="czSayT" data-arg="${encodeURIComponent(nm + '。' + d)}">🔊</button>${place ? `<button class="big gray" data-act="czInfo" data-arg="${place}">もどる</button>` : ''}<button class="big" data-act="close">とじる</button></div>`);
   }
