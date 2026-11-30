@@ -58,6 +58,7 @@ h2.sech{font-size:15px;margin-top:16px;color:#7a5fc0}
 .gprev{width:170px;margin:0 auto}
 .gprev.sr{animation:glow 1.2s ease-in-out infinite alternate;border-radius:24px}
 @keyframes glow{from{filter:drop-shadow(0 0 4px #ffd6ef)}to{filter:drop-shadow(0 0 14px #ffe27a)}}
+.study.locked{opacity:.6;filter:grayscale(.5)}
 .study{display:flex;align-items:center;gap:14px;background:#fff;border-radius:22px;padding:12px;margin-bottom:12px;text-decoration:none;color:inherit;box-shadow:0 4px 0 #f1d3d3}
 .study:active{transform:translateY(3px);box-shadow:none}
 .study .ic{width:72px;height:72px;border-radius:18px;flex:none;display:flex;align-items:center;justify-content:center;font-size:40px}
@@ -133,7 +134,7 @@ function home(){
 function goalsCard(){
  const d=dailyOf(S),gs=goals(),n=gs.filter(g=>d[g.key]>=g.need).length;
  return `<div class="card goals"><div class="ghead"><b>🎯 きょうの もくひょう</b><span>${n} / ${gs.length}</span></div>
- ${gs.map(g=>{const v=Math.min(d[g.key],g.need),ok=v>=g.need;return `<a class="goal ${ok?'ok':''}" href="${g.href}"><span class="gi">${ok?'✅':g.icon}</span><span class="gt">${g.text}<small>${v} / ${g.need}　${ok?'たっせい！':'ごほうび ⭐'+S.settings.goalPts}</small></span><span class="gbar"><i style="width:${v/g.need*100}%"></i></span></a>`}).join('')}
+ ${gs.map(g=>{const v=Math.min(d[g.key]||0,g.need),ok=v>=g.need;return `<a class="goal ${ok?'ok':''}" href="${g.href}"><span class="gi">${ok?'✅':g.icon}</span><span class="gt">${g.text}<small>${v} / ${g.need}　${ok?'たっせい！':'ごほうび ⭐'+S.settings.goalPts}</small></span><span class="gbar"><i style="width:${v/g.need*100}%"></i></span></a>`}).join('')}
  ${OSU?`<a class="goal osu ${d.got.rec?'ok':''}" href="${OSU.href}"><span class="gi">${d.got.rec?'✅':'🌟'}</span><span class="gt">おすすめ：「${OSU.name}」を ${OSU_NEED}もん れんしゅう<small>${OSU.count} / ${OSU_NEED}　${d.got.rec?'たっせい！':'ごほうび ⭐'+S.settings.goalPts}</small></span><span class="gbar"><i style="width:${OSU.count/OSU_NEED*100}%"></i></span></a>`:''}
  <div class="gall ${d.all?'ok':''}">${d.all?'🎉 ぜんぶ たっせい！ ⭐'+S.settings.goalAll+' もらったよ':'ぜんぶ たっせいで ボーナス ⭐'+S.settings.goalAll+'！'}</div></div>
  ${streakCard()}`}
@@ -210,9 +211,11 @@ function study(){
  ${card('kokugo/index.html','📖','#e3f4e8','こくご','#3f9a63','かん字・ことば・よみとり、🏆テストで とくべつな アイテム')}
  ${card('program/index.html','🤖','#dff3fc','プログラミング','#2b7fa8','ブロックを ならべて ロボットの ピコを うごかそう')}
  ${card('eigo/index.html','🔤','#fff0d6','えいご','#d9822b','ぼうけん（ABCぼうけん）と、れんしゅう・🏆テスト')}
- ${card('dungeon/index.html','⚔️','#ece6ff','イングリッシュ ダンジョン','#6a4ac8','えいごの なまえの てきや アイテム。ダンジョンの おくへ すすもう！')}
+ ${lockCard(card('dungeon/index.html','⚔️','#ece6ff','イングリッシュ ダンジョン','#6a4ac8','えいごの なまえの てきや アイテム。ダンジョンの おくへ すすもう！'))}
  ${card('chizu/index.html','🗾','#e0f0ff','ちずの へや','#3a7ac8','にほんの けん・せかいの くにと めいぶつを おぼえよう')}
- ${card('oekaki/index.html','🎨','#ffe6f0','おえかき','#d0628e','じぶんで かいた キャラが たまごに なって ペットに なるよ')}`}
+ ${lockCard(card('oekaki/index.html','🎨','#ffe6f0','おえかき','#d0628e','じぶんで かいた キャラが たまごに なって ペットに なるよ'))}`}
+// きょうの もくひょうが ぜんぶ おわるまで かぎ（イングリッシュダンジョン・おえかき）
+function lockCard(h){if(!roomLocked())return h;return h.replace(/^<a class="study" href="[^"]*"/,'<a class="study locked" data-act="lockedRoom"').replace('<span>','<span>🔒 きょうの もくひょうを ぜんぶ できたら あそべるよ<br>')}
 /* ---------- 🎰 ガチャ ---------- */
 let gSpin=false;
 const gToday=()=>{if(S.gacha.day!==today()){S.gacha.day=today();S.gacha.count=0}return S.gacha.count};
@@ -422,6 +425,7 @@ function dailyCheck(){
 /* ---------- ボタンの うごき ---------- */
 const LINES=['おべんきょう しよう！','きょうも がんばろうね♪','すてきな おへやだね','ポイント ためて おかいもの！','なでなで うれしい〜'];
 Object.assign(ACT,{
+ lockedRoom:()=>{sTap();showPop(`<h3>🔒 まだ あそべないよ</h3><p>きょうの もくひょうを ぜんぶ できたら<br>あそべるよ</p><div style="text-align:left">${goalsLeft().map(g=>`<a class="big gray" style="display:block;text-decoration:none;margin:6px 0;font-size:15px;padding:10px" href="${g.href}">${g.icon} ${g.text}</a>`).join('')}</div><div class="btns"><button class="big" data-act="close">とじる</button></div>`)},
  go:a=>{sTap();go(a)},
  tinfo:a=>{sTap();testInfo(a)},
  sinfo:a=>{sTap();secretInfo(a)},

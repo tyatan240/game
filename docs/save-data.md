@@ -27,7 +27,7 @@
   stats:{q,ok}（さんすう）, kstats:{q,ok}（こくご）, estats:{q,ok}（えいご）,
   tests:{'add1-1':{pass,best}, 'k1yomi-2':{…}, …},
   gacha:{day,count,pulls},
-  daily:{day,sansu,kokugo,eigo,abc,prog,got:{sansu,kokugo,eigo,prog},all}（きょうの もくひょう。day が変わるとリセット）,
+  daily:{day,sansu,kokugo,eigo,abc,prog,chizu（2026-11 ついか。ない日は 0 と みなす）,got:{sansu,kokugo,eigo,prog,chizu},all}（きょうの もくひょう。day が変わるとリセット）,
   streakGot:[3,7,…]（がんばり カレンダーで もらった れんぞく日数）,
   settings.admin:true/false（管理者モード）；`abc-adventure-v1` に slots:{1|2|3: ぼうけんの すすみ}・w2clears（ワールドごとの つづき）・sentences（ワールド3の ぶん）を追加, adminBackup:[id…]|null（管理者モードを オンに した ときの もちもの。オフで owned に もどす）, daily.rec:{s:教科,t:単元}（きょうの おすすめ）,
   hw:{mob_pig:じこく,…}（まちの モブじゅうにんの しゅくだいを おえた じこく。core.js の hwDone()、program/ の houseWrite）,

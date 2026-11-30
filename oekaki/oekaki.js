@@ -3,6 +3,7 @@
    え は ops（ペン・けしゴム・ぬる・スタンプ）の ならび。まいかい さいしょから かきなおす */
 'use strict';
 (() => {
+  if (typeof goalGate === 'function' && goalGate('おえかき')) return;   // きょうの もくひょうが ぜんぶ おわってから
   const N = 512, cv = document.getElementById('cv'), ctx = cv.getContext('2d', { willReadFrequently: true }), ui = document.getElementById('ui'), uctx = ui.getContext('2d');
   const COLORS = ['#4a3a3a', '#ffffff', '#ff5a5a', '#ff9ec0', '#ffb347', '#ffd34f', '#b6e36a', '#5ac87a', '#7fd6e8', '#5a9fe0', '#a98ae8', '#c99a6c', '#8a8a8a', '#ffd9b8'];
   const st = { ops: [], sel: -1, tool: 'pen', w: 14, color: '#ff9ec0', scat: 'body', stamp: null, guide: true };

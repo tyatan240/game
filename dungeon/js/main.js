@@ -911,6 +911,7 @@ function setupInput() {
 (async () => {
   resize(); setupInput();
   [, D] = await Promise.all([ready, load()]);
+  if (typeof goalGate === 'function' && goalGate('イングリッシュダンジョン')) return;   // きょうの もくひょうが ぜんぶ おわってから
   setAudioSettings({ bgm: false, se: D.settings.se, voice: D.settings.voice && S.settings.sound !== false });
   setTimeout(() => giveCape(false), 800); // まえに クリアした ひとにも マントを わたす
   initTreasure({ D: () => D, speak, stars, toast, sfx, save: () => saveDg(D), onRevealDone: () => { if (run) hud(); } });

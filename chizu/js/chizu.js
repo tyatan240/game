@@ -36,6 +36,7 @@
   });
 
   /* ---------- ⭐（おうちの points に たす）と 学習きろく ---------- */
+  const goalDone = () => { try { if (typeof dailyAdd === 'function') dailyAdd('chizu'); } catch (e) { } };   // きょうの もくひょう
   const addStars = n => { if (!n || typeof S === 'undefined') return; S.points += n; save(); const e = $id('pts'); if (e) e.textContent = S.points; };
   const TOPIC = { region: 'jp-region', good: 'jp-goods', cont: 'w-cont', flag: 'w-flag', wgood: 'w-goods' };
   const topicOf = q => q.trip ? (/^JP-/.test(q.id) ? 'j' : 'w') + '-trip' : q.learn ? (/^JP-/.test(q.id) ? 'j' : 'w') + (q.test ? '-learn-test' : '-learn') : TOPIC[q.t] || (st.world === 'jp' ? 'jp-pref' : 'w-country');
@@ -62,7 +63,7 @@
     jp: { map: MAP_JP, info: PREF, fillKey: 'jp' },
     w: { map: MAP_WORLD, info: COUNTRY, fillKey: 'w' },
   };
-  const st = { world: 'jp', view: null, anim: 0, q: null, quiz: null, meet: null };
+  const st = { world: 'jp', view: null, anim: 0, q: null, quiz: null, meet: null, lblT: [] };
   const feat = {};   // world → id → { el, o }
   const pad = (b, p) => [b[0] - p, b[1] - p, b[2] + p * 2, b[3] + p * 2];
   const union = boxes => { const x0 = Math.min(...boxes.map(b => b[0])), y0 = Math.min(...boxes.map(b => b[1])), x1 = Math.max(...boxes.map(b => b[0] + b[2])), y1 = Math.max(...boxes.map(b => b[1] + b[3])); return [x0, y0, x1 - x0, y1 - y0]; };
@@ -112,7 +113,8 @@
     t.setAttribute('x', f.o.lx); t.setAttribute('y', f.o.ly); t.setAttribute('font-size', fs.toFixed(1)); t.setAttribute('class', cls); t.style.strokeWidth = (fs / 5).toFixed(1) + 'px';
     t.textContent = text; t.dataset.id = id; $id('labels').appendChild(t); return t;
   }
-  const clearLabels = () => { $id('labels').innerHTML = ''; };
+  const later = (f, ms) => { const t = setTimeout(() => { st.lblT = st.lblT.filter(x => x !== t); f(); }, ms); st.lblT.push(t); };   // あとから だす ラベル（がめんを かえたら けす）
+  const clearLabels = () => { for (const t of st.lblT) clearTimeout(t); st.lblT = []; $id('labels').innerHTML = ''; };
   const nameOf = id => (st.world === 'jp' ? PREF[id] : COUNTRY[id])?.name;
   const filled = id => (P[W[st.world].fillKey][id] || 0) > 0;
   const colOf = id => st.world === 'jp' ? REGION[PREF[id].region].col : (CONT[(COUNTRY[id] || {}).cont] || {}).col;
@@ -322,7 +324,7 @@
       if (q.t === 'good') setView(qView({ t: 'name', id: q.id, view: PREFS.filter(p => p.region === PREF[q.id].region).map(p => p.id) }));
       if (q.t === 'flag' || q.t === 'wgood') setView(qView({ t: 'name', id: q.id }));
       if (q.t === 'flagpick' || q.t === 'goodpick') setView(qView({ t: 'name', id: q.id, view: q.view }));
-      setTimeout(() => label(q.id, name), q.t === 'name' || q.t === 'find' || q.t === 'flagfind' || q.t === 'goodfind' ? 0 : 460);
+      later(() => label(q.id, name), q.t === 'name' || q.t === 'find' || q.t === 'flagfind' || q.t === 'goodfind' ? 0 : 460);
     }
     if (btn) btn.classList.add('ok');
     for (const b of side.querySelectorAll('.choices button')) b.disabled = true;
@@ -338,6 +340,7 @@
     if (Z.onDone) { st.quiz = null; st.q = null; return Z.onDone(Z.first > 0); }   // すごろくの クイズ
     P.plays++; saveP(); st.quiz = null; st.q = null;   // おわり（つぎは メニューか もういちど）
     try { if (typeof LH !== 'undefined') LH.endSession(); } catch (e) { }
+    goalDone();
     if (Z.step != null) return learnEnd(Z);
     const n = Z.qs.length, r = Z.first / n, stars = r === 1 ? 3 : r >= .6 ? 2 : 1, bonus = r === 1 ? 3 : 0;
     addStars(bonus);
@@ -515,7 +518,7 @@
     const s = LST()[i], id = s.ids[j]; st.meet = { i, j }; st.quiz = null; st.q = null;
     snd(sTap); metLv(id); saveP();
     stepPaint(s.ids); feat[st.world][id].el.setAttribute('class', 'land tg'); clearLabels();
-    setView(isJ() ? stepView(s.ids) : qView({ t: 'name', id })); setTimeout(() => label(id, nameOf(id)), 460);
+    setView(isJ() ? stepView(s.ids) : qView({ t: 'name', id })); later(() => label(id, nameOf(id)), 460);
     const last = j >= s.ids.length - 1;
     let body, words;
     if (isJ()) {
@@ -779,7 +782,7 @@
     T.busy = false; P.trip = T; saveP(); drawBoardTurn(T.meRest ? 'あらしで やすみ。つぎへ を おしてね' : 'モコの ばん！ サイコロを ふってね');
   }
   async function finish(win) {
-    const T = st.trip; T.busy = false; P.trip = null;
+    const T = st.trip; T.busy = false; P.trip = null; goalDone();
     if (!win) {
       P.trips.lose = (P.trips.lose || 0) + 1; saveP(); $id('worldTabs').classList.remove('lock');
       const items = placeItems(T.dest).slice(0, 2);
