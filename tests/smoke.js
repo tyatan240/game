@@ -2104,6 +2104,14 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.evaluate(() => { const t = JSON.parse(localStorage.getItem('moko-town-v1')); t.objects[1].residents = []; localStorage.setItem('moko-town-v1', JSON.stringify(t)); shopCat = 'furn'; ACT.go('shop'); });
     ok(await p.locator('[data-act=buy][data-arg=u_throne]').count() === 0 && await p.locator('[data-act=buy][data-arg=u_bathtub]').count() === 1, 'おしろの かぐ は おしろに だれかが すむまで おみせに でない');
     await p.evaluate(t => localStorage.setItem('moko-town-v1', t), town0);
+    await p.evaluate(() => { S.roomAt = 1; save(); ACT.go('home'); }); await p.click('.rtabs .redit');
+    ok(await p.isVisible('[data-act=roomremake]'), 'おへやの「✏️ かえる」→ しゅるいを かえる・つくりなおす');
+    const keep = await p.evaluate(() => JSON.stringify(S.baseRooms[0]));
+    await p.click('[data-act=roomremake]'); await p.click('[data-act=doremake]');
+    ok(await p.evaluate(() => S.baseRooms[0] === null && S.roomAt === 0 && S.owned.includes('u_bed')) && await p.isVisible('.kindpick'), 'つくりなおす：へやが からっぽ に もどる（もちもの は そのまま）→ しゅるいを えらぶ');
+    await p.click('[data-act=roomkind][data-arg="1|bed"]');
+    ok(await p.evaluate(() => S.baseRooms[0].kind === 'bed' && S.baseRooms[0].furn.length === 0 && S.roomAt === 1), 'あたらしく しんしつ を つくれる');
+    await p.evaluate(k => { S.baseRooms[0] = JSON.parse(k); save(); }, keep);
     await p.evaluate(() => ACT.go('home')); await p.click('.room .rdoor.r');
     ok(await p.evaluate(() => S.roomAt === 0) && /いま/.test(await p.textContent('.rtabs button.on')), 'ドアで となりの へやへ（まわって もどる）');
     await p.evaluate(() => { shopCat = 'special'; ACT.go('shop'); }); await p.click('[data-act=expand]'); await p.click('[data-act=doexpand]');

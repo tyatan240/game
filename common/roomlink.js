@@ -94,3 +94,6 @@ function roomGuest(id) {
 }
 // おしろの かぐ（castle:true）は まちの おしろに だれかが すむと おみせに でる
 function castleShop() { const t = rlTown(); return ADMIN() || !!(t && t.objects.some(o => o.type === 'house_castle' && Array.isArray(o.residents) && o.residents.length)); }
+
+// へやを つくりなおす（その へやの かべ・ゆか・かぐ・なかま を はずして「まだ つくっていない」に もどす。もっている アイテム は へらない）
+function roomRemake(i) { const c = roomCtx(), ex = roomExtras(c); if (i < 1 || !ex[i - 1]) return; ex[i - 1] = null; if (c.h) rlWrite(c.t); S.roomAt = 0; save(); }
