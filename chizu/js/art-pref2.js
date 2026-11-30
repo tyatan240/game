@@ -1,6 +1,7 @@
 /* ちずの へや：けんの カード用の え その2（100×100。art.js の ART に たす） */
 'use strict';
 Object.assign(ART, {
+  towel: `${[[20, 70, '#7ac8f0'], [24, 52, '#ff9ab4'], [28, 34, '#fff']].map(([x, y, c]) => `<rect x="${x}" y="${y}" width="${80 - x * 1.2}" height="18" rx="6" fill="${c}" stroke="#8a9ab0" stroke-width="2.5"/><path d="M${x + 4} ${y + 6} h${70 - x * 1.2} M${x + 4} ${y + 12} h${70 - x * 1.2}" stroke="#0001" stroke-width="2"/>`).join('')}<path d="M14 90 h72" stroke="#c8b8a0" stroke-width="4" stroke-linecap="round"/>`,
   dairy: `<rect x="0" y="72" width="100" height="28" fill="#9ad070"/><path d="M14 30 C14 20 30 18 50 18 C70 18 86 20 86 30 L84 66 C84 74 16 74 16 66Z" fill="#fff" stroke="#6a6a6a" stroke-width="3"/><path d="M22 26 C30 22 38 30 34 40 C28 44 20 36 22 26Z M62 40 C70 34 80 40 78 52 C70 56 60 50 62 40Z" fill="#3a3a3a"/><ellipse cx="50" cy="62" rx="20" ry="10" fill="#ffb8c0" stroke="#d08090" stroke-width="2"/>${circ(43, 62, 2.4, '#a05060')}${circ(57, 62, 2.4, '#a05060')}${circ(36, 42, 3, INK_C)}${circ(64, 42, 3, INK_C)}<path d="M14 26 L4 16 M86 26 L96 16" stroke="#e8d8b0" stroke-width="6" stroke-linecap="round"/>`,
   corn: `<path d="M50 94 C30 88 22 60 30 34 C36 16 64 16 70 34 C78 60 70 88 50 94Z" fill="#ffd34f" stroke="#c09a10" stroke-width="3"/>${Array.from({ length: 15 }, (_, i) => circ(38 + (i % 3) * 12, 32 + Math.floor(i / 3) * 12, 4, '#ffe680')).join('')}<path d="M50 94 C26 80 18 50 26 30 C30 54 40 76 50 94Z M50 94 C74 80 82 50 74 30 C70 54 60 76 50 94Z" fill="#6cc04a" stroke="#3a8a2a" stroke-width="2.5"/><path d="M48 18 q-6 -10 -2 -16 M54 18 q4 -10 10 -12" stroke="#c89a5a" stroke-width="3" fill="none"/>`,
   yubarimelon: `<path d="M8 60 A42 42 0 0 0 92 60Z" fill="#b8d870" stroke="#7a9a3a" stroke-width="3"/><path d="M16 60 A34 34 0 0 0 84 60Z" fill="#ff9a40"/><path d="M28 60 A22 22 0 0 0 72 60Z" fill="#ffb870"/>${[34, 44, 56, 66].map(x => `<ellipse cx="${x}" cy="66" rx="2" ry="3.5" fill="#fff4d0"/>`).join('')}<path d="M8 60 H92" stroke="#7a9a3a" stroke-width="3"/><path d="M30 52 L36 30 M50 50 L50 24 M70 52 L64 30" stroke="#d8ecb0" stroke-width="2"/>`,
@@ -119,7 +120,7 @@ const PREF_ADD = {
   'JP-35': [['karst', 'あきよしだい', 'p']],
   'JP-36': [['awaodori', 'あわ おどり', 'o']],
   'JP-37': [['stairs', 'ことひらぐう（こんぴらさん）', 'p']],
-  'JP-38': [['pearl', 'しんじゅ', 'g']],
+  'JP-38': [['pearl', 'しんじゅ', 'g'], ['towel', 'いまばり タオル', 'g']],
   'JP-39': [['samurai', 'さかもと りょうま', 'o'], ['yuzu', 'ゆず', 'g'], ['nasu', 'なす', 'g']],
   'JP-40': [['island', 'おきのしま', 'p'], ['shrine', 'だざいふ てんまんぐう', 'p'], ['strawberry', 'いちご', 'g']],
   'JP-41': [['tateana', 'よしのがり いせき', 'p'], ['mikan', 'みかん', 'g']],

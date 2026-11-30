@@ -774,6 +774,21 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       await p.click('[data-act=czMenu]');
     }
     ok(await p.evaluate(() => +document.querySelector('[data-arg=g2] small').textContent.split('/')[0].replace(/\D/g, '')) >= 6, 'メニューに ぬった かず');
+    // にほんの けんを まなぶ（ステップ・きんきから）
+    await p.click('[data-act=czLearn]'); await p.waitForTimeout(100);
+    ok(await p.locator('.stp').count() === 10 && /きんき/.test(await p.textContent('.stp[data-arg="0"]')) && await p.isDisabled('.stp[data-arg="1"]'), 'けんの ステップ 10（きんき から）');
+    ok(await p.evaluate(() => JSTEPS.flatMap(x => x.ids).length === 47 && new Set(JSTEPS.flatMap(x => x.ids)).size === 47 && JSTEPS[0].ids.includes('JP-25')), '47けん ぜんぶ・さいしょは しが');
+    await p.click('.stp[data-arg="0"]'); await p.click('[data-act=czMeet]'); await p.waitForTimeout(100);
+    ok(/しがけん/.test(await p.textContent('.info.meet')) && await p.locator('.info.meet .goods svg').count() >= 2, 'であう：けんの かたち・なまえ・めいぶつ');
+    for (let k = 0; k < 4; k++) await p.click('.next');
+    for (let k = 0; k < 8 && await p.evaluate(() => !!__cz.st.quiz); k++) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); }
+    await p.click('[data-act=czStep]'); await p.click('[data-act=czStart][data-arg="L:0"]'); await p.waitForTimeout(100);
+    { const v0 = await p.evaluate(() => __cz.st.view[3]); await p.click('#zoomBtns [data-z=in]'); ok(await p.evaluate(() => __cz.st.view[3]) < v0, 'もんだいの とちゅうでも かくだい できる'); }
+    ok(await p.evaluate(() => __cz.st.quiz.qs.every(q => q.choices.includes(q.id) && (!q.items || Object.keys(q.items).length === q.choices.length))), 'けんの れんしゅう：めいぶつを えらぶ もんだいも');
+    await p.click('[data-act=czQuit]'); await p.click('[data-act=czStart][data-arg="T:0"]');
+    for (let k = 0; k < 12 && await p.evaluate(() => !!__cz.st.quiz); k++) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); }
+    ok(await p.evaluate(() => __cz.P.steps.j1 && __cz.P.steps.j1.passed && __cz.P.stamps.includes('j1')), 'けんの テスト ごうかく → スタンプ');
+    await p.click('.pop [data-act=czLearn]'); await p.click('[data-act=czMenu]');
     await p.click('[data-act=czLook][data-arg=all]'); await p.waitForTimeout(100);
     ok(await p.locator('#labels text').count() === 47, 'ちずを みる：47の なまえ（クイズ なしで）');
     { await p.waitForTimeout(600); const w0 = await p.evaluate(() => __cz.st.view[3]); await p.click('#zoomBtns [data-z=in]'); const w1 = await p.evaluate(() => __cz.st.view[3]);
