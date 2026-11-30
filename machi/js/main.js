@@ -61,7 +61,7 @@ function draw(time) {
   if (ui.dirtyGround) rebuildGround();
   const t = T();
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.fillStyle = '#8fcf6e'; g.fillRect(0, 0, vw, vh);
+  drawLand(t, time);
   drawScenery(t);
   const [ox, oy] = toScreen(0, 0);
   g.imageSmoothingEnabled = true; g.drawImage(gcv, ox, oy, W * t, H * t);
@@ -127,12 +127,54 @@ function refreshHome() {
 const scImg = id => { let im = SCN.imgs.get(id); if (!im) { im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(artSVG(id, 200)); SCN.imgs.set(id, im); } return im; };
 // まちの そとの ばしょ（40×40 の まわり）
 const SPOTS = [[3, -6], [11, -7.5], [19, -6], [27, -7.5], [35, -6], [46, 3], [47.5, 12], [46, 21], [47.5, 30], [46, 39], [37, 46], [29, 47.5], [21, 46], [13, 47.5], [5, 46], [-6, 37], [-7.5, 28], [-6, 19], [-7.5, 10], [-6, 1]];
+// まちの そとの とち：すんでいる ところに あわせて じめんと かざり を かえる（まちの なかは かえない）
+const LAND = {
+  green: { base: '#8fcf6e' }, snow: { base: '#eef4fa' }, desert: { base: '#f0d48a' }, savanna: { base: '#e4cc72' },
+  outback: { base: '#d8885a' }, sea: { base: '#6cc0ea' }, jungle: { base: '#5aa850' }, mountain: { base: '#8fcf6e' }, dry: { base: '#e2c890' },
+};
+const LAND_OF = { 'JP-01': 'snow', 'JP-47': 'sea', 'JP-19': 'mountain', 'JP-20': 'mountain', EGY: 'desert', SAU: 'desert', KEN: 'savanna', AUS: 'outback',
+  RUS: 'snow', FIN: 'snow', CAN: 'snow', PHL: 'sea', THA: 'sea', BRA: 'jungle', IND: 'jungle', PER: 'mountain', CHE: 'mountain', NPL: 'mountain', MEX: 'dry' };
+const landKind = () => LAND_OF[SCN.id] || 'green';
+const h2 = (x, y) => { let v = ((x * 73856093) ^ (y * 19349663) ^ 0x5bd1e995) >>> 0; v = Math.imul(v ^ (v >>> 15), 2246822507) >>> 0; return (v ^ (v >>> 13)) / 4294967296; };
+function drawLand(t, time) {
+  const k = landKind(), L = LAND[k];
+  g.fillStyle = L.base; g.fillRect(0, 0, vw, vh);
+  const [x0, y0] = toWorld(0, 0), [x1, y1] = toWorld(vw, vh), S2 = 2;   // 2マスごとに かざり
+  if (k === 'sea') {   // まちの まわりに すなはま
+    const [sx, sy] = toScreen(-1.6, -1.6); g.fillStyle = '#f4e2b0'; g.beginPath(); g.roundRect ? g.roundRect(sx, sy, (W + 3.2) * t, (H + 3.2) * t, t * 1.2) : g.rect(sx, sy, (W + 3.2) * t, (H + 3.2) * t); g.fill();
+  }
+  for (let gy = Math.floor(y0 / S2) * S2 - S2; gy <= y1 + S2; gy += S2) for (let gx = Math.floor(x0 / S2) * S2 - S2; gx <= x1 + S2; gx += S2) {
+    if (gx > -2 && gx < W + 1 && gy > -2 && gy < H + 1) continue;   // まちの なかと すぐ そば は かかない
+    const r = h2(gx, gy), r2 = h2(gy + 7, gx - 3);
+    const [sx, sy] = toScreen(gx + .4 + r2 * 1.2, gy + .4 + r * 1.2);
+    if (sx < -t * 3 || sy < -t * 3 || sx > vw + t * 3 || sy > vh + t * 3) continue;
+    landDeco(k, sx, sy, t, r, r2, time);
+  }
+}
+function landDeco(k, x, y, t, r, r2, time) {
+  const tree = (c1, c2, s = 1) => { g.fillStyle = '#8a6a4a'; g.fillRect(x - t * .08 * s, y - t * .1, t * .16 * s, t * .4 * s); g.fillStyle = c1; g.beginPath(); g.arc(x, y - t * .35 * s, t * .42 * s, 0, 7); g.fill(); g.fillStyle = c2; g.beginPath(); g.arc(x - t * .12 * s, y - t * .45 * s, t * .16 * s, 0, 7); g.fill(); };
+  const pine = (c, snow) => { g.fillStyle = '#7a5a3a'; g.fillRect(x - t * .07, y, t * .14, t * .25); g.fillStyle = c; g.beginPath(); g.moveTo(x, y - t * 1.1); g.lineTo(x + t * .45, y); g.lineTo(x - t * .45, y); g.closePath(); g.fill(); if (snow) { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y - t * 1.1); g.lineTo(x + t * .18, y - t * .66); g.lineTo(x - t * .18, y - t * .66); g.closePath(); g.fill(); } };
+  const rock = c => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, t * .32, t * .2, 0, Math.PI, 0); g.fill(); };
+  const cactus = () => { g.strokeStyle = '#4a9a4a'; g.lineCap = 'round'; g.lineWidth = t * .2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - t * .9); g.moveTo(x, y - t * .45); g.lineTo(x - t * .25, y - t * .45); g.lineTo(x - t * .25, y - t * .7); g.moveTo(x, y - t * .55); g.lineTo(x + t * .25, y - t * .55); g.lineTo(x + t * .25, y - t * .8); g.stroke(); };
+  const grass = c => { g.strokeStyle = c; g.lineWidth = t * .06; g.beginPath(); for (let i = -1; i <= 1; i++) { g.moveTo(x + i * t * .1, y); g.lineTo(x + i * t * .16, y - t * .3); } g.stroke(); };
+  const mtn = () => { g.fillStyle = '#7a9a7a'; g.beginPath(); g.moveTo(x - t * 1.3, y); g.lineTo(x, y - t * 1.6); g.lineTo(x + t * 1.3, y); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y - t * 1.6); g.lineTo(x + t * .4, y - t * 1.1); g.lineTo(x - t * .4, y - t * 1.1); g.closePath(); g.fill(); };
+  if (k === 'snow') { if (r < .45) pine('#3a7a5a', true); else if (r < .55) rock('#c8d0da'); else if (r < .8) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, t * .08, 0, 7); g.fill(); } }
+  else if (k === 'desert') { if (r < .3) { g.strokeStyle = '#d8b060'; g.lineWidth = t * .08; g.beginPath(); g.arc(x, y + t * .6, t * .9, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); } else if (r < .4) cactus(); else if (r < .5) rock('#c8a060'); }
+  else if (k === 'savanna') { if (r < .18) { g.fillStyle = '#7a5a3a'; g.fillRect(x - t * .06, y - t * .7, t * .12, t * .7); g.fillStyle = '#7aa040'; g.beginPath(); g.ellipse(x, y - t * .8, t * .7, t * .2, 0, 0, 7); g.fill(); } else if (r < .6) grass('#b89a40'); }
+  else if (k === 'outback') { if (r < .25) rock('#a85a3a'); else if (r < .45) { g.fillStyle = '#8a9a5a'; g.beginPath(); g.arc(x, y, t * .25, Math.PI, 0); g.fill(); } }
+  else if (k === 'sea') { if (r < .35) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = t * .07; const o = Math.sin(time / 900 + r * 9) * t * .15; g.beginPath(); g.moveTo(x - t * .3 + o, y); g.quadraticCurveTo(x + o, y - t * .18, x + t * .3 + o, y); g.stroke(); } }
+  else if (k === 'jungle') { if (r < .55) tree(r2 < .5 ? '#2a7a3a' : '#3a8a2a', '#6ac060', 1.3); else if (r < .7) grass('#2a6a2a'); }
+  else if (k === 'mountain') { if (r < .16) mtn(); else if (r < .4) tree('#5aa850', '#8ad070'); }
+  else if (k === 'dry') { if (r < .15) cactus(); else if (r < .35) rock('#b89a70'); else if (r < .5) grass('#a89a50'); }
+  else { if (r < .22) tree('#5aa850', '#8ad070'); else if (r < .32) { g.fillStyle = ['#ff8ab0', '#ffd34f', '#fff'][Math.floor(r2 * 3)]; g.beginPath(); g.arc(x, y, t * .1, 0, 7); g.fill(); } }
+}
 function drawScenery(t) {
   if (!SCN.items.length) return;
   const s = 5.4 * t;
   SPOTS.forEach(([x, y], i) => {
     const [sx, sy] = toScreen(x, y); if (sx + s < 0 || sy + s < 0 || sx - s > vw || sy - s > vh) return;
     const it = SCN.items[i % SCN.items.length], im = scImg(it[0]); if (!im.complete || !im.naturalWidth) return;
+    if (landKind() === 'sea') { g.fillStyle = '#f4e2b0'; g.beginPath(); g.ellipse(sx, sy + s * .38, s * .5, s * .2, 0, 0, 7); g.fill(); }
     g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(sx, sy + s * .42, s * .42, s * .12, 0, 0, 7); g.fill();
     g.drawImage(im, sx - s / 2, sy - s / 2, s, s);
   });
@@ -836,7 +878,7 @@ async function start() {
   saveTown(town);
   requestAnimationFrame(t => { last = t; frame(t); });
   // テスト・あとの フェーズ よう
-  window.__town = { get town() { return town; }, residentNames, cam, ui, people, hist, toScreen, toWorld, setMode, chooseTool, tapBuild, tapView, placePending, buy, toggleResident, saveNow, objectAt, levelInfo, checkLevel, openInside, buyLand, landInfo, setInside, changed, activeQuests, claimQuest, openLooks, hwState, hwCheck, openHomework, ranchPets: () => [...rpets].map(([id, r]) => ({ id, x: r.x, y: r.y })), scenery: () => { refreshHome(); return { id: SCN.id, n: SCN.items.length, name: SCN.name }; } };
+  window.__town = { get town() { return town; }, residentNames, cam, ui, people, hist, toScreen, toWorld, setMode, chooseTool, tapBuild, tapView, placePending, buy, toggleResident, saveNow, objectAt, levelInfo, checkLevel, openInside, buyLand, landInfo, setInside, changed, activeQuests, claimQuest, openLooks, hwState, hwCheck, openHomework, ranchPets: () => [...rpets].map(([id, r]) => ({ id, x: r.x, y: r.y })), scenery: () => { refreshHome(); return { id: SCN.id, n: SCN.items.length, name: SCN.name, land: landKind() }; } };
   document.body.dataset.ready = '1';
 }
 // ほかの へやで ⭐ が かわったら（core.js の resync から よばれる）

@@ -861,6 +861,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.evaluate(() => closePop());
     await p.goto(B + 'machi/index.html'); await p.waitForTimeout(800);
     ok(await p.evaluate(() => { const s = __town.scenery(); return s.id === 'JP-26' && s.n >= 3 && s.name === 'きょうとふ'; }), 'まちの そとの けしきが きょうとに なる');
+    ok(await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('moko-chizu-v1')); const h = v.home; v.home = 'EGY'; localStorage.setItem('moko-chizu-v1', JSON.stringify(v)); const a = __town.scenery().land; v.home = 'JP-47'; localStorage.setItem('moko-chizu-v1', JSON.stringify(v)); const b = __town.scenery().land; v.home = h; localStorage.setItem('moko-chizu-v1', JSON.stringify(v)); return a === 'desert' && b === 'sea' && __town.scenery().land === 'green'; }), 'まちの そとの とち：さばく・うみ・さとやま');
     await p.goto(B + 'chizu/index.html'); await p.waitForSelector('body[data-ready="1"]');
     await p.reload(); await p.waitForSelector('body[data-ready="1"]');
     ok(await p.evaluate(() => Object.keys(__cz.P.jp).length >= 6 && __cz.P.jp[Object.keys(__cz.P.jp)[0]] >= 1), 'ひらきなおしても のこる');
