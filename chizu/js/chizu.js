@@ -602,7 +602,7 @@
   }
 
   /* ---------- 🎲 りょこう すごろく（docs/chizu-learn-spec.md §3）---------- */
-  const ROBO_MAX = { easy: 3, normal: 4, hard: 5 }, ROBO_NAME = { easy: 'やさしい', normal: 'ふつう', hard: 'つよい' };
+  // ド・ロボーも モコと おなじ サイコロ（1〜6）。2026-11 ユーザー：よわすぎる ので つよさの きりかえは なし（P.robo は のこす だけ）
   const GREET = { JPN: 'こんにちは', KOR: 'アンニョンハセヨ', CHN: 'ニーハオ', RUS: 'ズドラーストヴィチェ', USA: 'ハロー', GBR: 'ハロー', CAN: 'ハロー', AUS: 'ハロー', NZL: 'ハロー', BRA: 'オラ', MEX: 'オラ', PER: 'オラ', FRA: 'ボンジュール', ITA: 'ボンジョルノ', DEU: 'グーテン ターク', NLD: 'ハロー', FIN: 'モイ', IND: 'ナマステ', THA: 'サワディー', PHL: 'クムスタ', SAU: 'アッサラーム アライクム', EGY: 'アッサラーム アライクム', KEN: 'ジャンボ' };
   const placeName = id => /^JP-/.test(id) ? PREF[id].name : (WORLD_NAME[id] || (COUNTRY[id] || {}).name || id);
   const placeItems = id => /^JP-/.test(id) ? uniqItems(id) : [...(COUNTRY[id] ? [[COUNTRY[id].art, COUNTRY[id].good]] : []), ...(WORLD_INFO[id] || [])];
@@ -643,7 +643,6 @@
         <button class="wide trip" data-act="czTripGo" data-arg="move">🏡 ひっこし <small>すむ ところが かわる・まちの けしきも</small></button>
         <button class="wide pass" data-act="czShelf">🎁 おみやげ だな <small>${P.souv.length}こ</small></button>
       </div>
-      <div class="robosel">ド・ロボーの つよさ：${Object.keys(ROBO_MAX).map(k => `<button class="${P.robo === k ? 'on' : ''}" data-act="czRobo" data-arg="${k}">${ROBO_NAME[k]}</button>`).join('')}</div>
       <p class="tip">かち ${T.win || 0}　まけ ${T.lose || 0}</p>`;
   }
   function homePick() {
@@ -770,7 +769,7 @@
     if (T.roboRest) { T.roboRest = 0; tmsg('ド・ロボーは あらしで やすみ！'); await wait(800); }
     else {
       tmsg('ド・ロボーの ばん…'); await wait(500);
-      const n = await rollDie(ROBO_MAX[P.robo] || 4); tmsg(`ド・ロボーは <b>${n}</b>`); await stepTo('robo', n);
+      const n = await rollDie(6); tmsg(`ド・ロボーは <b>${n}</b>`); await stepTo('robo', n);
       if (T.robo >= T.N) return finish(false);
       const k = T.sq[T.robo];
       if (k === 'jet') { tmsg('ド・ロボーが ジェットで 3マス！'); await stepTo('robo', 3); if (T.robo >= T.N) return finish(false); }
@@ -840,7 +839,6 @@
     czBoard: a => { closePop(); const [m, d] = String(a).split('|'); clearBoard(); startBoard(m, d); },
     czRoll: () => roll(),
     czTripStop: () => { if (st.trip && st.trip.busy) return; P.trip = st.trip; saveP(); toast('つづきは「つづきから」で できるよ'); tripMenu(); },
-    czRobo: k => { P.robo = k; saveP(); tripMenu(); },
     czShelf: () => shelf(),
     czSayP: id => say(placeName(id)),
   });
