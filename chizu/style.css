@@ -18,7 +18,6 @@ html,body{margin:0;height:100%;background:#eef7ff;-webkit-user-select:none;user-
 #map path.tg{fill:#ff6b9a;animation:tg 1s infinite alternate}
 #map path.hint{animation:tg .35s infinite alternate}
 #map path.miss{fill:#b8c0c8}
-#map .frame{fill:none;stroke:#8ab0d0;stroke-width:1.5;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
 #map text{font-family:"M PLUS Rounded 1c",system-ui,sans-serif;font-weight:800;fill:#3a3030;stroke:#fff;stroke-width:4px;paint-order:stroke;stroke-linejoin:round;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
 #map text.ng{fill:#8a8a8a}
 @keyframes tg{from{fill:#ff6b9a}to{fill:#ffc0d4}}

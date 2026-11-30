@@ -83,8 +83,7 @@ def main(a1, c110, outdir):
     jp = [(f['properties']['iso_3166_2'], f) for f in json.load(open(a1))['features'] if f['properties'].get('adm0_a3') == 'JPN']
     K = 62; C = math.cos(math.radians(36.5))
     def pj(lon, lat, fid, clon, clat):
-        if fid == 'JP-47':  # おきなわは ひだりうえの はこに（にほんちずで よく ある かきかた）
-            lon += 4.2; lat += 15.0
+        # おきなわも ほんとうの ばしょ（2026-11。まえは ひだりうえの はこに いれていた）
         return ((lon - 128.6) * C * K, (45.8 - lat) * K)
     def kj(fid, lon, lat):
         if fid == 'JP-47': return lon > 127.5 and lat > 26  # おきなわ ほんとう と まわり
