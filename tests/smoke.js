@@ -310,10 +310,10 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     const p = await page();
     await p.goto(B + 'index.html'); await p.waitForTimeout(500);
     await p.evaluate(() => { closePop(); S.points = 3500; S.settings.goalPts = 0; S.settings.goalAll = 0; S.tests = {}; save(); });
-    ok(await p.evaluate(() => ITEMS.filter(i => i.dream).every(i => i.price >= 1000) && ITEMS.filter(i => i.dream).length >= 10 && SECRETS.length === 5), 'ゆめの ごほうび（⭐1000〜）と ひみつの なかま 5つ');
+    ok(await p.evaluate(() => ITEMS.filter(i => i.dream).every(i => i.price >= 1000) && ITEMS.filter(i => i.dream).length >= 10 && SECRETS.length === 12), 'ゆめの ごほうび（⭐1000〜）と ひみつの なかま 12（テスト・ほかの へや・がんばり カレンダー）');
     ok(await p.evaluate(() => ITEMS.filter(i => i.dream || i.secret).every(i => thumb(i).includes('<svg'))), 'ぜんぶ え が ある');
     await p.evaluate(() => { shopCat = 'special'; go('shop'); });
-    ok(await p.isVisible('h2.dreamh') && await p.locator('.item.secret.lock').count() === 5, 'おみせに ゆめの ごほうび・ひみつ（？？？）');
+    ok(await p.isVisible('h2.dreamh') && await p.locator('.item.secret.lock').count() === 12, 'おみせに ゆめの ごほうび・ひみつ（？？？）');
     await p.click('[data-act=buy][data-arg=c_lily]'); await p.click('#ov [data-act=dobuy]');
     ok(await p.evaluate(() => S.owned.includes('c_lily') && S.points === 500 && S.equip.char === 'c_lily'), '⭐3000 の おひめさまを かえる');
     await p.click('#ov [data-act=close] >> nth=0').catch(() => {});
@@ -608,7 +608,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await ctx.addInitScript(() => { indexedDB.open = () => ({}); });
     const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
     await p.goto(B + 'index.html'); await p.waitForTimeout(300);
-    await p.click('.room .todoor');
+    await p.evaluate(() => document.querySelector('.room .todoor').click());   // ログインボーナスの ポップアップが でていても まちへ
     const t0 = Date.now(); const okTown = await p.waitForSelector('body[data-ready="1"]', { timeout: 6000 }).then(() => true).catch(() => false);
     ok(okTown && Date.now() - t0 < 4000, `まちが ひらく（${Date.now() - t0}ms）`);
     if (okTown) { await p.click('#bShop'); ok(/まちの おみせ/.test(await p.textContent('#ov')), 'ボタンも うごく'); }
@@ -995,6 +995,9 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       await pg.evaluate(() => { IDBDatabase.prototype.transaction = function () { throw new DOMException('Connection to Indexed Database server lost', 'InvalidStateError'); }; for (let i = 0; i < 6; i++) LH.recordAttempt({ questionInstanceId: 'lost' + i, questionKey: 'sansu:add1:1+' + i, subject: 'sansu', topic: 'add1', isCorrect: true, attemptNumber: 1 }); });
       await pg.goto(B + 'kokugo/index.html'); await pg.waitForTimeout(800);
       ok(await pg.evaluate(async () => (await LH.getAttempts()).length) === n0 + 6 && await pg.evaluate(() => !localStorage.getItem('moko-learning-pending')), 'つながりが きれて すぐ へやを でても きろくが のこる');
+      await pg.evaluate(() => { const t = Date.now(); localStorage.setItem('moko-learning-pending', JSON.stringify([1, 2].map(i => ({ store: 'attempts', tries: 4, rec: { id: 'lostold' + i, ts: t, day: LH.dayKey(t), questionInstanceId: 'lostold' + i, questionKey: 'kokugo:k1kaki:x' + i, subject: 'kokugo', topic: 'k1kaki', isCorrect: true, attemptNumber: 1, mode: 'testprac', activeMs: 3000 } })))); });
+      await pg.reload(); await pg.waitForTimeout(800);
+      ok(await pg.evaluate(async () => (await LH.getAttempts()).length) === n0 + 8 && await pg.evaluate(() => !localStorage.getItem('moko-learning-pending')), 'まえの はんの のこり（localStorage）も ひらいた ときに もどる');
       await pg.evaluate(() => new Promise(ok => { const q = indexedDB.open('moko-learning-history'); q.onsuccess = () => { const t = q.result.transaction('attempts', 'readwrite'), st = t.objectStore('attempts'); st.openCursor().onsuccess = e => { const c = e.target.result; if (!c) return; if (/^lost/.test(c.value.questionInstanceId)) c.delete(); c.continue(); }; t.oncomplete = () => { q.result.close(); ok(); }; }; }));
       await pg.close();
     }
@@ -2074,6 +2077,81 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.goto(B + 'machi/index.html'); await p.waitForSelector('body[data-ready="1"]', { timeout: 10000 }); await p.waitForTimeout(400);
     const names = await p.evaluate(() => Object.fromEntries(__town.town.objects.map(o => [o.type, __town.residentNames(o).join('・')])));
     ok(names.house_basic === 'ポテ' && names.moko_house === '', 'まちの おうちに すんでいる キャラの なまえ（じぶんの いえが ある キャラは そちらだけ） ' + JSON.stringify(names));
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
+  console.log('14y. おうちの へやを ふやす（docs/house-rooms-spec.md 第1段階）');
+  {
+    const p = await page({ width: 820, height: 1180 });
+    await p.goto(B + 'index.html'); await p.waitForTimeout(1200);
+    await p.evaluate(() => { closePop(); S.owned.push('c_hamster', 'w_night', 'f_mint', 'u_bed', 'u_lamp', 'w_castle'); S.equip.char = 'c_moko'; S.equip.wall = 'w_cream'; S.equip.floor = 'f_wood'; S.furn = ['u_plant']; S.roomOwner = null; S.baseRoom = null; S.baseRooms = []; S.baseRoomMax = 2; S.roomAt = 0; S.points = 5000; save();
+      localStorage.setItem('moko-town-v1', JSON.stringify({ version: 1, t: 5, townName: 't', objects: [{ id: 'm1', type: 'moko_house', x: 18, y: 18 }, { id: 'c1', type: 'house_castle', x: 12, y: 12, residents: ['c_hamster'], room: { wall: 'w_dots', floor: 'f_wood', furn: [] } }], ground: {} })); });
+    await p.reload(); await p.waitForTimeout(1200); await p.evaluate(() => closePop());
+    ok(await p.locator('.rtabs button').count() === 2 && await p.locator('.room .rdoor').count() === 2, 'モコの おうち は 2へや（ボタン と ドア）');
+    await p.click('.rtabs button >> nth=1'); ok(await p.isVisible('.kindpick') && await p.locator('.kindpick button').count() === 4, 'あたらしい へや → しゅるいを えらぶ（おしろ いがい は 4しゅるい）');
+    await p.click('[data-act=roomkind][data-arg="1|bed"]');
+    ok(await p.evaluate(() => S.roomAt === 1 && S.baseRooms[0].kind === 'bed' && S.baseRooms[0].wall === 'w_night'), 'しんしつ が できる（はじめの かべ・ゆか）');
+    await p.evaluate(() => { ACT.go('dress'); dressTab = 'room'; render(); }); await p.click('[data-act=wear][data-arg=u_bed]'); await p.click('[data-act=wear][data-arg=w_castle]');
+    ok(await p.evaluate(() => S.baseRooms[0].furn.join() === 'u_bed' && S.baseRooms[0].wall === 'w_castle' && S.furn.join() === 'u_plant' && S.equip.wall === 'w_cream'), 'もようがえ は いま みている へや だけ（1ばんめ は そのまま）');
+    // 第2段階：なかま・しゅるいの かぐ
+    await p.evaluate(() => { S.owned.push('c_cat', 'c_panda', 'u_fridge'); save(); render(); });
+    await p.click('[data-act=guest][data-arg=c_cat]'); await p.click('[data-act=guest][data-arg=c_panda]');
+    ok(await p.evaluate(() => S.baseRooms[0].guests.join() === 'c_cat,c_panda' && roomChars().length === 3), 'へやに あそびに きている なかま（2にん）');
+    await p.evaluate(() => { ACT.roomkind('1|kitchen'); ACT.go('dress'); dressTab = 'room'; render(); });
+    ok(await p.evaluate(() => S.owned.includes('w_tile') && S.baseRooms[0].kind === 'kitchen' && S.baseRooms[0].furn.join() === 'u_bed'), 'しゅるいを キッチンに → タイルの かべを もらう（かぐ は そのまま）');
+    ok(await p.evaluate(() => { const b = [...document.querySelectorAll('.dlist [data-act=wear]')].map(x => x.dataset.arg).filter(id => ITEM[id].cat === 'furn'); return b[0] === 'u_fridge'; }), 'キッチンの おすすめ（れいぞうこ）が さきに でる');
+    const town0 = await p.evaluate(() => localStorage.getItem('moko-town-v1'));
+    await p.evaluate(() => { const t = JSON.parse(localStorage.getItem('moko-town-v1')); t.objects[1].residents = []; localStorage.setItem('moko-town-v1', JSON.stringify(t)); shopCat = 'furn'; ACT.go('shop'); });
+    ok(await p.locator('[data-act=buy][data-arg=u_throne]').count() === 0 && await p.locator('[data-act=buy][data-arg=u_bathtub]').count() === 1, 'おしろの かぐ は おしろに だれかが すむまで おみせに でない');
+    await p.evaluate(t => localStorage.setItem('moko-town-v1', t), town0);
+    await p.evaluate(() => { S.roomAt = 1; save(); ACT.go('home'); }); await p.click('.rtabs .redit');
+    ok(await p.isVisible('[data-act=roomremake]'), 'おへやの「✏️ かえる」→ しゅるいを かえる・つくりなおす');
+    const keep = await p.evaluate(() => JSON.stringify(S.baseRooms[0]));
+    await p.click('[data-act=roomremake]'); await p.click('[data-act=doremake]');
+    ok(await p.evaluate(() => S.baseRooms[0] === null && S.roomAt === 0 && S.owned.includes('u_bed')) && await p.isVisible('.kindpick'), 'つくりなおす：へやが からっぽ に もどる（もちもの は そのまま）→ しゅるいを えらぶ');
+    await p.click('[data-act=roomkind][data-arg="1|bed"]');
+    ok(await p.evaluate(() => S.baseRooms[0].kind === 'bed' && S.baseRooms[0].furn.length === 0 && S.roomAt === 1), 'あたらしく しんしつ を つくれる');
+    await p.evaluate(k => { S.baseRooms[0] = JSON.parse(k); save(); }, keep);
+    await p.evaluate(() => ACT.go('home')); await p.click('.room .rdoor.r');
+    ok(await p.evaluate(() => S.roomAt === 0) && /いま/.test(await p.textContent('.rtabs button.on')), 'ドアで となりの へやへ（まわって もどる）');
+    await p.evaluate(() => { shopCat = 'special'; ACT.go('shop'); }); await p.click('[data-act=expand]'); await p.click('[data-act=doexpand]');
+    ok(await p.evaluate(() => S.baseRoomMax === 3 && S.points === 3500 && roomCount() === 3), 'おうちを ひろげる（⭐1500 で 3へや）');
+    await p.reload(); await p.waitForTimeout(1200); await p.evaluate(() => { closePop(); ACT.go('home'); });
+    ok(await p.evaluate(() => S.baseRooms[0].furn.join() === 'u_bed' && S.baseRooms[0].guests.join() === 'c_cat,c_panda' && S.baseRoomMax === 3) && await p.locator('.rtabs button').count() === 3, 'ひらきなおしても へやが のこる');
+    await p.evaluate(() => { S.equip.char = 'c_hamster'; save(); render(); });
+    ok(await p.evaluate(() => roomCount() === 4 && S.roomAt === 0 && roomKinds().includes('hall')) && await p.locator('.rtabs button').count() === 4, 'おしろに すむ キャラ は 4へや（ひろま も えらべる）');
+    await p.evaluate(() => { shopCat = 'furn'; ACT.go('shop'); }); ok(await p.locator('[data-act=buy][data-arg=u_throne]').count() === 1, 'おしろに すむと おうざが おみせに でる'); await p.evaluate(() => ACT.go('home'));
+    await p.evaluate(() => { ACT.roomkind('2|hall'); ACT.wear('u_lamp'); });
+    ok(await p.evaluate(() => { const o = JSON.parse(localStorage.getItem('moko-town-v1')).objects[1]; return o.rooms[1].kind === 'hall' && o.rooms[1].furn.join() === 'u_lamp' && o.rooms[0] === null && o.room.wall === 'w_dots'; }), 'まちの いえの 3ばんめ の へや に はいる（1ばんめ は そのまま）');
+    await p.evaluate(() => { S.equip.char = 'c_moko'; save(); render(); });
+    ok(await p.evaluate(() => roomCount() === 3 && S.roomAt === 0 && S.baseRooms[0].furn.join() === 'u_bed'), 'モコに もどすと モコの おうちの へや');
+    await p.goto(B + 'machi/index.html'); await p.waitForSelector('body[data-ready="1"]', { timeout: 10000 }); await p.waitForTimeout(400);
+    await p.evaluate(() => ACT.tinside('c1'));
+    ok(await p.locator('.pop .rtabs button').count() === 4 && /ひろま/.test(await p.textContent('.pop .rtabs')), 'まちの「なかを みる」も 4へや');
+    await p.click('.pop .rtabs button >> nth=2'); await p.evaluate(() => ACT.tinset('c1|u_bed'));
+    ok(await p.evaluate(() => __town.town.objects.find(o => o.id === 'c1').rooms[1].furn.join() === 'u_lamp,u_bed'), 'まちで その へやを かざれる');
+    await p.click('.pop .rtabs button >> nth=1'); ok(await p.isVisible('.pop .kindpick'), 'まちでも あたらしい へやの しゅるいを えらぶ');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
+  console.log('14z. あたらしい なかま 10にん（docs/house-rooms-spec.md 第3段階）');
+  {
+    const p = await page({ width: 820, height: 1180 });
+    await p.goto(B + 'index.html'); await p.waitForTimeout(1200);
+    const NEW = ['c_squirrel', 'c_mermaid', 'c_polar', 'c_koala', 'c_lion', 'c_fawn', 'c_owl', 'c_dragon', 'c_lulucana', 'c_lulucanadark'];
+    ok(await p.evaluate(N => N.every(c => ITEM[c] && CH[c] && charSVG({ ...S.equip, char: c }).length > 1500), NEW), 'え が ある（10にん）');
+    await p.evaluate(() => { closePop(); S.owned = S.owned.filter(i => !ITEMS.some(x => x.id === i && x.cat === 'char' && i !== 'c_moko')); S.tests = {}; for (let k = 0; k < 65; k++) S.tests['t' + k] = { pass: true, best: 5 }; save(); localStorage.removeItem('moko-chizu-v1'); localStorage.removeItem('moko-dungeon-v1'); });
+    ok(await p.evaluate(() => { const n = newSecrets().map(i => i.id); return n.includes('c_koala') && n.includes('c_lulucana') && !n.includes('c_lulucanadark') && !n.includes('c_lion') && !n.includes('c_owl'); }), 'ごうかく 65：コアラ・ルルカナ（ダークは ルルカナの あと・レオは 80）');
+    await p.evaluate(() => { S.owned.push('c_lulucana'); for (let k = 65; k < 72; k++) S.tests['t' + k] = { pass: true, best: 5 }; save(); });
+    ok(await p.evaluate(() => newSecrets().some(i => i.id === 'c_lulucanadark')), 'ルルカナが いて ごうかく 72 → ルルカナダーク');
+    await p.evaluate(() => { localStorage.setItem('moko-chizu-v1', JSON.stringify({ v: 1, t: 1, stamps: ['s0', 's1', 's2', 's3', 's4', 's5', 's6'] })); const cards = {}; for (let k = 0; k < 50; k++) cards['C' + k] = { n: 1 }; localStorage.setItem('moko-dungeon-v1', JSON.stringify({ treasure: { cards } })); });
+    ok(await p.evaluate(() => { const n = newSecrets().map(i => i.id); return n.includes('c_owl') && n.includes('c_dragon'); }), 'ちずの パスポート → ホーホ・たからさがし 50まい → ドララ');
+    await p.evaluate(() => { S.settings.sound = false; closePop(); ACT.go('home'); secretCheck(); }); await p.waitForTimeout(200);
+    ok(await p.isVisible('.pop') && /ひみつの (なかま|アイテム)/.test(await p.textContent('.pop')), 'おうちに もどると ひみつの なかま・アイテムが くる');
+    await p.evaluate(() => { closePop(); shopCat = 'char'; ACT.go('shop'); });
+    ok(/りすの クルミ/.test(await p.textContent('#view')) && /にち れんぞく/.test(await p.textContent('#view')) && await p.evaluate(() => ITEM.c_polar.gacha === 'sr'), 'おみせ：クルミ（⭐）・ノエル（がんばり 60にち）・ユキは ガチャ');
+    await p.evaluate(() => { S.owned.push('c_lulucanadark'); S.equip.char = 'c_lulucana'; S.baseRooms = [{ kind: 'play', wall: 'w_cream', floor: 'f_wood', furn: [], guests: ['c_lulucanadark'] }]; S.roomAt = 1; save(); ACT.go('home'); ACT.pet(); });
+    ok(/ふたりで ひとつ/.test(await p.textContent('.room')), 'ルルカナ と ルルカナダーク が おなじ へや → とくべつな セリフ');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 

@@ -146,5 +146,6 @@ export const FREE = PARTS.filter(p => !p.fixed && !p.quest && !p.trade && !p.pri
 export const FAV = {
   c_moko: 'flower', c_hamster: 'flower', c_penguin: 'park', c_cat: 'bench', c_princess: 'flower', c_unicorn: 'park',
   c_panda: 'forest', c_sheep: 'flower', c_poodle: 'park', c_lily: 'flower', c_starfox: 'forest', c_angelbear: 'forest',
+  c_squirrel: 'forest', c_mermaid: 'flower', c_polar: 'park', c_koala: 'forest', c_lion: 'park', c_fawn: 'flower', c_owl: 'bench', c_dragon: 'forest', c_lulucana: 'flower', c_lulucanadark: 'bench',
 };
 export const FAV_NAME = { flower: 'おはな', forest: 'もり', bench: 'ベンチ', park: 'こうえん' };

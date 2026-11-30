@@ -39,6 +39,11 @@ nav{grid-template-columns:repeat(5,1fr)}
 .fixv .preview.dpv svg{max-height:min(30vh,240px)}
 .fixv .room.dpv svg{max-height:min(32vh,300px);width:auto;max-width:100%;margin:0 auto}
 .fixv .dlist{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 12px;margin:0 -2px;border-top:3px dashed #ffd9e3}
+.room .rdoor{position:absolute;bottom:4%;width:9%;border:0;background:none;padding:0;cursor:pointer;filter:drop-shadow(0 2px 0 rgba(0,0,0,.12))}
+.room .rdoor svg{width:100%;border-radius:0}.room .rdoor.l{left:1.5%}.room .rdoor.r{right:1.5%}.room .rdoor:active{transform:translateY(2px)}
+.rkind{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:800;font-size:14px;color:#8a7a7a;margin:0 0 4px}
+.rkind button{border:0;border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;background:#f4ece8;color:#8a7a7a;cursor:pointer}
+.rtabs .redit{background:#fff4e0;color:#b8763c;box-shadow:0 2px 0 #ecd2a8}
 .room .todoor{position:absolute;right:3%;top:30%;width:12%;display:flex;flex-direction:column;align-items:center;text-decoration:none;filter:drop-shadow(0 2px 0 rgba(0,0,0,.12))}
 .room .todoor svg{width:100%;border-radius:0}
 .room .todoor span{margin-top:-2px;background:#fff;border-radius:999px;padding:1px 8px;font-weight:800;font-size:12px;color:#7a9b4f;box-shadow:0 2px 0 #cfe8bd;white-space:nowrap}
@@ -124,9 +129,15 @@ function render(){
 }
 // おへやの ドア → モコの まち（machi/）
 const DOOR_SVG=`<svg viewBox="0 0 60 92"><rect x="4" y="4" width="52" height="84" rx="8" fill="#c98f55" stroke="#8f5e33" stroke-width="4"/><rect x="12" y="12" width="36" height="30" rx="5" fill="#bfe6ff" stroke="#fff" stroke-width="3"/><rect x="12" y="50" width="36" height="28" rx="4" fill="#b67b45"/><circle cx="44" cy="58" r="4" fill="#ffd34f"/><path d="M30 18 l3 6 6 1 -4.5 4 1 6 -5.5 -3 -5.5 3 1 -6 -4.5 -4 6 -1z" fill="#fff6a8"/></svg>`;
+// へやを ふやす（docs/house-rooms-spec.md）：うえの ボタン ＋ かべの ドア で となりの へやへ
+const RDOOR=d=>`<svg viewBox="0 0 60 80"><rect x="6" y="4" width="48" height="72" rx="6" fill="#e8c08a" stroke="#a8784a" stroke-width="4"/><rect x="13" y="11" width="34" height="58" rx="4" fill="#f4d6a8"/><path d="${d<0?'M38 26 L22 40 L38 54':'M22 26 L38 40 L22 54'}" fill="none" stroke="#a8784a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function roomTabs(){const n=roomCount(),i=roomIdx();return n>1?`<div class="rtabs">${[...Array(n)].map((_,k)=>`<button class="${k===i?'on':''}" data-act="roomgo" data-arg="${k}">${roomName(k)}</button>`).join('')}${i?`<button class="redit" data-act="roomkindchg">✏️ かえる</button>`:''}</div>`:''}
+function roomDoors(){const n=roomCount(),i=roomIdx();return n>1?`<button class="rdoor l" data-act="roomgo" data-arg="${(i+n-1)%n}" aria-label="となりの へや">${RDOOR(-1)}</button><button class="rdoor r" data-act="roomgo" data-arg="${(i+1)%n}" aria-label="となりの へや">${RDOOR(1)}</button>`:''}
+function kindPick(i){const ks=roomKinds(),cur=roomGet(i);
+ showPop(`<h3>${cur?'どんな へやに かえる？':'どんな へやに する？'}</h3><div class="kindpick">${ks.map(k=>`<button class="${cur&&cur.kind===k?'on':''}" data-act="roomkind" data-arg="${i}|${k}"><b>${ROOM_KINDS[k].i}</b>${ROOM_KINDS[k].n}</button>`).join('')}</div><div class="muted">${cur?'しゅるいを かえても かぐ は そのまま だよ':'どの かぐ も どの へやにも おけるよ'}</div>${cur?`<button class="big sub" style="margin-top:10px" data-act="roomremake" data-arg="${i}">🧹 からっぽに して つくりなおす</button>`:''}<div class="btns"><button class="big gray" data-act="close">やめる</button></div>`)}
 function home(){
  bookUpdate(); // もくひょうを 1つ たっせい していたら きょうの えほんの ページが ひらく
- return `<div class="card room">${bubble?`<div class="bubble">${bubble}</div>`:''}${roomSVG(S,homeMood,homeMood==='happy'?'hop':'sway')}<a class="todoor" href="machi/index.html" aria-label="まちへ でる">${DOOR_SVG}<span>まちへ</span></a>${petLayer()}</div>
+ return `${roomTabs()}<div class="card room">${bubble?`<div class="bubble">${bubble}</div>`:''}${roomSVG(roomView(),homeMood,homeMood==='happy'?'hop':'sway',roomChars())}<a class="todoor" href="machi/index.html" aria-label="まちへ でる">${DOOR_SVG}<span>まちへ</span></a>${roomDoors()}${petLayer()}</div>
  <div class="minirow">${hmMini()}${petMini()}${bookMini()}</div>${goalsCard()}
  <button class="big" data-act="go" data-arg="study">おべんきょう する ▶</button>
  <p class="muted">キャラを タップしてみてね</p>`}
@@ -159,7 +170,7 @@ async function learnLoad(){
  STREAK={n,week:[...Array(7)].map((_,i)=>days.has(LH.dayKey(+t0-(6-i)*864e5))),today:days.has(LH.dayKey(+t0))};
  if(view==='home')render();goalsCheck()}
 /* ---------- ずっと つづけた ごほうび ---------- */
-const STREAK_GOALS=[{n:3,pts:20},{n:7,item:'h_gambaricrown'},{n:14,pts:50},{n:30,item:'u_bigtrophy'}];
+const STREAK_GOALS=[{n:3,pts:20},{n:7,item:'h_gambaricrown'},{n:14,pts:50},{n:30,item:'u_bigtrophy'},{n:60,item:'c_fawn'}];
 function streakCard(){
  if(!STREAK)return '';const nx=STREAK_GOALS.find(g=>!S.streakGot.includes(g.n));
  const lab=['日','月','火','水','木','金','土'],t0=new Date();
@@ -196,12 +207,13 @@ function secretCheck(){
  save();sBuy();setTimeout(sBuy,450);render();
  const pic=['char','outfit','hat','acc'].includes(it.cat)?charSVG({...S.equip,[it.cat]:it.id},'happy','hop'):thumb(it);
  showPop(`<div class="srlabel">🔒 ひみつの ${it.cat==='char'?'なかま':'アイテム'} 🔓</div><div class="gprev sr">${pic}</div><h3>${it.name}</h3>
- <div>テストに ${it.secret}かい ごうかく したから<br>${it.cat==='char'?'あいに きて くれたよ！':'とどいたよ！'}</div>
+ <div>${it.unlock?UNLOCKS[it.unlock].t+'から':`テストに ${it.secret}かい ごうかく したから`}<br>${it.cat==='char'?'あいに きて くれたよ！':'とどいたよ！'}</div>
  <div class="btns"><button class="big gray" data-act="close">とじる</button><button class="big" data-act="gwear" data-arg="${it.id}">つけてみる</button></div>`);
  $('#ov .pop').classList.add('sr');return true}
 function secretInfo(id){
  const it=ITEM[id],n=passCount();
- showPop(`<div style="width:120px;margin:0 auto" class="sil">${thumb(it)}</div><h3>？？？</h3><div>🏆 テストに <b>${it.secret}かい</b> ごうかく すると<br>${it.cat==='char'?'ひみつの なかまが あいに くるよ！':'ひみつの アイテムが もらえるよ！'}</div>
+ if(!it.secret)return showPop(`<div style="width:120px;margin:0 auto" class="sil">${thumb(it)}</div><h3>？？？</h3><div>${it.unlock?UNLOCKS[it.unlock].t+'ら':`📅 がんばり カレンダーで ${it.streak}にち れんぞく に なったら`}<br>${it.cat==='char'?'ひみつの なかまが あいに くるよ！':'ひみつの アイテムが もらえるよ！'}</div><div class="btns"><button class="big gray" data-act="close">とじる</button></div>`);
+ showPop(`<div style="width:120px;margin:0 auto" class="sil">${thumb(it)}</div><h3>？？？</h3><div>🏆 テストに <b>${it.secret}かい</b> ごうかく すると${it.after&&!S.owned.includes(it.after)?`<br>（${ITEM[it.after].name} が なかまに なったら）`:''}<br>${it.cat==='char'?'ひみつの なかまが あいに くるよ！':'ひみつの アイテムが もらえるよ！'}</div>
  <div class="stars" style="margin:8px 0;font-size:18px">いま ${n}かい ／ あと ${Math.max(0,it.secret-n)}かい</div>
  <div class="btns"><button class="big gray" data-act="close">とじる</button><button class="big" data-act="close" data-arg="study">おべんきょう ▶</button></div>`)}
 function study(){
@@ -265,18 +277,21 @@ function reveal(it,sr,dup){
  if(sr)$('#ov .pop').classList.add('sr')}
 
 function shop(){
- const list=shopCat==='special'?ITEMS.filter(i=>i.special).sort((a,b)=>(b.cat==='char')-(a.cat==='char')):ITEMS.filter(i=>i.cat===shopCat&&i.price>0).sort((a,b)=>(!!a.dream)-(!!b.dream)),tl=ITEMS.filter(i=>i.cat===shopCat&&i.test);
+ const list=shopCat==='special'?ITEMS.filter(i=>i.special).sort((a,b)=>(b.cat==='char')-(a.cat==='char')):ITEMS.filter(i=>i.cat===shopCat&&i.price>0&&(!i.castle||castleShop()||S.owned.includes(i.id))).sort((a,b)=>(!!a.dream)-(!!b.dream)),tl=ITEMS.filter(i=>i.cat===shopCat&&i.test);
  const card=it=>{const own=S.owned.includes(it.id);return `<button class="item ${own?'own':''} ${it.dream?'dream':it.special?'sp':''}" data-act="buy" data-arg="${it.id}">${thumb(it)}<div class="n">${it.name}</div><div class="p">${own?'✔ もってる':'⭐'+it.price}</div></button>`};
  const n=passCount(),sec=shopCat==='special'||shopCat==='char'?SECRETS.filter(i=>shopCat==='special'||i.cat==='char'):[];
  const dreams=shopCat==='special'?ITEMS.filter(i=>i.dream).sort((a,b)=>a.price-b.price):[];
  return `<h2>おみせ</h2>${tabs(CATS,shopCat,'shopcat')}
  ${dreams.length?`<h2 class="dreamh">🌈 <span class="gt">ゆめの ごほうび</span> <small>⭐1000〜</small></h2><div class="items">${dreams.map(card).join('')}</div>
- <h2 class="sech">🔒 ひみつの なかま <small>🏆テストに ごうかく すると あえる（いま ${n}かい）</small></h2><div class="items">${sec.map(it=>{const own=S.owned.includes(it.id);return own?`<button class="item own secret" data-act="buy" data-arg="${it.id}">${thumb(it)}<div class="n">${it.name}</div><div class="p">✔ もってる</div></button>`:`<button class="item secret lock" data-act="sinfo" data-arg="${it.id}"><div class="sil">${thumb(it)}</div><div class="n">？？？</div><div class="p">🏆 ${it.secret}かい ごうかく</div></button>`}).join('')}</div>
+ <h2 class="sech">🔒 ひみつの なかま <small>🏆テストに ごうかく すると あえる（いま ${n}かい）</small></h2><div class="items">${sec.map(it=>{const own=S.owned.includes(it.id);return own?`<button class="item own secret" data-act="buy" data-arg="${it.id}">${thumb(it)}<div class="n">${it.name}</div><div class="p">✔ もってる</div></button>`:`<button class="item secret lock" data-act="sinfo" data-arg="${it.id}"><div class="sil">${thumb(it)}</div><div class="n">？？？</div><div class="p">${lockHint(it)}</div></button>`}).join('')}</div>
  <h2 style="font-size:15px;margin-top:16px">✨ スペシャル</h2>`:''}
- ${shopCat==='special'?'<p class="muted">✨ とっても とくべつな アイテム。おべんきょうを がんばって ためよう！</p>':''}${shopCat==='char'?'<p class="muted">🐾 あたらしい なかまを むかえよう！ ふくも そのまま きられるよ</p>':''}<div class="items">
+ ${shopCat==='special'?`<p class="muted">✨ とっても とくべつな アイテム。おべんきょうを がんばって ためよう！</p>${expandCard()}`:''}${(shopCat==='furn'||shopCat==='wall'||shopCat==='floor')&&!castleShop()&&ITEMS.some(i=>i.castle&&i.cat===shopCat&&!S.owned.includes(i.id))?'<p class="muted">👑 まちの おしろの おうちに だれかが すむと、おしろの アイテムが ならぶよ</p>':''}${shopCat==='char'?'<p class="muted">🐾 あたらしい なかまを むかえよう！ ふくも そのまま きられるよ</p>':''}<div class="items">
  ${list.map(card).join('')}
- </div>${shopCat==='char'&&sec.length?`<h2 class="sech">🔒 ひみつの なかま <small>🏆テストに ごうかく すると あえる（いま ${n}かい）</small></h2><div class="items">${sec.map(it=>S.owned.includes(it.id)?card(it):`<button class="item secret lock" data-act="sinfo" data-arg="${it.id}"><div class="sil">${thumb(it)}</div><div class="n">？？？</div><div class="p">🏆 ${it.secret}かい ごうかく</div></button>`).join('')}</div>`:''}${tl.length?`<h2 style="font-size:15px;margin-top:16px">🏆 テストで もらえる アイテム</h2><div class="items">
+ </div>${shopCat==='char'&&sec.length?`<h2 class="sech">🔒 ひみつの なかま <small>🏆テストに ごうかく すると あえる（いま ${n}かい）</small></h2><div class="items">${sec.map(it=>S.owned.includes(it.id)?card(it):`<button class="item secret lock" data-act="sinfo" data-arg="${it.id}"><div class="sil">${thumb(it)}</div><div class="n">？？？</div><div class="p">${lockHint(it)}</div></button>`).join('')}</div>`:''}${tl.length?`<h2 style="font-size:15px;margin-top:16px">🏆 テストで もらえる アイテム</h2><div class="items">
  ${tl.map(it=>{const own=S.owned.includes(it.id);return `<button class="item ${own?'own':'lock'}" data-act="${own?'buy':'tinfo'}" data-arg="${own?it.id:it.test}">${thumb(it)}<div class="n">${it.name}</div><div class="p">${own?'✔ もってる':'🏆 テストで ゲット'}</div></button>`}).join('')}</div>`:''}`}
+// モコの おうちを ひろげる（3へやめ ⭐1500・4へやめ ⭐3000）。まちの いえ は いえの しゅるいで きまる
+const expandPrice=()=>S.baseRoomMax<3?1500:S.baseRoomMax<4?3000:0;
+function expandCard(){const p=expandPrice();return `<div class="items"><button class="item sp ${p?'':'own'}" data-act="${p?'expand':'go'}" data-arg="home"><svg viewBox="0 0 100 100"><path d="M14 50 L50 18 L86 50 Z" fill="#ff8fb1" stroke="#c84a7a" stroke-width="4" stroke-linejoin="round"/><rect x="22" y="48" width="56" height="40" fill="#fff4e0" stroke="#c8a27a" stroke-width="4"/><rect x="30" y="58" width="14" height="14" fill="#bfe6ff"/><rect x="56" y="58" width="14" height="14" fill="#bfe6ff"/><path d="M76 22 v20 M66 32 h20" stroke="#4ab070" stroke-width="7" stroke-linecap="round"/></svg><div class="n">おうちを ひろげる（${S.baseRoomMax}へや）</div><div class="p">${p?'⭐'+p:'✔ 4へや'}</div></button></div>`}
 function testInfo(key){
  const {tid,lv}=parseKey(key),it=testItem(key),sub=KTYPE[tid]?'k':ETYPE[tid]?'e':'t';
  const T={t:[TYPE,'types','さんすう','sansu'],k:[KTYPE,'ktypes','こくご','kokugo'],e:[ETYPE,'etypes','えいご','eigo']}[sub],on=S.settings[T[1]][tid].on;
@@ -285,27 +300,31 @@ function testInfo(key){
 function buy(id){
  const it=ITEM[id];
  if(it.secret&&!S.owned.includes(id))return secretInfo(id);
- if(S.owned.includes(id)){wear(id);showPop(`${it.cat==='furn'||it.cat==='wall'||it.cat==='floor'?'':charSVG(S.equip,'happy','hop')}<h3>${it.name}</h3><div>${it.cat==='furn'?(S.furn.includes(id)?'おへやに おいたよ！':'おへやから しまったよ'):it.cat==='char'?'いっしょに あそぼう！':'つけたよ！'}</div><div class="btns"><button class="big" data-act="close">OK</button></div>`);return}
+ if(S.owned.includes(id)){wear(id);showPop(`${it.cat==='furn'||it.cat==='wall'||it.cat==='floor'?'':charSVG(S.equip,'happy','hop')}<h3>${it.name}</h3><div>${it.cat==='furn'?(roomHas(id)?'おへやに おいたよ！':'おへやから しまったよ'):it.cat==='char'?'いっしょに あそぼう！':'つけたよ！'}</div><div class="btns"><button class="big" data-act="close">OK</button></div>`);return}
  if(S.points<it.price){sNg();showPop(`${charSVG(S.equip,'oops')}<h3>あと ⭐${it.price-S.points}</h3><div>おべんきょうで ポイントを ためよう！</div><div class="btns"><button class="big gray" data-act="close">とじる</button><button class="big" data-act="close" data-arg="study">おべんきょう ▶</button></div>`);return}
  showPop(`<div style="width:130px;margin:0 auto">${thumb(it)}</div><h3>${it.special?'✨ ':''}${it.name}</h3><div>⭐${it.price} で ${it.cat==='char'?'なかまに する':'かう'}？</div><div class="btns"><button class="big gray" data-act="close">やめる</button><button class="big" data-act="dobuy" data-arg="${id}">かう！</button></div>`)}
 function doBuy(id){
  const it=ITEM[id];if(S.owned.includes(id)||S.points<it.price)return closePop();
  S.points-=it.price;S.owned.push(id);
- if(it.cat==='furn'){if(!S.furn.includes(id))S.furn.push(id)}else equipItem(id);
+ if(it.cat==='furn'||it.cat==='wall'||it.cat==='floor')roomSetItem(id,true);else equipItem(id); // いま みている へや に おく
  save();sBuy();
- showPop(`<div style="width:220px;margin:0 auto">${it.cat==='furn'||it.cat==='wall'||it.cat==='floor'?roomSVG(S,'happy','hop'):charSVG(S.equip,'happy','hop')}</div><h3>かったよ！</h3><div>${it.cat==='char'?`🎉 ${it.name} が なかまに なったよ！`:it.name+(it.cat==='furn'?' を おへやに おいたよ':' に きがえたよ')}</div><div class="btns"><button class="big" data-act="close">やったー！</button></div>`);render()}
+ showPop(`<div style="width:220px;margin:0 auto">${it.cat==='furn'||it.cat==='wall'||it.cat==='floor'?roomSVG(roomView(),'happy','hop'):charSVG(S.equip,'happy','hop')}</div><h3>かったよ！</h3><div>${it.cat==='char'?`🎉 ${it.name} が なかまに なったよ！`:it.name+(it.cat==='furn'?' を おへやに おいたよ':' に きがえたよ')}</div><div class="btns"><button class="big" data-act="close">やったー！</button></div>`);render()}
 function wear(id){
  const it=ITEM[id];
- if(it.cat==='furn'){S.furn=S.furn.includes(id)?S.furn.filter(x=>x!==id):[...S.furn,id]}
+ if(it.cat==='furn'||it.cat==='wall'||it.cat==='floor')roomSetItem(id); // いま みている へや
  else equipItem(id);
  save();sTap();render()}
+// 2ばんめ いこう の へや：あそびに きている なかま（2にん まで）
+function guestSec(){if(!roomIdx())return '';const g=roomCur().guests||[],own=ITEMS.filter(i=>i.cat==='char'&&S.owned.includes(i.id)&&i.id!==S.equip.char);
+ return `<h2 style="font-size:15px">🐾 あそびに きている なかま <small>（2にん まで）</small></h2><div class="items">${own.map(it=>{const on=g.includes(it.id);return `<button class="item ${on?'sel':''}" data-act="guest" data-arg="${it.id}">${thumb(it)}<div class="n">${it.name.split(' ').pop()}</div><div class="p">${on?'きてるよ':''}</div></button>`}).join('')}</div>`}
 function dress(){
- const sec=(cat,label)=>{const own=ITEMS.filter(i=>i.cat===cat&&S.owned.includes(i.id));
-  return `<h2 style="font-size:15px">${label}</h2><div class="items">${own.map(it=>{const sel=cat==='furn'?S.furn.includes(it.id):S.equip[cat]===it.id;
+ const rec=(ROOM_KINDS[(roomCur()||{}).kind]||{}).rec||[],rk=it=>{const k=rec.indexOf(it.id);return k<0?99:k};
+ const sec=(cat,label)=>{const own=ITEMS.filter(i=>i.cat===cat&&S.owned.includes(i.id));if(cat==='furn'&&rec.length)own.sort((a,b)=>rk(a)-rk(b)); // その へやの おすすめ を さきに
+  return `<h2 style="font-size:15px">${label}</h2><div class="items">${own.map(it=>{const sel=cat==='furn'||cat==='wall'||cat==='floor'?roomHas(it.id):S.equip[cat]===it.id;
    return `<button class="item ${sel?'sel':''}" data-act="wear" data-arg="${it.id}">${it.price===0&&['outfit','hat','acc'].includes(cat)?`<svg viewBox="0 0 100 100"><text x="50" y="62" text-anchor="middle" font-size="30" fill="#c9bcbc">なし</text></svg>`:thumb(it)}<div class="n">${it.name}</div>${cat==='furn'?`<div class="p">${sel?'おいてる':'しまってる'}</div>`:''}</button>`}).join('')||'<p class="muted">おみせで かってね</p>'}</div>`};
  let body;
  if(dressTab==='moko') body=`<div class="card preview dpv">${charSVG(S.equip,'happy','sway')}</div><div class="dlist" data-tab="${dressTab}">${sec('char','🐾 キャラ')}<p class="muted" style="text-align:left;margin-top:-4px">キャラごとに ふくを おぼえているよ。キャラを かえると その キャラの ふくに きがえるよ</p>${sec('outfit','👗 ふく')}${sec('hat','👒 ぼうし')}${sec('acc','🎈 こもの')}</div>`;
- else body=`<div class="card room dpv">${roomSVG(S)}</div><div class="dlist" data-tab="${dressTab}">${sec('wall','🧱 かべ')}${sec('floor','🟫 ゆか')}${S.owned.some(i=>ITEM[i].cat==='furn')?sec('furn','🪴 かぐ（タップで おく／しまう）'):'<h2 style="font-size:15px">🪴 かぐ</h2><p class="muted">おみせで かってね</p>'}</div>`;
+ else body=`<div class="card room dpv">${roomSVG(roomView(),'normal','sway',roomChars())}</div>${roomTabs()}${roomIdx()?`<div class="rkind">${roomName(roomIdx())} を もようがえ <button data-act="roomkindchg">しゅるいを かえる</button></div>`:''}<div class="dlist" data-tab="${dressTab}">${sec('wall','🧱 かべ')}${sec('floor','🟫 ゆか')}${S.owned.some(i=>ITEM[i].cat==='furn')?sec('furn','🪴 かぐ（タップで おく／しまう）'):'<h2 style="font-size:15px">🪴 かぐ</h2><p class="muted">おみせで かってね</p>'}${guestSec()}</div>`;
  return tabs([['moko','🐾 キャラ・ふく'],['room','🏠 おへや']],dressTab,'dresstab')+body}
 
 
@@ -435,7 +454,16 @@ Object.assign(ACT,{
  dobuy:a=>doBuy(a),
  wear:a=>wear(a),
  close:a=>{closePop();if(a)go(a);setTimeout(goalsCheck,200)},
- pet:()=>{if(view!=='home')return;bubble=LINES[r(0,LINES.length-1)];homeMood='happy';sOk();render();clearTimeout(ACT._t);ACT._t=setTimeout(()=>{homeMood='normal';bubble='';if(view==='home')render()},2200)},
+ roomgo:a=>{const i=+a;if(i&&!roomGet(i))return kindPick(i);S.roomAt=i;save();sTap();render()},
+ roomkind:a=>{const [i,k]=a.split('|');roomMake(+i,k);closePop();sOk();render()},
+ roomkindchg:()=>kindPick(roomIdx()),
+ roomremake:a=>showPop(`<h3>🧹 この へやを つくりなおす？</h3><div>${roomName(+a)} の かべ・ゆか・かぐ・あそびに きている なかま を ぜんぶ はずして、さいしょから えらびなおすよ。<br><small>（かった かぐ は なくならないよ）</small></div><div class="btns"><button class="big gray" data-act="roomkindchg">やめる</button><button class="big" data-act="doremake" data-arg="${a}">つくりなおす</button></div>`),
+ doremake:a=>{roomRemake(+a);sTap();kindPick(+a)},
+ guest:a=>{roomGuest(a);sTap();render()},
+ expand:()=>{const p=expandPrice();if(!p)return;if(S.points<p){sNg();return showPop(`${charSVG(S.equip,'oops')}<h3>あと ⭐${p-S.points}</h3><div>おべんきょうで ポイントを ためよう！</div><div class="btns"><button class="big gray" data-act="close">とじる</button></div>`)}
+  showPop(`<h3>🏠 おうちを ひろげる</h3><div>⭐${p} で モコの おうちに へやを 1つ ふやす？<br><small>（いま ${S.baseRoomMax}へや → ${S.baseRoomMax+1}へや）</small></div><div class="btns"><button class="big gray" data-act="close">やめる</button><button class="big" data-act="doexpand">ひろげる！</button></div>`)},
+ doexpand:()=>{const p=expandPrice();if(!p||S.points<p)return closePop();S.points-=p;S.baseRoomMax++;save();sBuy();closePop();showPop(`<h3>🎉 へやが ふえたよ！</h3><div>モコの おうちは ${S.baseRoomMax}へや に なったよ。おへやの うえの ボタンで いってみよう！</div><div class="btns"><button class="big" data-act="close">やったー！</button></div>`);render()},
+ pet:()=>{if(view!=='home')return;const cs=(roomChars()||[S.equip]).map(e=>e.char);bubble=cs.includes('c_lulucana')&&cs.includes('c_lulucanadark')?'ひかりと かげ、ふたりで ひとつ！✨':LINES[r(0,LINES.length-1)];homeMood='happy';sOk();render();clearTimeout(ACT._t);ACT._t=setTimeout(()=>{homeMood='normal';bubble='';if(view==='home')render()},2200)},
  gate,gateok:gateOk,
  tg:a=>{S.settings.types[a].on=!S.settings.types[a].on;save();sTap();render()},
  ktg:a=>{S.settings.ktypes[a].on=!S.settings.ktypes[a].on;save();sTap();render()},
@@ -443,7 +471,7 @@ Object.assign(ACT,{
  spin,
  gtg:()=>{S.settings.gachaOn=!S.settings.gachaOn;save();sTap();render()},
  pgtg:()=>{S.settings.pracGoal=!S.settings.pracGoal;save();sTap();render()},
- gwear:a=>{closePop();const it=ITEM[a];if(it.cat==='furn'){if(!S.furn.includes(a))S.furn.push(a)}else equipItem(a);save();sTap();if(it.cat==='furn'||it.cat==='wall'||it.cat==='floor')go('home');else{dressTab='moko';go('dress')}},
+ gwear:a=>{closePop();const it=ITEM[a];if(it.cat==='furn'||it.cat==='wall'||it.cat==='floor')roomSetItem(a,true);else equipItem(a);save();sTap();if(it.cat==='furn'||it.cat==='wall'||it.cat==='floor')go('home');else{dressTab='moko';go('dress')}},
  tscale:a=>{S.settings.testScale=Number(a);save();sTap();render()},
  snd:()=>{S.settings.sound=!S.settings.sound;save();render()},
  admintg:()=>{const on=!ADMIN();showPop(`<h3>🔑 管理者モードを ${on?'オン':'オフ'}に しますか？</h3><div style="text-align:left;font-size:14px">${on?'すべての アイテム・テスト・ステージ・まちの パーツと とちが つかえる ように なります。いまの もちものは 控えに のこして、オフに したとき もどします。':'もちものを 管理者モードに する まえに もどします（オンの あいだに もらった ごほうびは のこります）。着ている・かざっている ものが もっていない ものなら はずします。'}</div><div class="btns"><button class="big gray" data-act="close">やめる</button><button class="big" data-act="adminyes" data-arg="${on?1:0}">${on?'オンに する':'オフに する'}</button></div>`)},

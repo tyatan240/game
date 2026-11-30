@@ -40,6 +40,7 @@
 - IndexedDB との二重化：起動時に両方を見て `t` が新しいほうを採用（localStorage が空なら IndexedDB を採用）。`pagehide`・`visibilitychange` でも保存。iOS Safari で localStorage の書き込みが遅れて消える対策。
 - 他の部屋で増えたポイントは、ページ読込時と `pageshow`（戻る）・`storage` イベントで取り込む（`resync()`、`t` が新しい場合のみ）。
 - `baseRoom`（`{wall,floor,furn}`）・`roomOwner`（まちの家の id か null）：おへやと まちの家の なかを つなぐ（`common/roomlink.js`。家の ない キャラの おへやを `baseRoom` に とっておく）。2026-11 追加。
+- `baseRooms`（`[{kind,wall,floor,furn,guests}|null]`、モコの おうちの 2ばんめ いこうの へや）・`baseRoomMax`（2〜4。おみせで ひろげる）・`roomAt`（いま みている へや）：へやを ふやす（docs/house-rooms-spec.md）。1ばんめ の へや は いままでどおり `equip.wall`・`equip.floor`・`furn`。2026-11 追加。まちの いえ は `moko-town-v1` の `objects[].rooms`（おなじ かたち）。
 - バックアップ：⚙️設定 →「データの ひきつぎ」。`S` を JSON → Base64 にしたコード。読込は `merge()` を通す。
 - まるごと バックアップ：⚙️設定 →「まるごと バックアップ（ファイル）」。`{format:'moko-house-backup', version:1, savedAt, data:{moko-math-v1, piko-prog-v1, abc-adventure-v1, robomoko-build-v1, moko-town-v1, moko-dungeon-v1（2026-11 に追加。前のファイルには ない）, moko-oekaki-v1, moko-chizu-v1（2026-11 に追加）}, history:学習記録}` の JSON ファイル。
   復元は 中身を確認してから、ファイルにある部屋のデータを それぞれの保存キーに書き戻す（おうちは `merge()`＋`save()`、ほかは `t` を今にして localStorage と IndexedDB へ）。学習記録は今の記録に足す（同じIDは足さない）。
