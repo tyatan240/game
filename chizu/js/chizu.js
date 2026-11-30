@@ -611,7 +611,15 @@
   }
 
   /* ---------- 🎲 りょこう すごろく（docs/chizu-learn-spec.md §3）---------- */
-  // ド・ロボーも モコと おなじ サイコロ（1〜6）。2026-11 ユーザー：よわすぎる ので つよさの きりかえは なし（P.robo は のこす だけ）
+  // ド・ロボーの つよさ（2026-11 ユーザー）：やさしい＝サイコロ 1〜4、ふつう＝1〜6、つよい＝1〜6 ＋ クイズの マスで ときどき ＋2
+  const ROBO = { easy: { max: 4, name: 'やさしい' }, normal: { max: 6, name: 'ふつう' }, hard: { max: 6, name: 'つよい', quiz: true } };
+  const roboOf = () => ROBO[P.robo] || ROBO.normal;
+  // のりもの（コードで かく）：しんかんせん・ひこうき
+  const VEH = {
+    rail: `<g><path d="M4 30 C4 18 20 12 44 12 H92 V34 H10 C6 34 4 32 4 30Z" fill="#fff" stroke="#4a5a6a" stroke-width="3" stroke-linejoin="round"/><path d="M8 27 C14 24 24 22 40 22 H92 V27 H8Z" fill="#3a6ac8"/><path d="M20 16 C28 14 36 14 40 14 L40 20 H22Z" fill="#2a3a5a"/>${[52, 64, 76].map(x => `<rect x="${x}" y="15" width="8" height="5" rx="1" fill="#9ad0f0"/>`).join('')}<circle cx="30" cy="36" r="3" fill="#4a5a6a"/><circle cx="78" cy="36" r="3" fill="#4a5a6a"/></g>`,
+    plane: `<g><path d="M8 26 C8 22 14 20 22 20 H80 C92 20 96 24 96 26 C96 28 92 32 80 32 H22 C14 32 8 30 8 26Z" fill="#fff" stroke="#4a6a9a" stroke-width="3"/><path d="M44 22 L30 2 H40 L62 22Z M44 30 L34 50 H44 L62 30Z M14 22 L8 8 H16 L26 22Z" fill="#5aa8e8" stroke="#3a78b8" stroke-width="2" stroke-linejoin="round"/>${[56, 64, 72, 80].map(x => `<circle cx="${x}" cy="26" r="2.2" fill="#9ad0f0"/>`).join('')}</g>`,
+  };
+  const VNAME = { rail: 'しんかんせん', plane: 'ひこうき' }, VPLACE = { rail: 'えき', plane: 'くうこう' };
   const GREET = { JPN: 'こんにちは', KOR: 'アンニョンハセヨ', CHN: 'ニーハオ', RUS: 'ズドラーストヴィチェ', USA: 'ハロー', GBR: 'ハロー', CAN: 'ハロー', AUS: 'ハロー', NZL: 'ハロー', BRA: 'オラ', MEX: 'オラ', PER: 'オラ', FRA: 'ボンジュール', ITA: 'ボンジョルノ', DEU: 'グーテン ターク', NLD: 'ハロー', FIN: 'モイ', IND: 'ナマステ', THA: 'サワディー', PHL: 'クムスタ', SAU: 'アッサラーム アライクム', EGY: 'アッサラーム アライクム', KEN: 'ジャンボ' };
   const placeName = id => /^JP-/.test(id) ? PREF[id].name : (WORLD_NAME[id] || (COUNTRY[id] || {}).name || id);
   const placeItems = id => /^JP-/.test(id) ? uniqItems(id) : [...(COUNTRY[id] ? [[COUNTRY[id].art, COUNTRY[id].good]] : []), ...(WORLD_INFO[id] || [])];
@@ -619,7 +627,7 @@
   const roboIn = () => `<g><path d="M50 14 q-6 -10 2 -12 q8 2 2 8" stroke="#6a7a8a" stroke-width="3" fill="none"/><circle cx="52" cy="4" r="4" fill="#ff5a6a"/><rect x="18" y="16" width="64" height="50" rx="20" fill="#a8b4c4" stroke="#5a6a7a" stroke-width="4"/><rect x="18" y="30" width="64" height="16" fill="#2a2a3a"/><circle cx="38" cy="38" r="6" fill="#fff"/><circle cx="62" cy="38" r="6" fill="#fff"/><circle cx="39" cy="39" r="3" fill="#2a2a3a"/><circle cx="63" cy="39" r="3" fill="#2a2a3a"/><path d="M38 54 q12 8 24 0" stroke="#2a2a3a" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="28" y="66" width="44" height="26" rx="10" fill="#8a96a8" stroke="#5a6a7a" stroke-width="4"/><rect x="40" y="72" width="20" height="10" rx="3" fill="#ffd34f"/><path d="M28 74 l-12 8 M72 74 l12 8" stroke="#5a6a7a" stroke-width="5" stroke-linecap="round"/></g>`;
   const roboSVG = (w = 80) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 96" width="${w}" height="${w * .96}">${roboIn()}</svg>`;
   const dieSVG = (n, w = 64) => { const P = { 1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[26, 26], [50, 50], [74, 74]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]], 5: [[26, 26], [74, 26], [50, 50], [26, 74], [74, 74]], 6: [[28, 24], [72, 24], [28, 50], [72, 50], [28, 76], [72, 76]] }[n] || []; return `<svg viewBox="0 0 100 100" width="${w}" height="${w}"><rect x="6" y="6" width="88" height="88" rx="18" fill="#fff" stroke="#c4d0dc" stroke-width="5"/>${P.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="${n === 1 ? '#e8403a' : '#3a3a4a'}"/>`).join('')}</svg>`; };
-  const SQ = { quiz: { c: '#5aa8e8', t: '?' }, star: { c: '#ffc830', t: '★' }, jet: { c: '#7ad0a0', t: '≫' }, storm: { c: '#9a8ac8', t: '〜' }, trick: { c: '#e8705a', t: '!' }, normal: { c: '#fff', t: '' } };
+  const SQ = { station: { c: '#ffe0e8', t: '' }, airport: { c: '#dceeff', t: '' }, arrive: { c: '#f2f4f8', t: '' }, ride: { c: '#fff', t: '' }, quiz: { c: '#5aa8e8', t: '?' }, star: { c: '#ffc830', t: '★' }, jet: { c: '#7ad0a0', t: '≫' }, storm: { c: '#9a8ac8', t: '〜' }, trick: { c: '#e8705a', t: '!' }, normal: { c: '#fff', t: '' } };
   const SQNAME = { quiz: 'クイズ（せいかいで ＋2）', star: '⭐ ＋1', jet: 'ジェット（＋3）', storm: 'あらし（1かい やすみ）', trick: 'ド・ロボーの いたずら' };
   const maxIdx = L => { let k = 0; while (k < L.length - 1 && (P.steps[L[k].id] && P.steps[L[k].id].passed || isAdmin())) k++; return k; };
   // もくてきち：ぜんぶの けん（47）と くに（23）から（すんでいる ところ いがい）。まだ おみやげを もらって いない ところを さきに
@@ -652,6 +660,7 @@
         <button class="wide trip" data-act="czTripGo" data-arg="move">🏡 ひっこし <small>すむ ところが かわる・まちの けしきも</small></button>
         <button class="wide pass" data-act="czShelf">🎁 おみやげ だな <small>${P.souv.length}こ</small></button>
       </div>
+      <div class="robosel">ド・ロボーの つよさ：${Object.keys(ROBO).map(k => `<button class="${(P.robo || 'normal') === k ? 'on' : ''}" data-act="czRobo" data-arg="${k}">${ROBO[k].name}</button>`).join('')}<small>${{ easy: 'ド・ロボーの サイコロは 1〜4', normal: 'ド・ロボーの サイコロは 1〜6', hard: 'サイコロ 1〜6。クイズの マスで ときどき ＋2' }[P.robo || 'normal']}</small></div>
       <p class="tip">かち ${T.win || 0}　まけ ${T.lose || 0}</p>`;
   }
   // すんでいる ところを えらぶ：にほんの けん か、ゆうめいな ものが ある くに
@@ -694,7 +703,10 @@
   function newBoard(mode, dest) {
     const world = boardWorld(P.home, dest); ensureMap(world);
     const A = posOf(P.home, world), B = posOf(dest, world), d = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
-    const N = Math.max(10, Math.min(18, Math.round(d / (world === 'jp' ? 40 : 45)) + 9));
+    // のりもの：がいこくは ひこうき。にほんの なかは とおければ しんかんせん、ほっかいどう・おきなわ・とても とおい ときは ひこうき
+    const far = ['JP-01', 'JP-47'].includes(P.home) || ['JP-01', 'JP-47'].includes(dest);
+    const tr = world === 'w' ? 'plane' : far || d > 520 ? 'plane' : d > 110 ? 'rail' : null;
+    const N = Math.max(10, Math.min(tr ? 22 : 18, Math.round(d / (world === 'jp' ? 40 : 45)) + 9 + (tr ? 4 : 0)));
     // ちかい ところでも マスが つまらない ように、くねくね みちに する（マスの あいだ やく 14〜16）
     const nx = -(B[1] - A[1]) / d, ny = (B[0] - A[0]) / d, gap = world === 'jp' ? 14 : 16;
     const make = amp => { const ps = []; for (let i = 0; i <= 200; i++) { const t = i / 200, o = d * .18 * 4 * t * (1 - t) + amp * Math.sin(t * Math.PI * 2); ps.push([A[0] + (B[0] - A[0]) * t + nx * o, A[1] + (B[1] - A[1]) * t + ny * o]); } return ps; };
@@ -706,8 +718,13 @@
     pts.push(dense[dense.length - 1]);
     for (let i = 0; i < pts.length; i++) pts[i] = pts[i].map(v => +v.toFixed(1));
     const sq = pts.map((_, i) => { if (i < 2 || i >= N) return 'normal'; const r = Math.random(); return r < .32 ? 'quiz' : r < .44 ? 'star' : r < .54 ? 'jet' : r < .64 ? 'storm' : r < .74 ? 'trick' : 'normal'; });
-    if (sq.filter(x => x === 'quiz').length < 2) { sq[3] = 'quiz'; sq[Math.floor(N * .7)] = 'quiz'; }
-    return { mode, dest, home: P.home, world, pts, sq, N, me: 0, robo: 0, meRest: 0, roboRest: 0, at: Date.now() };
+    let T2 = null;
+    if (tr) {   // えき（くうこう）→ のりもの → おりる えき（くうこう）
+      const a = Math.round(N * .3), b = Math.round(N * .72); T2 = { kind: tr, s: a, e: b };
+      sq[a] = tr === 'rail' ? 'station' : 'airport'; for (let i = a + 1; i < b; i++) sq[i] = 'ride'; sq[b] = 'arrive';
+      if (sq.filter(x => x === 'quiz').length < 2) { sq[Math.max(2, a - 1)] = 'quiz'; sq[Math.min(N - 1, b + 1)] = 'quiz'; }
+    } else if (sq.filter(x => x === 'quiz').length < 2) { sq[3] = 'quiz'; sq[Math.floor(N * .7)] = 'quiz'; }
+    return { mode, dest, home: P.home, world, pts, sq, N, tr: T2, me: 0, robo: 0, meRest: 0, roboRest: 0, at: Date.now() };
   }
   const clearBoard = () => { const b = $id('board'); if (b) b.remove(); };
   function drawBoard() {
@@ -717,8 +734,11 @@
     T.r = r; colorEnds();
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'board';
     g.innerHTML = `<polyline points="${T.pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#fff" stroke-width="${(r * .5).toFixed(2)}" stroke-dasharray="${r * .6} ${r * .4}" stroke-linecap="round" opacity=".9"/>
-      ${T.pts.map((p, i) => { const k = i === 0 ? 'home' : i === T.N ? 'goal' : T.sq[i], c = k === 'home' ? '#ff8fb1' : k === 'goal' ? '#ffd46a' : SQ[k].c, rr = (k === 'home' || k === 'goal') ? r * 1.35 : r;
-        return `<g class="sq"><circle cx="${p[0]}" cy="${p[1]}" r="${rr.toFixed(2)}" fill="${c}" stroke="#4a5a6a" stroke-width="${(r * .16).toFixed(2)}"/>${k === 'home' ? `<path d="M${p[0] - rr * .55} ${p[1] + rr * .5}V${p[1] - rr * .05}L${p[0]} ${p[1] - rr * .6}L${p[0] + rr * .55} ${p[1] - rr * .05}V${p[1] + rr * .5}Z" fill="#fff" stroke="#c84a7a" stroke-width="${(r * .14).toFixed(2)}" stroke-linejoin="round"/>` : k === 'goal' ? `<path d="M${p[0] - rr * .35} ${p[1] + rr * .6}V${p[1] - rr * .65}M${p[0] - rr * .35} ${p[1] - rr * .65}H${p[0] + rr * .5}L${p[0] + rr * .3} ${p[1] - rr * .35}L${p[0] + rr * .5} ${p[1] - rr * .05}H${p[0] - rr * .35}" fill="#e8403a" stroke="#4a3a3a" stroke-width="${(r * .14).toFixed(2)}" stroke-linejoin="round"/>` : SQ[k].t ? `<text x="${p[0]}" y="${(p[1] + rr * .05).toFixed(1)}" font-size="${(rr * 1.15).toFixed(2)}" style="stroke-width:${(r * .15).toFixed(2)}px">${SQ[k].t}</text>` : ''}</g>`; }).join('')}
+      ${T.tr ? (T.tr.kind === 'rail'
+        ? `<polyline points="${T.pts.slice(T.tr.s, T.tr.e + 1).map(p => p.join(',')).join(' ')}" fill="none" stroke="#5a6070" stroke-width="${(r * .9).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${T.pts.slice(T.tr.s, T.tr.e + 1).map(p => p.join(',')).join(' ')}" fill="none" stroke="#fff" stroke-width="${(r * .25).toFixed(2)}" stroke-dasharray="${(r * .5).toFixed(2)} ${(r * .4).toFixed(2)}"/>`
+        : `<polyline points="${T.pts.slice(T.tr.s, T.tr.e + 1).map(p => p.join(',')).join(' ')}" fill="none" stroke="#3a88d8" stroke-width="${(r * .35).toFixed(2)}" stroke-dasharray="${(r * .9).toFixed(2)} ${(r * .6).toFixed(2)}" stroke-linecap="round" opacity=".85"/>`) : ''}
+      ${T.pts.map((p, i) => { if (T.sq[i] === 'ride') return ''; const k = i === 0 ? 'home' : i === T.N ? 'goal' : T.sq[i], c = k === 'home' ? '#ff8fb1' : k === 'goal' ? '#ffd46a' : SQ[k].c, rr = (k === 'home' || k === 'goal') ? r * 1.35 : r;
+        return `<g class="sq"><circle cx="${p[0]}" cy="${p[1]}" r="${rr.toFixed(2)}" fill="${c}" stroke="#4a5a6a" stroke-width="${(r * .16).toFixed(2)}"/>${k === 'home' ? `<path d="M${p[0] - rr * .55} ${p[1] + rr * .5}V${p[1] - rr * .05}L${p[0]} ${p[1] - rr * .6}L${p[0] + rr * .55} ${p[1] - rr * .05}V${p[1] + rr * .5}Z" fill="#fff" stroke="#c84a7a" stroke-width="${(r * .14).toFixed(2)}" stroke-linejoin="round"/>` : k === 'goal' ? `<path d="M${p[0] - rr * .35} ${p[1] + rr * .6}V${p[1] - rr * .65}M${p[0] - rr * .35} ${p[1] - rr * .65}H${p[0] + rr * .5}L${p[0] + rr * .3} ${p[1] - rr * .35}L${p[0] + rr * .5} ${p[1] - rr * .05}H${p[0] - rr * .35}" fill="#e8403a" stroke="#4a3a3a" stroke-width="${(r * .14).toFixed(2)}" stroke-linejoin="round"/>` : (k === 'station' || k === 'airport' || k === 'arrive') ? `<g transform="translate(${(p[0] - rr * .85).toFixed(2)} ${(p[1] - rr * .5).toFixed(2)}) scale(${(rr * 1.7 / 100).toFixed(4)})">${VEH[T.tr.kind]}</g>` : SQ[k].t ? `<text x="${p[0]}" y="${(p[1] + rr * .05).toFixed(1)}" font-size="${(rr * 1.15).toFixed(2)}" style="stroke-width:${(r * .15).toFixed(2)}px">${SQ[k].t}</text>` : ''}</g>`; }).join('')}
       <g id="tkRobo"><g transform="scale(${(r * 2.4 / 100).toFixed(4)})">${roboIn()}</g></g>
       <g id="tkMe"><g transform="scale(${(r * 2.6 / 200).toFixed(4)})">${typeof charInner === 'function' && typeof S !== 'undefined' ? charInner(S.equip, 'happy') : '<circle cx="100" cy="120" r="80" fill="#ffb8d0"/>'}</g></g>`;
     svg.appendChild(g); setView(view); placeTokens();
@@ -739,15 +759,51 @@
       <div class="dice" id="dice">${dieSVG(T.last || 1, 72)}</div>
       <p class="qtext" id="tmsg">${msg || 'サイコロを ふってね'}</p>
       <button class="big next" id="rollBtn" data-act="czRoll">🎲 サイコロを ふる</button>
-      <div class="legend">${Object.keys(SQNAME).map(k => `<span><i style="background:${SQ[k].c}"></i>${SQ[k].t} ${SQNAME[k]}</span>`).join('')}</div>`;
+      <div class="legend">${T.tr ? `<span><i style="background:${T.tr.kind === 'rail' ? '#5a6070' : '#3a88d8'}"></i>${VPLACE[T.tr.kind]}で ${VNAME[T.tr.kind]}に のって びゅーん！（とおると かならず のる）</span>` : ''}${Object.keys(SQNAME).map(k => `<span><i style="background:${SQ[k].c}"></i>${SQ[k].t} ${SQNAME[k]}</span>`).join('')}</div>`;
     if (T.meRest) { $id('rollBtn').textContent = '🌀 やすみ（つぎへ）'; }
   }
   function drawBoardView() { const T = st.trip, xs = T.pts.map(p => p[0]), ys = T.pts.map(p => p[1]), bb = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)]; setView(minSize(pad(bb, Math.max(bb[2], bb[3]) * .15 + 20), T.world === 'jp' ? 160 : 220)); }
   const tmsg = t => { const e = $id('tmsg'); if (e) e.innerHTML = t; };
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  async function stepTo(who, n) {   // 1マスずつ うごく
-    const T = st.trip, dir = Math.sign(n);
-    for (let k = 0; k < Math.abs(n); k++) { T[who] = Math.max(0, T[who] + dir); placeTokens(); snd(sTap); await wait(230); if (T[who] >= T.N) break; }
+  async function stepTo(who, n) {   // 1マスずつ うごく。えき・くうこう を とおると とまって のりものに のる
+    const T = st.trip, dir = Math.sign(n), tr = T.tr;
+    for (let k = 0; k < Math.abs(n); k++) {
+      const nx = Math.max(0, T[who] + dir);
+      if (tr && dir < 0 && nx > tr.s && nx < tr.e) break;   // うしろに もどる ときは のりものの みちには はいらない
+      T[who] = nx; placeTokens(); snd(sTap); await wait(230);
+      if (T[who] >= T.N) break;
+      if (tr && dir > 0 && T[who] === tr.s) { await ride(who); break; }
+    }
+  }
+  // のりものに のる：えき（くうこう）→ おりる ところ まで いっきに。モコの ときは まどから みえた ところ も
+  async function ride(who) {
+    const T = st.trip, tr = T.tr, me = who === 'me', tk = $id(me ? 'tkMe' : 'tkRobo'), r = T.r;
+    T.rides = (T.rides || 0) + 1;
+    const mid = T.pts[Math.round((tr.s + tr.e) / 2)], seen = me ? seenFrom(mid) : null;
+    tmsg(me ? `${tr.kind === 'rail' ? '🚄' : '✈️'} ${VPLACE[tr.kind]}に ついた！ ${VNAME[tr.kind]}に のるよ` : `ド・ロボーも ${VNAME[tr.kind]}に のった！`);
+    if (me) say(`${VPLACE[tr.kind]}に ついた！ ${VNAME[tr.kind]}に のるよ`);
+    await wait(700);
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); $id('board').appendChild(g); if (tk) tk.style.opacity = '0';
+    for (let i = tr.s; i <= tr.e; i++) {
+      const p = T.pts[i], q = T.pts[Math.min(i + 1, tr.e)], a = Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI, flip = Math.abs(a) > 90;
+      g.setAttribute('transform', `translate(${p[0]} ${p[1]}) rotate(${flip ? a + 180 : a}) scale(${flip ? -1 : 1} 1) translate(${-r * 2.5} ${-r * 2.2}) scale(${(r * 5 / 100).toFixed(4)})`);
+      g.innerHTML = VEH[tr.kind] + `<g transform="translate(64 -30) scale(.32)">${me ? (typeof charInner === 'function' && typeof S !== 'undefined' ? charInner(S.equip, 'happy') : '') : roboIn()}</g>`;
+      if (i === Math.round((tr.s + tr.e) / 2) && seen) { tmsg(`まどから <b>${seen.name}</b>の「${seen.item[1]}」が みえたよ！ ${artSVG(seen.item[0], 40)}`); say(`まどから ${seen.name}の ${seen.item[1]}が みえたよ`); }
+      beep(me ? 700 : 500, .05, .05); await wait(me ? 260 : 140);
+    }
+    T[who] = tr.e; g.remove(); if (tk) tk.style.opacity = ''; placeTokens();
+    tmsg(me ? `${VNAME[tr.kind]}を おりたよ！` : `ド・ロボーも ${VNAME[tr.kind]}を おりた！`); await wait(500);
+  }
+  // のりものの まどから みえる ところ（みちの まんなかに いちばん ちかい けん・くに。すんでいる ところ と もくてきち いがい）
+  function seenFrom(pt) {
+    const T = st.trip; let best = null;
+    for (const [id, f] of Object.entries(feat[T.world])) {
+      if (id === T.home || id === T.dest || (T.world === 'w' && id === 'JPN' && /^JP-/.test(T.home))) continue;
+      const items = placeItems(id); if (!items.length) continue;
+      const x = f.lb && f.lb.inside ? f.lb.lx : f.o.lx, y = f.lb && f.lb.inside ? f.lb.ly : f.o.ly, dd = Math.hypot(x - pt[0], y - pt[1]);
+      if (!best || dd < best.d) best = { d: dd, id, name: placeName(id), item: items[0] };
+    }
+    return best;
   }
   async function rollDie(max) { let n = 1; for (let k = 0; k < 7; k++) { n = 1 + (Math.random() * max | 0); const d = $id('dice'); if (d) d.innerHTML = dieSVG(n, 72); await wait(70); } st.trip.last = n; return n; }
   function tripQuiz(id) {   // その ばしょの もんだい（いま おぼえている レベルに あわせる）
@@ -786,10 +842,11 @@
     if (T.roboRest) { T.roboRest = 0; tmsg('ド・ロボーは あらしで やすみ！'); await wait(800); }
     else {
       tmsg('ド・ロボーの ばん…'); await wait(500);
-      const n = await rollDie(6); tmsg(`ド・ロボーは <b>${n}</b>`); await stepTo('robo', n);
+      const n = await rollDie(roboOf().max); tmsg(`ド・ロボーは <b>${n}</b>`); await stepTo('robo', n);
       if (T.robo >= T.N) return finish(false);
       const k = T.sq[T.robo];
       if (k === 'jet') { tmsg('ド・ロボーが ジェットで 3マス！'); await stepTo('robo', 3); if (T.robo >= T.N) return finish(false); }
+      else if (k === 'quiz' && roboOf().quiz && Math.random() < .5) { tmsg('ド・ロボーが クイズに せいかい！ 2マス すすんだ'); await stepTo('robo', 2); if (T.robo >= T.N) return finish(false); }
       else if (k === 'storm') { T.roboRest = 1; tmsg('ド・ロボーは あらしに あった！'); }
       await wait(500);
     }
@@ -860,6 +917,7 @@
     czTripStop: () => { if (st.trip && st.trip.busy) return; P.trip = st.trip; saveP(); toast('つづきは「つづきから」で できるよ'); tripMenu(); },
     czShelf: () => shelf(),
     czSayP: id => say(placeName(id)),
+    czRobo: k => { if (ROBO[k]) { P.robo = k; saveP(); } tripMenu(); },
   });
   $id('worldTabs').addEventListener('click', e => {
     const b = e.target.closest('[data-world]'); if (!b || st.quiz || b.dataset.world === st.world) return;
@@ -870,6 +928,6 @@
   if (/[?&#]w(orld)?=w\b/.test(location.href)) st.world = 'w';
   if (typeof S !== 'undefined' && $id('pts')) $id('pts').textContent = S.points;
   home();
-  window.__cz = { st, P, feat, answer: k => answer(k, side.querySelector(`.choices [data-arg="${k}"]`)), start, home, minLv, lvOf, destPool, roll };
+  window.__cz = { st, P, feat, answer: k => answer(k, side.querySelector(`.choices [data-arg="${k}"]`)), start, home, minLv, lvOf, destPool, roll, newBoard };
   document.body.dataset.ready = '1';
 })();

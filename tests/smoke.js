@@ -857,7 +857,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => __cz.P.home === 'ITA'), 'くにも えらべる（イタリア）');
     await p.click('[data-act=czHome]'); await p.click('[data-act=czHome][data-arg=jp]'); await p.locator('#map path[data-id="JP-27"]').dispatchEvent('click');
     await p.evaluate(() => ACT.czBoard('move|JP-26')); await p.waitForTimeout(200);
-    ok(await p.evaluate(() => __cz.st.trip && __cz.st.trip.N >= 10 && document.querySelectorAll('#board .sq').length === __cz.st.trip.N + 1), 'すごろくの マス（10マス いじょう）');
+    ok(await p.evaluate(() => __cz.st.trip && __cz.st.trip.N >= 10 && document.querySelectorAll('#board .sq').length === __cz.st.trip.sq.filter((k, i) => i === 0 || i === __cz.st.trip.N || k !== 'ride').length), 'すごろくの マス（10マス いじょう）');
     for (let k = 0; k < 60 && !(await p.isVisible('.pop')); k++) {
       if (await p.evaluate(() => !!__cz.st.quiz)) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); continue; }
       await p.evaluate(() => { const T = __cz.st.trip; if (T) T.roboRest = 9; const b = document.getElementById('rollBtn'); if (T && !T.busy && b && !b.disabled) __cz.roll(); });
@@ -865,6 +865,19 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     }
     ok(await p.evaluate(() => __cz.P.home === 'JP-26' && __cz.P.souv.includes('JP-26') && __cz.P.trips.win === 1 && !__cz.P.trip) && /ひっこした/.test(await p.textContent('.pop')), 'ド・ロボーより さきに ついた → ひっこし・おみやげ');
     await p.evaluate(() => closePop());
+    ok(await p.evaluate(() => { const t = k => (__cz.newBoard('trip', k).tr || {}).kind; return t('JP-01') === 'plane' && t('JP-13') === 'rail' && t('JP-27') === undefined && t('FRA') === 'plane'; }), 'のりもの：とおい → しんかんせん・ほっかいどう／がいこく → ひこうき・ちかい → なし');
+    await p.evaluate(() => ACT.czBoard('trip|JP-13')); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => { const T = __cz.st.trip; return T.tr && T.sq[T.tr.s] === 'station' && T.sq[T.tr.e] === 'arrive' && document.querySelector('.legend').textContent.includes('しんかんせん'); }), 'えき → しんかんせん の みち');
+    for (let k = 0; k < 80 && !(await p.isVisible('.pop')); k++) {
+      if (await p.evaluate(() => !!__cz.st.quiz)) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); continue; }
+      await p.evaluate(() => { const T = __cz.st.trip; if (T) T.roboRest = 9; const b = document.getElementById('rollBtn'); if (T && !T.busy && b && !b.disabled) __cz.roll(); });
+      await p.waitForTimeout(400);
+    }
+    ok(await p.evaluate(() => __cz.st.trip.rides >= 1 && __cz.P.home === 'JP-26' && __cz.P.trips.win === 2), 'しんかんせんに のって りょこう（すむ ところは そのまま）');
+    await p.evaluate(() => closePop());
+    await p.evaluate(() => ACT.czTrip()); await p.click('[data-act=czRobo][data-arg=easy]');
+    ok(await p.evaluate(() => __cz.P.robo === 'easy') && await p.isVisible('.robosel button.on'), 'ド・ロボーの つよさ（やさしい＝1〜4）');
+    await p.click('[data-act=czRobo][data-arg=normal]');
     await p.goto(B + 'machi/index.html'); await p.waitForTimeout(800);
     ok(await p.evaluate(() => { const s = __town.scenery(); return s.id === 'JP-26' && s.n >= 3 && s.name === 'きょうとふ'; }), 'まちの そとの けしきが きょうとに なる');
     { const [sx, sy] = await p.evaluate(() => __town.toScreen(20, -2.3)); await p.evaluate(() => __town.tapView(20, -2.3)); }
