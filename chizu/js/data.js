@@ -124,3 +124,28 @@ const COUNTRIES = [
   ['NZL', 'ニュージーランド', '', 'oc', 'kiwi', 'キウイ（とり）', 'とべない とり「キウイ」が いる くには？'],
 ].map(([id, name, kanji, cont, art, good, q]) => ({ id, name, kanji, cont, art, good, q }));
 const COUNTRY = Object.fromEntries(COUNTRIES.map(c => [c.id, c]));
+
+// せかいの くにを まなぶ ステップ（docs/chizu-learn-spec.md §1）。id は ほぞんに つかうので かえない
+const STEPS = [
+  { id: 's0', name: 'じぶんの くに', ids: ['JPN'] },
+  { id: 's1', name: 'にほんの おとなり', ids: ['KOR', 'CHN', 'RUS'] },
+  { id: 's2', name: 'おおきな くに', ids: ['USA', 'BRA', 'AUS', 'CAN'] },
+  { id: 's3', name: 'ヨーロッパの ゆうめいな くに', ids: ['GBR', 'FRA', 'ITA', 'DEU'] },
+  { id: 's4', name: 'アジアの くに', ids: ['IND', 'THA', 'PHL', 'SAU'] },
+  { id: 's5', name: 'アメリカたいりくと アフリカ', ids: ['MEX', 'PER', 'EGY', 'KEN'] },
+  { id: 's6', name: 'もっと ヨーロッパと オセアニア', ids: ['NLD', 'FIN', 'NZL'] },
+];
+
+// にほんの けんを まなぶ ステップ（きんきから。id は ほぞんに つかうので かえない）
+const JSTEPS = [
+  { id: 'j1', name: 'きんき ①（しがの まわり）', ids: ['JP-25', 'JP-26', 'JP-27', 'JP-29'] },
+  { id: 'j2', name: 'きんき ②', ids: ['JP-28', 'JP-24', 'JP-30'] },
+  { id: 'j3', name: 'ゆうめいな ところ', ids: ['JP-13', 'JP-01', 'JP-47', 'JP-40'] },
+  { id: 'j4', name: 'ちゅうぶ ①（きんきの となり）', ids: ['JP-18', 'JP-21', 'JP-23', 'JP-22'] },
+  { id: 'j5', name: 'ちゅうぶ ②', ids: ['JP-17', 'JP-16', 'JP-20', 'JP-19', 'JP-15'] },
+  { id: 'j6', name: 'ちゅうごく', ids: ['JP-31', 'JP-32', 'JP-33', 'JP-34', 'JP-35'] },
+  { id: 'j7', name: 'しこく', ids: ['JP-36', 'JP-37', 'JP-38', 'JP-39'] },
+  { id: 'j8', name: 'かんとう', ids: ['JP-08', 'JP-09', 'JP-10', 'JP-11', 'JP-12', 'JP-14'] },
+  { id: 'j9', name: 'きゅうしゅう', ids: ['JP-41', 'JP-42', 'JP-43', 'JP-44', 'JP-45', 'JP-46'] },
+  { id: 'j10', name: 'とうほく', ids: ['JP-02', 'JP-03', 'JP-04', 'JP-05', 'JP-06', 'JP-07'] },
+];

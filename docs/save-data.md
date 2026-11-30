@@ -63,7 +63,7 @@ core.js を読める部屋は `S.points += n; save();`。
 - `moko-math-v1` の `daily.eigoRev`（えいごの へやの「きょうの ふくしゅう」を その日 やったか。ボーナスは 1日1かい）。`abc-adventure-v1` の `w3clears`（ワールド3 クリア回数）・`items` に `cape`（ことばの マント）。
 
 ## ちずの へや（`moko-chizu-v1`）
-localStorage と IndexedDB（`moko-chizu`/`kv`）。`{ v:1, t, jp:{けんid:かず}, w:{くにid:かず}, plays }`（いっかいで せいかいした かず）。形は `docs/chizu-spec.md`。⭐ は `moko-math-v1` の `points` に足すだけ。
+localStorage と IndexedDB（`moko-chizu`/`kv`）。`{ v:1, t, jp:{けんid:かず}, w:{くにid:かず}, plays, learn:{くにid・けんid:{name|place|flag|good:{lv,ok,day}}}, steps:{s0・j1:{passed,best,at}}, stamps:[ステップid] }`（jp・w は いっかいで せいかいした かず。learn 以下は 2026-11 ついか：せかいの くにを まなぶ）。形は `docs/chizu-spec.md`。⭐ は `moko-math-v1` の `points` に足すだけ。
 
 ## イングリッシュダンジョン（`moko-dungeon-v1`）
 localStorage と IndexedDB（`moko-dungeon`/`kv`）。形は `dungeon/README.md`。 たからさがしの カード・かけら・中断は 同じキーの `treasure` に入れる（追加のみ。`save.js` の `defTreasure`/`merge`）。⭐ は `moko-math-v1` の `points` に足すだけ。

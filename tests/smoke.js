@@ -774,6 +774,21 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       await p.click('[data-act=czMenu]');
     }
     ok(await p.evaluate(() => +document.querySelector('[data-arg=g2] small').textContent.split('/')[0].replace(/\D/g, '')) >= 6, 'メニューに ぬった かず');
+    // にほんの けんを まなぶ（ステップ・きんきから）
+    await p.click('[data-act=czLearn]'); await p.waitForTimeout(100);
+    ok(await p.locator('.stp').count() === 10 && /きんき/.test(await p.textContent('.stp[data-arg="0"]')) && await p.isDisabled('.stp[data-arg="1"]'), 'けんの ステップ 10（きんき から）');
+    ok(await p.evaluate(() => JSTEPS.flatMap(x => x.ids).length === 47 && new Set(JSTEPS.flatMap(x => x.ids)).size === 47 && JSTEPS[0].ids.includes('JP-25')), '47けん ぜんぶ・さいしょは しが');
+    await p.click('.stp[data-arg="0"]'); await p.click('[data-act=czMeet]'); await p.waitForTimeout(100);
+    ok(/しがけん/.test(await p.textContent('.info.meet')) && await p.locator('.info.meet .goods svg').count() >= 2, 'であう：けんの かたち・なまえ・めいぶつ');
+    for (let k = 0; k < 4; k++) await p.click('.next');
+    for (let k = 0; k < 8 && await p.evaluate(() => !!__cz.st.quiz); k++) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); }
+    await p.click('[data-act=czStep]'); await p.click('[data-act=czStart][data-arg="L:0"]'); await p.waitForTimeout(100);
+    { const v0 = await p.evaluate(() => __cz.st.view[3]); await p.click('#zoomBtns [data-z=in]'); ok(await p.evaluate(() => __cz.st.view[3]) < v0, 'もんだいの とちゅうでも かくだい できる'); }
+    ok(await p.evaluate(() => __cz.st.quiz.qs.every(q => q.choices.includes(q.id) && (!q.items || Object.keys(q.items).length === q.choices.length))), 'けんの れんしゅう：めいぶつを えらぶ もんだいも');
+    await p.click('[data-act=czQuit]'); await p.click('[data-act=czStart][data-arg="T:0"]');
+    for (let k = 0; k < 12 && await p.evaluate(() => !!__cz.st.quiz); k++) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); }
+    ok(await p.evaluate(() => __cz.P.steps.j1 && __cz.P.steps.j1.passed && __cz.P.stamps.includes('j1')), 'けんの テスト ごうかく → スタンプ');
+    await p.click('.pop [data-act=czLearn]'); await p.click('[data-act=czMenu]');
     await p.click('[data-act=czLook][data-arg=all]'); await p.waitForTimeout(100);
     ok(await p.locator('#labels text').count() === 47, 'ちずを みる：47の なまえ（クイズ なしで）');
     { await p.waitForTimeout(600); const w0 = await p.evaluate(() => __cz.st.view[3]); await p.click('#zoomBtns [data-z=in]'); const w1 = await p.evaluate(() => __cz.st.view[3]);
@@ -795,6 +810,31 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => Object.keys(__cz.P.w).length >= 10), 'せかい：こっき・めいぶつ・くにで ぬる');
     await p.locator('#map path[data-id="FRA"]').dispatchEvent('click'); ok(await p.isVisible('.info .flag'), 'くにを タップ → こっきと めいぶつ');
     await p.evaluate(() => closePop());
+    await p.click('[data-act=czLook][data-arg=all]'); await p.waitForTimeout(600);
+    const nFull = await p.locator('#labels text').count();
+    await p.click('[data-act=czLook][data-arg=eu]'); await p.waitForTimeout(600);
+    const nEu = await p.locator('#labels text').count(); await p.click('#zoomBtns [data-z=in]'); const nEu2 = await p.locator('#labels text').count();
+    ok(nFull > 3 && nEu > nFull && nEu2 >= nEu && await p.evaluate(() => [...document.querySelectorAll('#labels text')].some(t => t.textContent === 'ドイツ')), `せかいの ちずを みる：かくだいすると くにの なまえが ふえる（${nFull}→${nEu}→${nEu2}）`);
+    ok(await p.evaluate(() => Object.values(WORLD_INFO).flat().every(a => ART[a[0]]) && Object.keys(WORLD_INFO).length >= 50), 'ゆうめいな ものの え（50かこく いじょう）');
+    await p.locator('#map path[data-id="NOR"]').dispatchEvent('click');
+    ok(await p.evaluate(() => /ノルウェー/.test(document.querySelector('.info').textContent) && /フィヨルド/.test(document.querySelector('.info').textContent) && document.querySelectorAll('.info .goods svg').length === 2), 'くにを タップ → なまえと ゆうめいな もの（クイズに ない くにも）');
+    await p.evaluate(() => closePop()); await p.click('[data-act=czQuit]');
+    // せかいの くにを まなぶ（ステップ）
+    await p.click('[data-act=czLearn]'); await p.waitForTimeout(200);
+    ok(await p.locator('.stp').count() === 7 && await p.isDisabled('.stp[data-arg="1"]'), 'ステップ 0〜6（0 だけ ひらいている）');
+    await p.click('.stp[data-arg="0"]'); await p.click('[data-act=czMeet]'); await p.waitForTimeout(200);
+    ok(/にほん/.test(await p.textContent('.info.meet')) && await p.evaluate(() => __cz.minLv('JPN') === 1), 'であう：こっき・なまえ・ゆうめいな もの（であった レベル）');
+    await p.click('.next'); await p.waitForTimeout(100);
+    for (let i = 0; i < 5 && await p.evaluate(() => !!__cz.st.quiz); i++) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); }
+    ok(await p.evaluate(() => ['name', 'place', 'flag'].every(k => __cz.lvOf('JPN', k) === 2)), 'れんしゅう：なまえ・ばしょ・こっき が「できた」');
+    await p.click('[data-act=czAgain][data-arg="T:0"]'); await p.waitForTimeout(100);
+    for (let i = 0; i < 6 && await p.evaluate(() => !!__cz.st.quiz); i++) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); }
+    ok(await p.isVisible('.stampin') && await p.evaluate(() => __cz.P.steps.s0.passed && __cz.P.stamps.includes('s0')), 'テスト ごうかく → スタンプ');
+    await p.click('.pop [data-act=czStep][data-arg="1"]'); await p.click('[data-act=czStart][data-arg="L:1"]'); await p.waitForTimeout(100);
+    ok(await p.evaluate(() => __cz.st.quiz.qs.length === 8 && __cz.st.quiz.qs.every(q => q.choices.includes(q.id))), 'ステップ1 の れんしゅう（8もん）');
+    await p.click('[data-act=czQuit]'); await p.click('[data-act=czLearn]'); await p.click('[data-act=czMenu]'); await p.click('[data-act=czPass]'); await p.waitForTimeout(100);
+    ok(await p.locator('.ccards.pp .cc').count() === 23 && await p.locator('.stamps span:not(.none)').count() === 1, 'パスポート：23かこく・スタンプ 1');
+    await p.click('[data-act=czMenu]');
     await p.reload(); await p.waitForSelector('body[data-ready="1"]');
     ok(await p.evaluate(() => Object.keys(__cz.P.jp).length >= 6 && __cz.P.jp[Object.keys(__cz.P.jp)[0]] >= 1), 'ひらきなおしても のこる');
     await p.goto(B + 'parent/index.html'); await p.waitForTimeout(300);
