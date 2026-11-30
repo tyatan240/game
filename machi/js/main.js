@@ -218,9 +218,10 @@ const KIND = { g: 'めいぶつ', p: 'ゆうめいな ばしょ', o: 'まつり�
 const sayJa = t => { try { if (S.settings.sound === false || !('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; u.rate = .95; speechSynthesis.speak(u); } catch (e) { } };
 function sceneryInfo(it) {
   const [art, name, k] = it, where = /^JP-/.test(SCN.id) ? `${SCN.name}の ${KIND[k] || 'ゆうめいな もの'}` : `${SCN.name}の ゆうめいな もの`;
-  sayJa(`${name}。${where}`);
-  showPop(`<div class="scinfo">${artSVG(art, 150)}<h3>${name}</h3><p>${where}だよ</p>
-    <div class="btns"><button class="big gray" data-act="tsay" data-arg="${name}。${where}">🔊</button><button class="big" data-act="close">とじる</button></div>
+  const d = typeof descOf === 'function' ? descOf(name) : '';
+  sayJa(`${name}。${where}。${d}`);
+  showPop(`<div class="scinfo">${artSVG(art, 150)}<h3>${name}</h3><p>${where}だよ</p>${d ? `<p class="scdesc">${d}</p>` : ''}
+    <div class="btns"><button class="big gray" data-act="tsay" data-arg="${name}。${where}。${d}">🔊</button><button class="big" data-act="close">とじる</button></div>
     <p><a href="../chizu/index.html">🗾 ちずの へやで しらべる</a>　<button class="linkb" data-act="thome" data-arg="jp">🏠 すむ ところを かえる</button></p></div>`);
 }
 // すんでいる ところを かえる（ちずの へやの moko-chizu-v1 の home。localStorage と IndexedDB の あたらしい ほうに かく）

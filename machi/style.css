@@ -122,3 +122,4 @@ body { background: #bfe8a4; }
 .hsec{margin:6px 0}.hsec b{display:inline-block;color:#fff;border-radius:999px;padding:1px 10px;font-size:12px;margin-bottom:3px}
 .hsec button{border:0;background:#f7f9fc;border-radius:10px;padding:5px 8px;margin:2px;font:inherit;font-size:13px;font-weight:800;color:#3a5a7a;box-shadow:0 2px 0 #d8e2ec}
 .hsec button.on{background:#ff8fb1;color:#fff}
+.scdesc{font-size:16px;line-height:1.6;color:#4a5a6a;text-align:left;background:#f7fbff;border-radius:12px;padding:8px 12px}

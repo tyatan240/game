@@ -426,15 +426,24 @@
     if (st.trip) return;
     infoPop(id);
   });
+  // え を タップ → せつめい（desc.js）
+  const itemCell = (art, nm, size, place) => `<div class="itm" data-act="czItem" data-arg="${encodeURIComponent([art, nm, place || ''].join('|'))}">${artSVG(art, size)}<span>${nm}</span></div>`;
+  function itemPop(arg) {
+    const [art, nm, place] = decodeURIComponent(arg).split('|'), d = descOf(nm), where = place ? placeName(place) : '';
+    snd(sTap); say(`${nm}。${d}`);
+    showPop(`<div class="info"><div class="qart">${artSVG(art, 140)}</div><div class="nm" style="font-size:24px">${nm}</div>${where ? `<span class="rg" style="background:#8ab0d0">${where}</span>` : ''}
+      ${d ? `<p class="idesc">${d}</p>` : ''}</div>
+      <div class="btns"><button class="big gray" data-act="czSayT" data-arg="${encodeURIComponent(nm + '。' + d)}">🔊</button>${place ? `<button class="big gray" data-act="czInfo" data-arg="${place}">もどる</button>` : ''}<button class="big" data-act="close">とじる</button></div>`);
+  }
   function infoPop(id) {
     if (st.world === 'jp') {
       const p = PREF[id], r = REGION[p.region], items = PREF_INFO[id] || [];
       snd(sTap); say(p.name);
-      const sec = (k, title) => { const a = items.filter(x => x[2] === k); return a.length ? `<div class="isec">${title}</div><div class="goods${a.length > 2 ? ' many' : ''}">${a.map(([art, nm]) => `<div>${artSVG(art, 72)}<span>${nm}</span></div>`).join('')}</div>` : ''; };
+      const sec = (k, title) => { const a = items.filter(x => x[2] === k); return a.length ? `<div class="isec">${title}</div><div class="goods${a.length > 2 ? ' many' : ''}">${a.map(([art, nm]) => itemCell(art, nm, 72, id)).join('')}</div>` : ''; };
       showPop(`<div class="info"><div class="nm">${p.name}</div><div class="kj">${p.kanji}</div>
         <span class="rg" style="background:${r.col}">${r.name}ちほう</span>
         ${sec('g', '🍎 めいぶつ')}${sec('p', '📍 ゆうめいな ばしょ')}${sec('o', '🎎 まつり・いきもの・ひと')}
-        <p class="muted">${filled(id) ? '✅ クイズで ぬったよ' : 'クイズで せいかいすると いろが つくよ'}</p></div>
+        <p class="muted">えを タップすると せつめいが でるよ<br>${filled(id) ? '✅ クイズで ぬったよ' : 'クイズで せいかいすると いろが つくよ'}</p></div>
         <div class="btns"><button class="big gray" data-act="czSay" data-arg="${id}">🔊</button><button class="big" data-act="close">とじる</button></div>`);
     } else {
       const nm = WORLD_NAME[id]; if (!nm) return;
@@ -442,7 +451,7 @@
       snd(sTap); say(nm);
       showPop(`<div class="info">${FLAG[id] ? flagSVG(id, 120) : ''}<div class="nm">${nm}</div>${c && c.kanji ? `<div class="kj">${c.kanji}</div>` : ''}
         ${cont ? `<span class="rg" style="background:${cont.col}">${cont.name}</span>` : ''}
-        ${items.length ? `<div class="isec">⭐ ゆうめいな もの</div><div class="goods${items.length > 2 ? ' many' : ''}">${items.map(([art, t]) => `<div>${artSVG(art, 72)}<span>${t}</span></div>`).join('')}</div>` : ''}
+        ${items.length ? `<div class="isec">⭐ ゆうめいな もの</div><div class="goods${items.length > 2 ? ' many' : ''}">${items.map(([art, t]) => itemCell(art, t, 72, id)).join('')}</div>` : ''}
         ${c ? `<p class="muted">${filled(id) ? '✅ クイズで ぬったよ' : 'クイズで せいかいすると いろが つくよ'}</p>` : ''}</div>
         <div class="btns"><button class="big gray" data-act="czSay" data-arg="${id}">🔊</button><button class="big" data-act="close">とじる</button></div>`);
     }
@@ -524,13 +533,13 @@
       const p = PREF[id], r = REGION[p.region], items = uniqItems(id).slice(0, 3);
       body = `<div class="qart">${badge(id, 150)}</div><div class="nm">${p.name} <button class="sayb" data-act="czSay" data-arg="${id}">🔊</button></div><div class="kj">${p.kanji}</div>
         <span class="rg" style="background:${r.col}">${r.name}ちほうの けん</span>
-        <div class="goods${items.length > 2 ? ' many' : ''}">${items.map(([a, t]) => `<div>${artSVG(a, 72)}<span>${t}</span></div>`).join('')}</div>`;
+        <div class="goods${items.length > 2 ? ' many' : ''}">${items.map(([a, t]) => itemCell(a, t, 72)).join('')}</div>`;
       words = `${p.name}。${r.name}ちほうの けん だよ`;
     } else {
       const c = COUNTRY[id], more = WORLD_INFO[id] || [];
       body = `<div class="qart">${flagSVG(id, 160)}</div><div class="nm">${c.name} <button class="sayb" data-act="czSay" data-arg="${id}">🔊</button></div>
         <span class="rg" style="background:${CONT[c.cont].col}">${CONT[c.cont].name}に ある くに</span>
-        <div class="goods">${[[c.art, c.good], ...more.slice(0, 1)].map(([a, t]) => `<div>${artSVG(a, 72)}<span>${t}</span></div>`).join('')}</div>`;
+        <div class="goods">${[[c.art, c.good], ...more.slice(0, 1)].map(([a, t]) => itemCell(a, t, 72)).join('')}</div>`;
       words = `${c.name}。${CONT[c.cont].name}に ある くに だよ`;
     }
     side.innerHTML = `<div class="qhead"><span>① であう ${j + 1} / ${s.ids.length}</span><button data-act="czStep" data-arg="${i}">もどる</button></div>
@@ -840,7 +849,9 @@
     czStep: i => { closePop(); stepMenu(+i); },
     czMeet: a => { const [i, j] = String(a).split('|').map(Number); meet(i, j || 0); },
     czPass: () => { closePop(); passport(); },
-    czInfo: id => infoPop(id),
+    czInfo: id => { closePop(); infoPop(id); },
+    czItem: a => itemPop(a),
+    czSayT: t => say(decodeURIComponent(t)),
     czTrip: () => tripMenu(),
     czHome: w => homePick(w),
     czTripGo: m => { closePop(); roulette(m); },
