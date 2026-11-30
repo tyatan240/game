@@ -27,7 +27,7 @@
   stats:{q,ok}（さんすう）, kstats:{q,ok}（こくご）, estats:{q,ok}（えいご）,
   tests:{'add1-1':{pass,best}, 'k1yomi-2':{…}, …},
   gacha:{day,count,pulls},
-  daily:{day,sansu,kokugo,eigo,abc,prog,got:{sansu,kokugo,eigo,prog},all}（きょうの もくひょう。day が変わるとリセット）,
+  daily:{day,sansu,kokugo,eigo,abc,prog,chizu（2026-11 ついか。ない日は 0 と みなす）,got:{sansu,kokugo,eigo,prog,chizu},all}（きょうの もくひょう。day が変わるとリセット）,
   streakGot:[3,7,…]（がんばり カレンダーで もらった れんぞく日数）,
   settings.admin:true/false（管理者モード）；`abc-adventure-v1` に slots:{1|2|3: ぼうけんの すすみ}・w2clears（ワールドごとの つづき）・sentences（ワールド3の ぶん）を追加, adminBackup:[id…]|null（管理者モードを オンに した ときの もちもの。オフで owned に もどす）, daily.rec:{s:教科,t:単元}（きょうの おすすめ）,
   hw:{mob_pig:じこく,…}（まちの モブじゅうにんの しゅくだいを おえた じこく。core.js の hwDone()、program/ の houseWrite）,
@@ -63,7 +63,7 @@ core.js を読める部屋は `S.points += n; save();`。
 - `moko-math-v1` の `daily.eigoRev`（えいごの へやの「きょうの ふくしゅう」を その日 やったか。ボーナスは 1日1かい）。`abc-adventure-v1` の `w3clears`（ワールド3 クリア回数）・`items` に `cape`（ことばの マント）。
 
 ## ちずの へや（`moko-chizu-v1`）
-localStorage と IndexedDB（`moko-chizu`/`kv`）。`{ v:1, t, jp:{けんid:かず}, w:{くにid:かず}, plays, learn:{くにid・けんid:{name|place|flag|good:{lv,ok,day}}}, steps:{s0・j1:{passed,best,at}}, stamps:[ステップid] }`（jp・w は いっかいで せいかいした かず。learn 以下は 2026-11 ついか：せかいの くにを まなぶ）。形は `docs/chizu-spec.md`。⭐ は `moko-math-v1` の `points` に足すだけ。
+localStorage と IndexedDB（`moko-chizu`/`kv`）。`{ v:1, t, jp:{けんid:かず}, w:{くにid:かず}, plays, learn:{くにid・けんid:{name|place|flag|good:{lv,ok,day}}}, steps:{s0・j1:{passed,best,at}}, stamps:[ステップid], home:'JP-25'（すんでいる ところ。けん か くに）, trip:とちゅうの すごろく|null, trips:{n,win,lose}, souv:[おみやげの id], robo:'easy'|'normal'|'hard' }`（jp・w は いっかいで せいかいした かず。learn 以下は 2026-11 ついか：せかいの くにを まなぶ）。形は `docs/chizu-spec.md`。⭐ は `moko-math-v1` の `points` に足すだけ。
 
 ## イングリッシュダンジョン（`moko-dungeon-v1`）
 localStorage と IndexedDB（`moko-dungeon`/`kv`）。形は `dungeon/README.md`。 たからさがしの カード・かけら・中断は 同じキーの `treasure` に入れる（追加のみ。`save.js` の `defTreasure`/`merge`）。⭐ は `moko-math-v1` の `points` に足すだけ。

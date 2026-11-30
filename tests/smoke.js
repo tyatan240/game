@@ -23,6 +23,9 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
   await new Promise(r => server.listen(0, r));
   const B = `http://localhost:${server.address().port}/`;
   const browser = await chromium.launch();
+  // イングリッシュダンジョン・おえかきは「きょうの もくひょう」が ぜんぶ おわるまで かぎ。ふだんの テストでは かぎを とばす（かぎの テストは 14f）
+  const newCtxRaw = browser.newContext.bind(browser);
+  browser.newContext = async o => { const c = await newCtxRaw(o); await c.addInitScript(() => { window.__noGate = true; }); return c; };
   const page = async (vp = { width: 390, height: 844 }) => {
     const ctx = await browser.newContext({ viewport: vp, serviceWorkers: 'block' });
     const p = await ctx.newPage(); p.errs = [];
@@ -218,7 +221,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     const daily = () => p.evaluate(() => (JSON.parse(localStorage.getItem('moko-math-v1') || '{}').daily) || {});
     await p.goto(B + 'index.html'); await p.waitForTimeout(400);
     await p.evaluate(() => { closePop(); S.points = 0; save(); });
-    ok(!!await p.$('.goals') && (await p.$$('.goal')).length === 4, 'おうちに きょうの もくひょう（4つ）');
+    ok(!!await p.$('.goals') && (await p.$$('.goal')).length === 5, 'おうちに きょうの もくひょう（5つ：ちず も）');
     await p.evaluate(() => localStorage.setItem('abc-adventure-v1', JSON.stringify({ v: 1, t: 1, started: true, learned: ['A', 'B', 'C'], words: { apple: { at: 1 }, water: { at: 1 }, flower: { at: 1 } }, stars: 0, starsSent: 0 })));
     // さんすう・こくご・えいごの 🏆テストを 2かいずつ（じかんぎれで おわらせる）
     for (const [room, key, g] of [['sansu', 'add1-1', 0], ['kokugo', 'k1yomi-1', 0], ['eigo', 'ealisten-1', 1]]) {
@@ -252,11 +255,15 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.evaluate(() => { const a = JSON.parse(localStorage.getItem('abc-adventure-v1')); a.stars = 2; a.hero = { x: 8.5, y: 12.8, area: 'island' }; a.flags = { intro: true }; localStorage.setItem('abc-adventure-v1', JSON.stringify(a)); });
     await p.goto(B + 'abc/index.html'); await p.waitForTimeout(400); await p.click('#cont'); await p.waitForTimeout(900);
     d = await daily(); ok(d.prog === 1 && d.abc === 2, 'プログラミング・ぼうけんも かぞえる ' + JSON.stringify(d));
+    // ちずの へや（もんだいを 1かい）
+    await p.goto(B + 'chizu/index.html'); await p.waitForSelector('body[data-ready="1"]'); await p.click('[data-act=czStart][data-arg=region]');
+    for (let i = 0; i < 8; i++) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); }
+    d = await daily(); ok(d.chizu === 1, 'ちずも かぞえる');
     // おうちに もどると ごほうび
     await p.goto(B + 'index.html'); await p.waitForTimeout(800);
     for (let k = 0; k < 5 && await p.$('#ov .pop'); k++) { await p.click('#ov [data-act=close], #ov [data-act=petClose] >> nth=0'); await p.waitForTimeout(400); } // ペットの たまごの おしらせも とじる
     const r = await p.evaluate(() => ({ pts: S.points, got: S.daily.got, all: S.daily.all }));
-    ok(r.all && Object.keys(r.got).length === 4, 'ぜんぶ たっせいで ごほうび ' + JSON.stringify(r));
+    ok(r.all && Object.keys(r.got).length === 5, 'ぜんぶ たっせいで ごほうび ' + JSON.stringify(r));
     await p.reload(); await p.waitForTimeout(800);
     ok(await p.evaluate(() => S.points) === r.pts && !await p.$('#ov .pop'), 'ごほうびは 1かいだけ');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
@@ -835,11 +842,57 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.click('[data-act=czQuit]'); await p.click('[data-act=czLearn]'); await p.click('[data-act=czMenu]'); await p.click('[data-act=czPass]'); await p.waitForTimeout(100);
     ok(await p.locator('.ccards.pp .cc').count() === 23 && await p.locator('.stamps span:not(.none)').count() === 1, 'パスポート：23かこく・スタンプ 1');
     await p.click('[data-act=czMenu]');
+    // 🎲 りょこう すごろく（ひっこし → まちの けしき）
+    await p.click('[data-act=czMenu]').catch(() => { }); await p.evaluate(() => __cz.home());
+    await p.click('[data-act=czTrip]'); await p.waitForTimeout(100);
+    ok(/しがけん/.test(await p.textContent('.homebox')), 'すんでいる ところ：はじめは しが');
+    ok(await p.evaluate(() => __cz.destPool().length > 0 && !__cz.destPool().includes('JP-25')), 'もくてきちの こうほ（すんでいる ところ いがい）');
+    await p.click('[data-act=czHome]'); await p.locator('#map path[data-id="JP-27"]').dispatchEvent('click');
+    ok(await p.evaluate(() => __cz.P.home === 'JP-27') && /おおさかふ/.test(await p.textContent('.homebox')), 'すんでいる ところを えらべる');
+    await p.evaluate(() => ACT.czBoard('move|JP-26')); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => __cz.st.trip && __cz.st.trip.N >= 10 && document.querySelectorAll('#board .sq').length === __cz.st.trip.N + 1), 'すごろくの マス（10マス いじょう）');
+    for (let k = 0; k < 60 && !(await p.isVisible('.pop')); k++) {
+      if (await p.evaluate(() => !!__cz.st.quiz)) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); continue; }
+      await p.evaluate(() => { const T = __cz.st.trip; if (T) T.roboRest = 9; const b = document.getElementById('rollBtn'); if (T && !T.busy && b && !b.disabled) __cz.roll(); });
+      await p.waitForTimeout(400);
+    }
+    ok(await p.evaluate(() => __cz.P.home === 'JP-26' && __cz.P.souv.includes('JP-26') && __cz.P.trips.win === 1 && !__cz.P.trip) && /ひっこした/.test(await p.textContent('.pop')), 'ド・ロボーより さきに ついた → ひっこし・おみやげ');
+    await p.evaluate(() => closePop());
+    await p.goto(B + 'machi/index.html'); await p.waitForTimeout(800);
+    ok(await p.evaluate(() => { const s = __town.scenery(); return s.id === 'JP-26' && s.n >= 3 && s.name === 'きょうとふ'; }), 'まちの そとの けしきが きょうとに なる');
+    await p.goto(B + 'chizu/index.html'); await p.waitForSelector('body[data-ready="1"]');
     await p.reload(); await p.waitForSelector('body[data-ready="1"]');
     ok(await p.evaluate(() => Object.keys(__cz.P.jp).length >= 6 && __cz.P.jp[Object.keys(__cz.P.jp)[0]] >= 1), 'ひらきなおしても のこる');
     await p.goto(B + 'parent/index.html'); await p.waitForTimeout(300);
     { const [x, y] = (await p.textContent('#gq')).match(/\d+/g).map(Number); await p.fill('#gin', String(x * y)); await p.click('#gok'); await p.waitForSelector('#report:not([hidden]) .kpis'); }
     { const t = await p.evaluate(() => [...document.querySelectorAll('.subj')].map(x => x.textContent.replace(/\s+/g, ' ')).join(' | ')); ok(/社会（ちず）/.test(t) && /都道府県の名前と場所/.test(t), '保護者レポートに 社会（ちず） ' + t.slice(0, 80)); }
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
+    await ctx.close();
+  }
+
+  console.log('14f. きょうの もくひょう：ちず を たした・ダンジョンと おえかきは ぜんぶ おわってから');
+  {
+    const ctx = await newCtxRaw({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(B + 'index.html'); await p.waitForTimeout(400);
+    await p.evaluate(() => { closePop(); S.settings.admin = false; S.daily = newDaily(todayStr()); save(); });
+    ok(await p.evaluate(() => goals().some(g => g.id === 'chizu' && g.href === 'chizu/index.html')), 'きょうの もくひょうに ちず');
+    await p.evaluate(() => go('study')); await p.waitForTimeout(100);
+    ok(await p.isVisible('a.study.locked[data-act=lockedRoom]') && await p.locator('a.study[href="dungeon/index.html"]').count() === 0 && await p.locator('a.study[href="oekaki/index.html"]').count() === 0, 'もくひょうが まだ：ダンジョン・おえかきの カードに かぎ');
+    await p.click('a.study.locked >> nth=0'); ok(await p.isVisible('.pop') && /もくひょう/.test(await p.textContent('.pop')), 'かぎの カード → のこりの もくひょう');
+    await p.goto(B + 'dungeon/index.html'); await p.waitForTimeout(1800);
+    ok(await p.isVisible('#goalGate') && !(await p.evaluate(() => document.body.dataset.ready)), 'ちょくせつ ひらいても ダンジョンは かぎ');
+    await p.goto(B + 'oekaki/index.html'); await p.waitForTimeout(400);
+    ok(await p.isVisible('#goalGate'), 'おえかきも かぎ');
+    await p.goto(B + 'chizu/index.html'); await p.waitForSelector('body[data-ready="1"]');
+    await p.click('[data-act=czStart][data-arg=region]');
+    for (let i = 0; i < 8; i++) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); }
+    ok(await p.evaluate(() => dailyOf(S).chizu === 1), 'ちずの もんだいを おわると もくひょうに かぞえる');
+    await p.evaluate(() => { const d = dailyOf(S); for (const g of goals()) d[g.key] = Math.max(d[g.key] || 0, g.need); save(); });
+    await p.goto(B + 'index.html'); await p.waitForTimeout(400); await p.evaluate(() => { closePop(); go('study'); }); await p.waitForTimeout(100);
+    ok(await p.locator('a.study[href="dungeon/index.html"]').count() === 1 && await p.locator('a.study.locked').count() === 0, 'ぜんぶ おわると ひらく');
+    await p.goto(B + 'dungeon/index.html'); await p.waitForSelector('body[data-ready="1"]', { timeout: 10000 });
+    ok(!(await p.isVisible('#goalGate')), 'ダンジョンに はいれる');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
     await ctx.close();
   }

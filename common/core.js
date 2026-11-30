@@ -269,10 +269,10 @@ const CATS=[['special','✨スペシャル'],['char','🐾キャラ'],['outfit',
 /* ---------- じょうたいと ほぞん ---------- */
 /* ---------- きょうの もくひょう ---------- */
 // まいにち リセット。テスト（🏆。⚙️で オンなら テスト形式の れんしゅうも）を おわると かぞえる
-function newDaily(day){return{day,sansu:0,kokugo:0,eigo:0,abc:0,prog:0,got:{},all:false}}
+function newDaily(day){return{day,sansu:0,kokugo:0,eigo:0,abc:0,prog:0,chizu:0,got:{},all:false}}
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 function dailyOf(st){if(!st.daily||st.daily.day!==todayStr())st.daily=newDaily(todayStr());return st.daily}
-function dailyAdd(k,n=1){dailyOf(S)[k]+=n;save()}
+function dailyAdd(k,n=1){const d=dailyOf(S);d[k]=(d[k]||0)+n;save()}
 // ABCぼうけんを クリアしたか（してなければ えいごの もくひょうは「ぼうけんを すすめる」）
 function abcCleared(){try{const a=JSON.parse(localStorage.getItem('abc-adventure-v1')||'null')||{};return (a.clears||0)>0||!!(a.flags&&a.flags.alphabetClear)}catch(e){return false}}
 function goals(){
@@ -282,7 +282,21 @@ function goals(){
   abcCleared()?{id:'eigo',key:'eigo',need:2,text:`えいごの 🏆テスト${S.settings.pracGoal?'（れんしゅうも OK）':''}を 2かい`,href:'eigo/index.html#tests',icon:'🔤'}
    :{id:'eigo',key:'abc',need:2,text:'ABCぼうけんを すすめる（★を 2こ）',href:'abc/index.html',icon:'🗺️'},
   {id:'prog',key:'prog',need:1,text:'プログラミングの ステージを 1かい クリア',href:'program/index.html',icon:'🤖'},
+  {id:'chizu',key:'chizu',need:1,text:'ちずの へやで もんだい（ステップ・クイズ）か すごろくを 1かい',href:'chizu/index.html',icon:'🗾'},
  ]}
+// のこりの もくひょう。イングリッシュダンジョン・おえかきは ぜんぶ おわったら あそべる（管理者モードは いつでも）
+const goalsLeft=()=>{const d=dailyOf(S);return goals().filter(g=>(d[g.key]||0)<g.need)};
+const roomLocked=()=>!window.__noGate&&!ADMIN()&&goalsLeft().length>0;
+// へやの いりぐち（ちょくせつ ひらいた とき）：まだなら おしらせを だして true（へやの なかから よぶ。../ で おうちへ）
+function goalGate(name){
+ if(!roomLocked())return false;
+ const el=document.createElement('div');el.id='goalGate';
+ el.style.cssText='position:fixed;inset:0;z-index:9999;background:#fff4f8;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;font-family:"M PLUS Rounded 1c",system-ui,sans-serif;color:#5a4646';
+ el.innerHTML=`<div style="background:#fff;border-radius:24px;padding:20px;max-width:380px;width:100%;text-align:center;box-shadow:0 4px 0 #f0c8d6">
+  <div style="font-size:40px">🔒</div><h3 style="margin:6px 0;color:#d0628e">${name}は<br>きょうの もくひょうを ぜんぶ できたら あそべるよ</h3>
+  <div style="text-align:left;margin:10px 0;line-height:2">${goalsLeft().map(g=>`<a href="../${g.href}" style="display:block;text-decoration:none;color:#3a5a7a;font-weight:800;background:#f2f8ff;border-radius:12px;padding:4px 10px;margin:4px 0">${g.icon} ${g.text}</a>`).join('')}</div>
+  <a href="../index.html" style="display:block;text-decoration:none;background:#ff8fb1;color:#fff;font-weight:800;border-radius:18px;padding:12px;box-shadow:0 4px 0 #e0688f">← おうちへ</a></div>`;
+ document.body.appendChild(el);return true}
 
  // キャラごとに おぼえる きせかえ（S.looks[キャラid]={outfit,hat,acc}）
 const LOOK=['outfit','hat','acc'];

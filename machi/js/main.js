@@ -62,6 +62,7 @@ function draw(time) {
   const t = T();
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.fillStyle = '#8fcf6e'; g.fillRect(0, 0, vw, vh);
+  drawScenery(t);
   const [ox, oy] = toScreen(0, 0);
   g.imageSmoothingEnabled = true; g.drawImage(gcv, ox, oy, W * t, H * t);
   g.strokeStyle = 'rgba(80,120,60,.5)'; g.lineWidth = 3; g.strokeRect(ox, oy, W * t, H * t);
@@ -108,6 +109,45 @@ function draw(time) {
   const asking = new Set([...activeQuestsCache.map(a => a.who), ...MOBS.filter(m => hwState(m).active).map(m => m.id)]);
   for (const p of people.visible()) { if (p.say) bubble(p, t); else if (asking.has(p.id)) mark(p, t, time); }
 }
+
+// すんでいる ところ（ちずの へやの「ひっこし」で かわる）の けしき：まちの そとに その とちの ゆうめいな もの
+const SCN = { id: null, items: [], name: '', imgs: new Map() };
+function refreshHome() {
+  let id = 'JP-25';
+  try { const v = JSON.parse(localStorage.getItem('moko-chizu-v1') || 'null'); if (v && typeof v.home === 'string') id = v.home; } catch (e) { }
+  if (SCN.id === id) return;
+  SCN.id = id; SCN.items = []; SCN.name = '';
+  try {
+    if (typeof ART === 'undefined') return;
+    if (/^JP-/.test(id)) { SCN.items = (PREF_INFO[id] || []).slice(); SCN.name = PREF[id] ? PREF[id].name : ''; }
+    else { const c = COUNTRY[id]; SCN.items = [...(c ? [[c.art, c.good]] : []), ...(WORLD_INFO[id] || [])]; SCN.name = WORLD_NAME[id] || (c && c.name) || ''; }
+    SCN.items = SCN.items.filter(a => ART[a[0]]);
+  } catch (e) { SCN.items = []; }
+}
+const scImg = id => { let im = SCN.imgs.get(id); if (!im) { im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(artSVG(id, 200)); SCN.imgs.set(id, im); } return im; };
+// まちの そとの ばしょ（40×40 の まわり）
+const SPOTS = [[3, -6], [11, -7.5], [19, -6], [27, -7.5], [35, -6], [46, 3], [47.5, 12], [46, 21], [47.5, 30], [46, 39], [37, 46], [29, 47.5], [21, 46], [13, 47.5], [5, 46], [-6, 37], [-7.5, 28], [-6, 19], [-7.5, 10], [-6, 1]];
+function drawScenery(t) {
+  if (!SCN.items.length) return;
+  const s = 5.4 * t;
+  SPOTS.forEach(([x, y], i) => {
+    const [sx, sy] = toScreen(x, y); if (sx + s < 0 || sy + s < 0 || sx - s > vw || sy - s > vh) return;
+    const it = SCN.items[i % SCN.items.length], im = scImg(it[0]); if (!im.complete || !im.naturalWidth) return;
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(sx, sy + s * .42, s * .42, s * .12, 0, 0, 7); g.fill();
+    g.drawImage(im, sx - s / 2, sy - s / 2, s, s);
+  });
+  if (SCN.name) {   // かんばん
+    const [cx, cy] = toScreen(20, -2.3); if (cy < -40 || cy > vh + 40) return;
+    const txt = `${SCN.name}に すんでいるよ`; g.font = `800 ${Math.max(12, t * .5)}px "M PLUS Rounded 1c",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const w = g.measureText(txt).width + 24, h = Math.max(26, t * .9);
+    g.fillStyle = '#a8784a'; g.fillRect(cx - t * .12, cy, t * .24, t * 1.2);
+    g.fillStyle = '#fff8ec'; g.strokeStyle = '#a8784a'; g.lineWidth = 3; g.beginPath(); g.rect(cx - w / 2, cy - h / 2, w, h); g.fill(); g.stroke();
+    g.fillStyle = '#6a4a2a'; g.fillText(txt, cx, cy);
+  }
+}
+addEventListener('pageshow', refreshHome); addEventListener('focus', refreshHome);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshHome(); });
+refreshHome();
 
 // まだ ひらいて いない とち：くもで おおう
 function drawLocked(a, t, time) {
@@ -796,7 +836,7 @@ async function start() {
   saveTown(town);
   requestAnimationFrame(t => { last = t; frame(t); });
   // テスト・あとの フェーズ よう
-  window.__town = { get town() { return town; }, residentNames, cam, ui, people, hist, toScreen, toWorld, setMode, chooseTool, tapBuild, tapView, placePending, buy, toggleResident, saveNow, objectAt, levelInfo, checkLevel, openInside, buyLand, landInfo, setInside, changed, activeQuests, claimQuest, openLooks, hwState, hwCheck, openHomework, ranchPets: () => [...rpets].map(([id, r]) => ({ id, x: r.x, y: r.y })) };
+  window.__town = { get town() { return town; }, residentNames, cam, ui, people, hist, toScreen, toWorld, setMode, chooseTool, tapBuild, tapView, placePending, buy, toggleResident, saveNow, objectAt, levelInfo, checkLevel, openInside, buyLand, landInfo, setInside, changed, activeQuests, claimQuest, openLooks, hwState, hwCheck, openHomework, ranchPets: () => [...rpets].map(([id, r]) => ({ id, x: r.x, y: r.y })), scenery: () => { refreshHome(); return { id: SCN.id, n: SCN.items.length, name: SCN.name }; } };
   document.body.dataset.ready = '1';
 }
 // ほかの へやで ⭐ が かわったら（core.js の resync から よばれる）
