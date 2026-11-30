@@ -835,6 +835,25 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.click('[data-act=czQuit]'); await p.click('[data-act=czLearn]'); await p.click('[data-act=czMenu]'); await p.click('[data-act=czPass]'); await p.waitForTimeout(100);
     ok(await p.locator('.ccards.pp .cc').count() === 23 && await p.locator('.stamps span:not(.none)').count() === 1, 'パスポート：23かこく・スタンプ 1');
     await p.click('[data-act=czMenu]');
+    // 🎲 りょこう すごろく（ひっこし → まちの けしき）
+    await p.click('[data-act=czMenu]').catch(() => { }); await p.evaluate(() => __cz.home());
+    await p.click('[data-act=czTrip]'); await p.waitForTimeout(100);
+    ok(/しがけん/.test(await p.textContent('.homebox')), 'すんでいる ところ：はじめは しが');
+    ok(await p.evaluate(() => __cz.destPool().length > 0 && !__cz.destPool().includes('JP-25')), 'もくてきちの こうほ（すんでいる ところ いがい）');
+    await p.click('[data-act=czHome]'); await p.locator('#map path[data-id="JP-27"]').dispatchEvent('click');
+    ok(await p.evaluate(() => __cz.P.home === 'JP-27') && /おおさかふ/.test(await p.textContent('.homebox')), 'すんでいる ところを えらべる');
+    await p.evaluate(() => ACT.czBoard('move|JP-26')); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => __cz.st.trip && __cz.st.trip.N >= 10 && document.querySelectorAll('#board .sq').length === __cz.st.trip.N + 1), 'すごろくの マス（10マス いじょう）');
+    for (let k = 0; k < 60 && !(await p.isVisible('.pop')); k++) {
+      if (await p.evaluate(() => !!__cz.st.quiz)) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); continue; }
+      await p.evaluate(() => { const T = __cz.st.trip; if (T) T.roboRest = 9; const b = document.getElementById('rollBtn'); if (T && !T.busy && b && !b.disabled) __cz.roll(); });
+      await p.waitForTimeout(400);
+    }
+    ok(await p.evaluate(() => __cz.P.home === 'JP-26' && __cz.P.souv.includes('JP-26') && __cz.P.trips.win === 1 && !__cz.P.trip) && /ひっこした/.test(await p.textContent('.pop')), 'ド・ロボーより さきに ついた → ひっこし・おみやげ');
+    await p.evaluate(() => closePop());
+    await p.goto(B + 'machi/index.html'); await p.waitForTimeout(800);
+    ok(await p.evaluate(() => { const s = __town.scenery(); return s.id === 'JP-26' && s.n >= 3 && s.name === 'きょうとふ'; }), 'まちの そとの けしきが きょうとに なる');
+    await p.goto(B + 'chizu/index.html'); await p.waitForSelector('body[data-ready="1"]');
     await p.reload(); await p.waitForSelector('body[data-ready="1"]');
     ok(await p.evaluate(() => Object.keys(__cz.P.jp).length >= 6 && __cz.P.jp[Object.keys(__cz.P.jp)[0]] >= 1), 'ひらきなおしても のこる');
     await p.goto(B + 'parent/index.html'); await p.waitForTimeout(300);

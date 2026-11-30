@@ -105,3 +105,6 @@ localStorage と IndexedDB（DB `moko-town`、ストア `kv`）に二重保存�
 - `machi/index.html` で `common/pet.js` も よむ。ペットの データは おうちの `S.pet`（`moko-math-v1`）。まちでは ペットの いる ばしょ（`rpets`）だけ もつ（ほぞん しない）。
 - ペットは さくの なかを あるく（`updRanch`）。タップで ペットの カード（`petOpen`：なでる・ごはん・おへやに つれていく）、こやを タップで いちらん（`openRanch`）。
 - 第2段階：うし・ひつじ・にわとり（`pet.js` の `PET_KINDS` の farm）。おとなは べんきょうした 日に ミルク・けいと・たまご（`S.pet.goods`）。こやの「こうかん」（`RANCH_TRADE`）で まちの かざり（parts の `trade:true`）か おへやの かぐ（`grantItem`）。はじめて おくと ぼくじょうの たまご（`ranchGift`、`S.pet.ranchEgg`）。
+
+## すんでいる ところの けしき（2026-11）
+- ちずの へやの すごろくで「ひっこし」すると `moko-chizu-v1` の `home` が かわる。まちの そと（40×40 の まわり）に その けん・くにの ゆうめいな もの の え と かんばん を えがく（`drawScenery`。え は `../chizu/js/` の data・art・art-pref・art-pref2・world-info を index.html で よむ）。まちの データは かえない。
