@@ -68,7 +68,7 @@ docs/           詳細仕様（下記）
 6. ページ/JS/CSS を変えたら `sw.js` の `CACHE` の数字を上げる
 7. 部屋間リンクは `xxx/index.html` まで書く。どの部屋も `../index.html` でおうちに戻れるようにする
 8. 画面の文字はひらがな中心（子ども向け）。漢字は保護者向けの部分だけ
-9. 絵は SVG/Canvas でコードに描く（絵文字や外部素材を素材にしない）
+9. 絵は SVG/Canvas でコードに描く（絵文字や外部素材を素材にしない）。例外（ユーザー了承済み）：ちずの へや の地図データ（Natural Earth）と「もっと しる」の写真（Wikimedia Commons の PD・CC0・CC BY・CC BY-SA のみ。`chizu/photos/`・`chizu/js/photos.js`・クレジットは `chizu/credits.html`。取得は `chizu/tools/fetch-photos.py`、選んだら必ず目で確認）
 
 ## 新しいゲームを足すとき（概要）
 新フォルダに独立して作り、既存ファイルの変更は「入口リンク」「sw.js の ASSETS と CACHE」だけにする。

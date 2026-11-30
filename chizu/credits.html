@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>写真のクレジット ― ちずの へや</title>
+<meta name="sw" content="../sw.js">
+<style>
+body{margin:0;background:#f6f8fb;font-family:system-ui,sans-serif;color:#3a4a5a;padding:16px;font-size:14px;line-height:1.6}
+main{max-width:760px;margin:0 auto}
+h1{font-size:20px;margin:6px 0}
+a.back{display:inline-block;margin-bottom:8px;color:#3a7ac8;font-weight:700;text-decoration:none}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+th,td{padding:6px 8px;border-bottom:1px solid #e6ecf2;text-align:left;vertical-align:top}
+th{background:#eef4fa;font-size:12px}
+td.u{word-break:break-all;font-size:12px;color:#6a7a8a}
+img{width:72px;height:48px;object-fit:cover;border-radius:6px;display:block}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="index.html">← ちずの へやへ</a>
+<h1>「もっと しる」の写真のクレジット（保護者の方へ）</h1>
+<p>写真は Wikimedia Commons から、パブリックドメイン・CC0・CC BY・CC BY-SA のものだけを選び、縮小して使っています（内容は変えていません）。ライセンスの詳細は、元のページ（下のアドレス）でご確認ください。お子さまが外部のサイトへ移動しないよう、アドレスはリンクにしていません。</p>
+<table><thead><tr><th></th><th>なまえ</th><th>作者 / ライセンス</th><th>元のページ</th></tr></thead><tbody id="list"></tbody></table>
+</main>
+<script src="js/photos.js"></script>
+<script>
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+document.getElementById('list').innerHTML = Object.entries(PHOTO).map(([n, p]) => `<tr><td><img src="photos/${esc(p.f)}" alt=""></td><td>${esc(n)}<br><small>${esc(p.t || '')}</small></td><td>${esc(p.a)}<br>${esc(p.l)}</td><td class="u">${esc(p.u)}</td></tr>`).join('');
+</script>
+</body>
+</html>
