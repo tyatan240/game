@@ -700,32 +700,78 @@
     say(`${placeName(dest)}へ ${mode === 'move' ? 'ひっこし' : 'りょこう'} だよ`);
   }
   // マスを つくる（すんでいる ところ → もくてきち）
+  const plen = ps => ps.slice(1).reduce((n, q, i) => n + Math.hypot(q[0] - ps[i][0], q[1] - ps[i][1]), 0);
+  // おれせん ps を ながさが おなじ n こ に わけた n+1 この てん
+  function resample(ps, n) {
+    const L = plen(ps), out = [ps[0]]; let acc = 0;
+    for (let k = 1, i = 1; k < n; k++) {
+      const want = L * k / n;
+      for (; i < ps.length; i++) { const sl = Math.hypot(ps[i][0] - ps[i - 1][0], ps[i][1] - ps[i - 1][1]); if (acc + sl >= want) { const t = sl ? (want - acc) / sl : 0; out.push([ps[i - 1][0] + (ps[i][0] - ps[i - 1][0]) * t, ps[i - 1][1] + (ps[i][1] - ps[i - 1][1]) * t]); break; } acc += sl; }
+    }
+    out.push(ps[ps.length - 1]); return out;
+  }
+  // A → B の くねくね みち（ちかくても マスが つまらない ように ながさ n×gap いじょう）を n+1 この てん に
+  function curvePts(A, B, n, gap) {
+    const d = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = -(B[1] - A[1]) / d, ny = (B[0] - A[0]) / d;
+    const make = amp => { const ps = []; for (let i = 0; i <= 200; i++) { const t = i / 200, o = d * .18 * 4 * t * (1 - t) + amp * Math.sin(t * Math.PI * 2); ps.push([A[0] + (B[0] - A[0]) * t + nx * o, A[1] + (B[1] - A[1]) * t + ny * o]); } return ps; };
+    let amp = 0, dense = make(0); while (plen(dense) < n * gap && amp < 300) { amp += Math.max(1, gap / 5); dense = make(amp); }
+    return resample(dense, n);
+  }
+  // にほんの なかの JRの みち：いちばん ながく つづく しんかんせんの ところ に のる（2026-11 ユーザー：ほんとうの せんろ を とおる）
+  function railPlan(home, dest) {
+    const rt = typeof railRoute === 'function' ? railRoute(RAIL_PREF[home], RAIL_PREF[dest]) : null; if (!rt) return null;
+    const xy = id => railXY(RAIL_ST[id][1], RAIL_ST[id][2]);
+    let best = null, cur = null;
+    for (let i = 1; i < rt.length; i++) {
+      if (rt[i].line !== 'S') { cur = null; continue; }
+      const sl = Math.hypot(...[0, 1].map(j => xy(rt[i].id)[j] - xy(rt[i - 1].id)[j]));
+      if (!cur) cur = { s: i - 1, e: i, len: 0, names: [] };
+      cur.e = i; cur.len += sl; if (!cur.names.includes(rt[i].name)) cur.names.push(rt[i].name);
+      if (!best || cur.len > best.len) best = { ...cur, names: [...cur.names] };
+    }
+    return { rt, run: best, total: plen(rt.map(o => xy(o.id))), xy };
+  }
   function newBoard(mode, dest) {
     const world = boardWorld(P.home, dest); ensureMap(world);
     const A = posOf(P.home, world), B = posOf(dest, world), d = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
-    // のりもの：がいこくは ひこうき。にほんの なかは とおければ しんかんせん、ほっかいどう・おきなわ・とても とおい ときは ひこうき
-    const far = ['JP-01', 'JP-47'].includes(P.home) || ['JP-01', 'JP-47'].includes(dest);
-    const tr = world === 'w' ? 'plane' : far || d > 520 ? 'plane' : d > 110 ? 'rail' : null;
-    const N = Math.max(10, Math.min(tr ? 22 : 18, Math.round(d / (world === 'jp' ? 40 : 45)) + 9 + (tr ? 4 : 0)));
-    // ちかい ところでも マスが つまらない ように、くねくね みちに する（マスの あいだ やく 14〜16）
-    const nx = -(B[1] - A[1]) / d, ny = (B[0] - A[0]) / d, gap = world === 'jp' ? 14 : 16;
-    const make = amp => { const ps = []; for (let i = 0; i <= 200; i++) { const t = i / 200, o = d * .18 * 4 * t * (1 - t) + amp * Math.sin(t * Math.PI * 2); ps.push([A[0] + (B[0] - A[0]) * t + nx * o, A[1] + (B[1] - A[1]) * t + ny * o]); } return ps; };
-    const len = ps => ps.slice(1).reduce((n, q, i) => n + Math.hypot(q[0] - ps[i][0], q[1] - ps[i][1]), 0);
-    let amp = 0, dense = make(0); while (len(dense) < N * gap && amp < 300) { amp += 3; dense = make(amp); }
-    // ながさが おなじに なる ように マスを ならべる
-    const L = len(dense), pts = [dense[0]]; let acc = 0, k = 1;
-    for (let i = 1; i < dense.length && k < N; i++) { acc += Math.hypot(dense[i][0] - dense[i - 1][0], dense[i][1] - dense[i - 1][1]); if (acc >= L * k / N) { pts.push(dense[i]); k++; } }
-    pts.push(dense[dense.length - 1]);
-    for (let i = 0; i < pts.length; i++) pts[i] = pts[i].map(v => +v.toFixed(1));
+    // のりもの：がいこくは ひこうき。にほんの なかは JRで しんかんせんに ながく のれる ときは しんかんせん、
+    // おきなわ・せんろで とても とおい ときは ひこうき、ちかい ときは なし
+    const oki = P.home === 'JP-47' || dest === 'JP-47', plan = world === 'jp' && !oki ? railPlan(P.home, dest) : null;
+    const tr = world === 'w' || oki ? 'plane' : plan ? (plan.total > 900 ? 'plane' : plan.run && plan.run.len >= 70 ? 'rail' : null) : d > 520 ? 'plane' : null;
+    let pts, N, T2 = null;
+    if (tr === 'rail') {
+      // しんかんせんの ところ は ほんとうの えき が マス（おおすぎる ときは だいたい おなじ かんかくで 10えき まで）
+      const { rt, run, xy } = plan, all = rt.slice(run.s, run.e + 1).map(o => o.id);
+      let ids = all;
+      if (all.length > 10) {   // おおきな えき（のりかえの えき）を さきに のこす
+        const HUB = ['tokyo', 'nagoya', 'kyoto', 'shinosaka', 'okayama', 'hiroshima', 'hakata', 'omiya', 'sendai', 'morioka', 'shinaomori', 'takasaki', 'kanazawa', 'kumamoto', 'shizuoka', 'fukushima'];
+        const keep = new Set([0, all.length - 1]); all.forEach((id, i) => { if (keep.size < 10 && HUB.includes(id)) keep.add(i); });
+        for (let k = 1; keep.size < 10 && k < 40; k++) for (let j = 1; j < k && keep.size < 10; j++) keep.add(Math.round(j * (all.length - 1) / k));
+        ids = [...keep].sort((x, y) => x - y).map(i => all[i]);
+      }
+      const pre = [A, ...rt.slice(0, run.s + 1).map(o => xy(o.id))], line = all.map(xy), post = [...rt.slice(run.e).map(o => xy(o.id)), B];
+      const ps = [...pre, ...line, ...post], xs = ps.map(p => p[0]), ys = ps.map(p => p[1]);
+      const gap = Math.max(6, Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 160) * 1.3 / 24);
+      const part = (q, n) => plen(q) >= n * gap ? resample(q, n) : curvePts(q[0], q[q.length - 1], n, gap);
+      const na = Math.max(2, Math.min(6, Math.round(plen(pre) / gap))), nb = Math.max(2, Math.min(6, Math.round(plen(post) / gap)));
+      pts = [...part(pre, na), ...ids.slice(1).map(xy), ...part(post, nb).slice(1)]; N = na + ids.length - 1 + nb;
+      T2 = { kind: 'rail', s: na, e: na + ids.length - 1, ids, line: line.map(p => p.map(v => +v.toFixed(1))), name: run.names[0], names: run.names };
+    } else {
+      N = Math.max(10, Math.min(tr ? 22 : 18, Math.round(d / (world === 'jp' ? 40 : 45)) + 9 + (tr ? 4 : 0)));
+      pts = curvePts(A, B, N, world === 'jp' ? 14 : 16);
+      if (tr) T2 = { kind: tr, s: Math.round(N * .3), e: Math.round(N * .72) };
+    }
+    pts = pts.map(p => p.map(v => +v.toFixed(1)));
     const sq = pts.map((_, i) => { if (i < 2 || i >= N) return 'normal'; const r = Math.random(); return r < .32 ? 'quiz' : r < .44 ? 'star' : r < .54 ? 'jet' : r < .64 ? 'storm' : r < .74 ? 'trick' : 'normal'; });
-    let T2 = null;
-    if (tr) {   // えき（くうこう）→ のりもの → おりる えき（くうこう）
-      const a = Math.round(N * .3), b = Math.round(N * .72); T2 = { kind: tr, s: a, e: b };
-      sq[a] = tr === 'rail' ? 'station' : 'airport'; for (let i = a + 1; i < b; i++) sq[i] = 'ride'; sq[b] = 'arrive';
+    if (T2) {   // えき（くうこう）→ のりもの → おりる えき（くうこう）
+      const a = T2.s, b = T2.e;
+      sq[a] = T2.kind === 'rail' ? 'station' : 'airport'; for (let i = a + 1; i < b; i++) sq[i] = 'ride'; sq[b] = 'arrive';
       if (sq.filter(x => x === 'quiz').length < 2) { sq[Math.max(2, a - 1)] = 'quiz'; sq[Math.min(N - 1, b + 1)] = 'quiz'; }
     } else if (sq.filter(x => x === 'quiz').length < 2) { sq[3] = 'quiz'; sq[Math.floor(N * .7)] = 'quiz'; }
     return { mode, dest, home: P.home, world, pts, sq, N, tr: T2, me: 0, robo: 0, meRest: 0, roboRest: 0, at: Date.now() };
   }
+  const trLine = T => T.tr.line || T.pts.slice(T.tr.s, T.tr.e + 1);
+  const stName = (T, end) => T.tr.ids ? RAIL_ST[T.tr.ids[end ? T.tr.ids.length - 1 : 0]][0] : '';
   const clearBoard = () => { const b = $id('board'); if (b) b.remove(); };
   function drawBoard() {
     const T = st.trip; clearBoard(); ensureMap(T.world); clearLabels();
@@ -733,14 +779,15 @@
     const view = minSize(pad(bb, Math.max(bb[2], bb[3]) * .15 + 20), T.world === 'jp' ? 160 : 220), r = Math.max(view[2], view[3]) / 60;
     T.r = r; colorEnds();
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'board';
-    g.innerHTML = `<polyline points="${T.pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#fff" stroke-width="${(r * .5).toFixed(2)}" stroke-dasharray="${r * .6} ${r * .4}" stroke-linecap="round" opacity=".9"/>
+    const base = T.tr && T.tr.ids ? [T.pts.slice(0, T.tr.s + 1), T.pts.slice(T.tr.e)] : [T.pts];
+    g.innerHTML = `${base.map(ps => `<polyline points="${ps.map(p => p.join(',')).join(' ')}" fill="none" stroke="#fff" stroke-width="${(r * .5).toFixed(2)}" stroke-dasharray="${r * .6} ${r * .4}" stroke-linecap="round" opacity=".9"/>`).join('')}
       ${T.tr ? (T.tr.kind === 'rail'
-        ? `<polyline points="${T.pts.slice(T.tr.s, T.tr.e + 1).map(p => p.join(',')).join(' ')}" fill="none" stroke="#5a6070" stroke-width="${(r * .9).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${T.pts.slice(T.tr.s, T.tr.e + 1).map(p => p.join(',')).join(' ')}" fill="none" stroke="#fff" stroke-width="${(r * .25).toFixed(2)}" stroke-dasharray="${(r * .5).toFixed(2)} ${(r * .4).toFixed(2)}"/>`
-        : `<polyline points="${T.pts.slice(T.tr.s, T.tr.e + 1).map(p => p.join(',')).join(' ')}" fill="none" stroke="#3a88d8" stroke-width="${(r * .35).toFixed(2)}" stroke-dasharray="${(r * .9).toFixed(2)} ${(r * .6).toFixed(2)}" stroke-linecap="round" opacity=".85"/>`) : ''}
-      ${T.pts.map((p, i) => { if (T.sq[i] === 'ride') return ''; const k = i === 0 ? 'home' : i === T.N ? 'goal' : T.sq[i], c = k === 'home' ? '#ff8fb1' : k === 'goal' ? '#ffd46a' : SQ[k].c, rr = (k === 'home' || k === 'goal') ? r * 1.35 : r;
-        return `<g class="sq"><circle cx="${p[0]}" cy="${p[1]}" r="${rr.toFixed(2)}" fill="${c}" stroke="#4a5a6a" stroke-width="${(r * .16).toFixed(2)}"/>${k === 'home' ? `<path d="M${p[0] - rr * .55} ${p[1] + rr * .5}V${p[1] - rr * .05}L${p[0]} ${p[1] - rr * .6}L${p[0] + rr * .55} ${p[1] - rr * .05}V${p[1] + rr * .5}Z" fill="#fff" stroke="#c84a7a" stroke-width="${(r * .14).toFixed(2)}" stroke-linejoin="round"/>` : k === 'goal' ? `<path d="M${p[0] - rr * .35} ${p[1] + rr * .6}V${p[1] - rr * .65}M${p[0] - rr * .35} ${p[1] - rr * .65}H${p[0] + rr * .5}L${p[0] + rr * .3} ${p[1] - rr * .35}L${p[0] + rr * .5} ${p[1] - rr * .05}H${p[0] - rr * .35}" fill="#e8403a" stroke="#4a3a3a" stroke-width="${(r * .14).toFixed(2)}" stroke-linejoin="round"/>` : (k === 'station' || k === 'airport' || k === 'arrive') ? `<g transform="translate(${(p[0] - rr * .85).toFixed(2)} ${(p[1] - rr * .5).toFixed(2)}) scale(${(rr * 1.7 / 100).toFixed(4)})">${VEH[T.tr.kind]}</g>` : SQ[k].t ? `<text x="${p[0]}" y="${(p[1] + rr * .05).toFixed(1)}" font-size="${(rr * 1.15).toFixed(2)}" style="stroke-width:${(r * .15).toFixed(2)}px">${SQ[k].t}</text>` : ''}</g>`; }).join('')}
-      <g id="tkRobo"><g transform="scale(${(r * 2.4 / 100).toFixed(4)})">${roboIn()}</g></g>
-      <g id="tkMe"><g transform="scale(${(r * 2.6 / 200).toFixed(4)})">${typeof charInner === 'function' && typeof S !== 'undefined' ? charInner(S.equip, 'happy') : '<circle cx="100" cy="120" r="80" fill="#ffb8d0"/>'}</g></g>`;
+        ? `<polyline points="${trLine(T).map(p => p.join(',')).join(' ')}" fill="none" stroke="#5a6070" stroke-width="${(r * .9).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${trLine(T).map(p => p.join(',')).join(' ')}" fill="none" stroke="#fff" stroke-width="${(r * .25).toFixed(2)}" stroke-dasharray="${(r * .5).toFixed(2)} ${(r * .4).toFixed(2)}"/>${(T.tr.ids || []).slice(1, -1).map(id => { const q = railXY(RAIL_ST[id][1], RAIL_ST[id][2]); return `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(r * .32).toFixed(2)}" fill="#fff" stroke="#5a6070" stroke-width="${(r * .12).toFixed(2)}"/>`; }).join('')}`
+        : `<polyline points="${trLine(T).map(p => p.join(',')).join(' ')}" fill="none" stroke="#3a88d8" stroke-width="${(r * .35).toFixed(2)}" stroke-dasharray="${(r * .9).toFixed(2)} ${(r * .6).toFixed(2)}" stroke-linecap="round" opacity=".85"/>`) : ''}
+      ${T.pts.map((p, i) => { if (T.sq[i] === 'ride') return T.tr.ids ? `<g class="sq"><circle cx="${p[0]}" cy="${p[1]}" r="${(r * .62).toFixed(2)}" fill="#fff" stroke="#3a6ac8" stroke-width="${(r * .2).toFixed(2)}"/></g>` : ''; const k = i === 0 ? 'home' : i === T.N ? 'goal' : T.sq[i], c = k === 'home' ? '#ff8fb1' : k === 'goal' ? '#ffd46a' : SQ[k].c, rr = (k === 'home' || k === 'goal') ? r * 1.35 : r;
+        return `<g class="sq"><circle cx="${p[0]}" cy="${p[1]}" r="${rr.toFixed(2)}" fill="${c}" stroke="#4a5a6a" stroke-width="${(r * .16).toFixed(2)}"/>${k === 'home' ? `<path d="M${p[0] - rr * .55} ${p[1] + rr * .5}V${p[1] - rr * .05}L${p[0]} ${p[1] - rr * .6}L${p[0] + rr * .55} ${p[1] - rr * .05}V${p[1] + rr * .5}Z" fill="#fff" stroke="#c84a7a" stroke-width="${(r * .14).toFixed(2)}" stroke-linejoin="round"/>` : k === 'goal' ? `<path d="M${p[0] - rr * .35} ${p[1] + rr * .6}V${p[1] - rr * .65}M${p[0] - rr * .35} ${p[1] - rr * .65}H${p[0] + rr * .5}L${p[0] + rr * .3} ${p[1] - rr * .35}L${p[0] + rr * .5} ${p[1] - rr * .05}H${p[0] - rr * .35}" fill="#e8403a" stroke="#4a3a3a" stroke-width="${(r * .14).toFixed(2)}" stroke-linejoin="round"/>` : (k === 'station' || k === 'airport' || k === 'arrive') ? `<g transform="translate(${(p[0] - rr * .85).toFixed(2)} ${(p[1] - rr * .5).toFixed(2)}) scale(${(rr * 1.7 / 100).toFixed(4)})">${VEH[T.tr.kind]}</g>${T.tr.ids ? `<text class="stn" x="${p[0]}" y="${(p[1] + rr * 2.1).toFixed(1)}" font-size="${(rr * .85).toFixed(2)}" style="stroke-width:${(r * .25).toFixed(2)}px">${stName(T, k === 'arrive')}えき</text>` : ''}` : SQ[k].t ? `<text x="${p[0]}" y="${(p[1] + rr * .05).toFixed(1)}" font-size="${(rr * 1.15).toFixed(2)}" style="stroke-width:${(r * .15).toFixed(2)}px">${SQ[k].t}</text>` : ''}</g>`; }).join('')}
+      <g id="tkRobo"><g class="tkv" transform="translate(${(-r * 1.3).toFixed(2)} ${(r * 1.2).toFixed(2)}) scale(${(r * 5 / 100).toFixed(4)})" style="display:none">${T.tr ? VEH[T.tr.kind] : ''}</g><g transform="scale(${(r * 2.4 / 100).toFixed(4)})">${roboIn()}</g></g>
+      <g id="tkMe"><g class="tkv" transform="translate(${(-r * 1.2).toFixed(2)} ${(r * 1.7).toFixed(2)}) scale(${(r * 5 / 100).toFixed(4)})" style="display:none">${T.tr ? VEH[T.tr.kind] : ''}</g><g transform="scale(${(r * 2.6 / 200).toFixed(4)})">${typeof charInner === 'function' && typeof S !== 'undefined' ? charInner(S.equip, 'happy') : '<circle cx="100" cy="120" r="80" fill="#ffb8d0"/>'}</g></g>`;
     svg.appendChild(g); setView(view); placeTokens();
   }
   function colorEnds() { const T = st.trip; paint(); for (const id of [T.home, T.dest]) { const f = feat[T.world][T.world === 'w' && /^JP-/.test(id) ? 'JPN' : id]; if (f) f.el.style.fill = id === T.dest ? '#ffd46a' : '#ff8fb1'; } }
@@ -748,6 +795,13 @@
     const T = st.trip, r = T.r, a = T.pts[Math.min(T.me, T.N)], b = T.pts[Math.min(T.robo, T.N)], same = Math.min(T.me, T.N) === Math.min(T.robo, T.N);
     $id('tkMe').setAttribute('transform', `translate(${(a[0] - r * 1.3 - (same ? r * .7 : 0)).toFixed(2)} ${(a[1] - r * 2.9).toFixed(2)})`);
     $id('tkRobo').setAttribute('transform', `translate(${(b[0] - r * 1.2 + (same ? r * .9 : 0)).toFixed(2)} ${(b[1] - r * 2.5).toFixed(2)})`);
+    if (T.tr && T.tr.ids) for (const who of ['me', 'robo']) { const v = $id(who === 'me' ? 'tkMe' : 'tkRobo').querySelector('.tkv'); if (v) v.style.display = onTrain(T, T[who]) ? '' : 'none'; }
+  }
+  const onTrain = (T, i) => !!(T.tr && T.tr.ids && i >= T.tr.s && i < T.tr.e);
+  // えき（ほんとうの えき の マス）の ある けん：ちずの かたち に はいって いるか しらべる（だめ なら いちばん ちかい けん）
+  function prefAt(pt) {
+    for (const el of svg.querySelectorAll('path[data-id^="JP-"]')) { try { if (el.isPointInFill && el.isPointInFill(new DOMPoint(pt[0], pt[1]))) return el.dataset.id; } catch (e) { } }
+    let best = null, bd = 1e9; for (const [id, f] of Object.entries(feat.jp)) { const d = Math.hypot(f.o.lx - pt[0], f.o.ly - pt[1]); if (d < bd) { bd = d; best = id; } } return best;
   }
   function startBoard(mode, dest) { snd(sTap); P.trips.n = (P.trips.n || 0) + 1; st.trip = newBoard(mode, dest); P.trip = st.trip; saveP(); drawBoardTurn(`${placeName(dest)}を めざして しゅっぱつ！`); }
   function drawBoardTurn(msg) {
@@ -759,7 +813,7 @@
       <div class="dice" id="dice">${dieSVG(T.last || 1, 72)}</div>
       <p class="qtext" id="tmsg">${msg || 'サイコロを ふってね'}</p>
       <button class="big next" id="rollBtn" data-act="czRoll">🎲 サイコロを ふる</button>
-      <div class="legend">${T.tr ? `<span><i style="background:${T.tr.kind === 'rail' ? '#5a6070' : '#3a88d8'}"></i>${VPLACE[T.tr.kind]}で ${VNAME[T.tr.kind]}に のって びゅーん！（とおると かならず のる）</span>` : ''}${Object.keys(SQNAME).map(k => `<span><i style="background:${SQ[k].c}"></i>${SQ[k].t} ${SQNAME[k]}</span>`).join('')}</div>`;
+      <div class="legend">${T.tr ? `<span><i style="background:${T.tr.kind === 'rail' ? '#5a6070' : '#3a88d8'}"></i>${T.tr.ids ? `${stName(T)}えき で しんかんせんに のる（${(T.tr.names || [T.tr.name]).join('→')}。えき を 1つずつ すすんで ${stName(T, true)}えき で おりる）` : `${VPLACE[T.tr.kind]}で ${VNAME[T.tr.kind]}に のって びゅーん！（とおると かならず のる）`}</span>` : ''}${Object.keys(SQNAME).map(k => `<span><i style="background:${SQ[k].c}"></i>${SQ[k].t} ${SQNAME[k]}</span>`).join('')}</div>`;
     if (T.meRest) { $id('rollBtn').textContent = '🌀 やすみ（つぎへ）'; }
   }
   function drawBoardView() { const T = st.trip, xs = T.pts.map(p => p[0]), ys = T.pts.map(p => p[1]), bb = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)]; setView(minSize(pad(bb, Math.max(bb[2], bb[3]) * .15 + 20), T.world === 'jp' ? 160 : 220)); }
@@ -769,30 +823,65 @@
     const T = st.trip, dir = Math.sign(n), tr = T.tr;
     for (let k = 0; k < Math.abs(n); k++) {
       const nx = Math.max(0, T[who] + dir);
-      if (tr && dir < 0 && nx > tr.s && nx < tr.e) break;   // うしろに もどる ときは のりものの みちには はいらない
+      if (tr && !tr.ids && dir < 0 && nx > tr.s && nx < tr.e) break;   // うしろに もどる ときは のりものの みちには はいらない
+      if (tr && tr.ids && dir < 0 && T[who] === tr.e) break;   // おりた あとは でんしゃに もどらない
       T[who] = nx; placeTokens(); snd(sTap); await wait(230);
       if (T[who] >= T.N) break;
-      if (tr && dir > 0 && T[who] === tr.s) { await ride(who); break; }
+      if (tr && dir > 0 && T[who] === tr.s) { if (tr.ids) await board(who); else await ride(who); break; }
+      if (tr && tr.ids && dir > 0 && T[who] === tr.e) { await alight(who); break; }
     }
   }
   // のりものに のる：えき（くうこう）→ おりる ところ まで いっきに。モコの ときは まどから みえた ところ も
+  // しんかんせん（ほんとうの えき を 1えきずつ すすむ）：のる・おりる
+  async function board(who) {
+    const T = st.trip, tr = T.tr, me = who === 'me', from = `${stName(T)}えき`;
+    T.rides = (T.rides || 0) + (me ? 1 : 0); placeTokens(); beep(me ? 880 : 520, .12, .08);
+    tmsg(me ? `🚄 ${from}に ついた！ <b>${tr.name}</b>に のるよ！` : `ド・ロボーも ${from}で しんかんせんに のった！`);
+    if (me) say(`${from}に ついた！ ${tr.name}に のるよ`);
+    await wait(me ? 1200 : 700);
+  }
+  async function alight(who) {
+    const T = st.trip, me = who === 'me', to = `${stName(T, true)}えき`; placeTokens(); beep(me ? 660 : 440, .12, .08);
+    tmsg(me ? `${to}に ついた！ しんかんせんを おりたよ` : `ド・ロボーも ${to}で おりた！`); if (me) say(`${to}に ついた！`);
+    await wait(me ? 1000 : 600);
+  }
+  // しんかんせんで とまった えき：えきの なまえ と その けんの めいぶつ
+  async function stopAt(i) {
+    const T = st.trip, id = T.tr.ids[i - T.tr.s], pref = prefAt(T.pts[i]), items = pref ? placeItems(pref) : [], it = items.length ? items[Math.floor(Math.random() * items.length)] : null;
+    tmsg(`🚄 <b>${RAIL_ST[id][0]}えき</b>${pref ? `（${placeName(pref)}）` : ''}${it ? `<br>まどから「${it[1]}」が みえたよ！ ${artSVG(it[0], 40)}` : ''}`);
+    say(`${RAIL_ST[id][0]}えき。${it ? `まどから ${it[1]}が みえたよ` : ''}`);
+    await wait(1400);
+  }
   async function ride(who) {
-    const T = st.trip, tr = T.tr, me = who === 'me', tk = $id(me ? 'tkMe' : 'tkRobo'), r = T.r;
+    const T = st.trip, tr = T.tr, me = who === 'me', tk = $id(me ? 'tkMe' : 'tkRobo'), r = T.r, line = trLine(T), ids = tr.ids || [];
     T.rides = (T.rides || 0) + 1;
-    const mid = T.pts[Math.round((tr.s + tr.e) / 2)], seen = me ? seenFrom(mid) : null;
-    tmsg(me ? `${tr.kind === 'rail' ? '🚄' : '✈️'} ${VPLACE[tr.kind]}に ついた！ ${VNAME[tr.kind]}に のるよ` : `ド・ロボーも ${VNAME[tr.kind]}に のった！`);
-    if (me) say(`${VPLACE[tr.kind]}に ついた！ ${VNAME[tr.kind]}に のるよ`);
-    await wait(700);
+    const seen = me ? seenFrom(resample(line, 2)[1]) : null, vn = tr.name || VNAME[tr.kind], from = ids.length ? `${stName(T)}えき` : VPLACE[tr.kind];
+    tmsg(me ? `${tr.kind === 'rail' ? '🚄' : '✈️'} ${from}に ついた！ <b>${vn}</b>に のるよ` : `ド・ロボーも ${vn}に のった！`);
+    if (me) say(`${from}に ついた！ ${vn}に のるよ`);
+    await wait(me ? 900 : 600);
+    // えきと えきの あいだを こまかく わけて はしる
+    const step = Math.max(plen(line) / 36, 2), fr = [];
+    for (let i = 1; i < line.length; i++) {
+      const p = line[i - 1], q = line[i], n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / step));
+      for (let j = 0; j < n; j++) fr.push({ p: [p[0] + (q[0] - p[0]) * j / n, p[1] + (q[1] - p[1]) * j / n], q, st: j === 0 && i > 1 ? ids[i - 1] : null });
+    }
+    fr.push({ p: line[line.length - 1], q: line[line.length - 1], st: null });
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); $id('board').appendChild(g); if (tk) tk.style.opacity = '0';
-    for (let i = tr.s; i <= tr.e; i++) {
-      const p = T.pts[i], q = T.pts[Math.min(i + 1, tr.e)], a = Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI, flip = Math.abs(a) > 90;
+    g.innerHTML = VEH[tr.kind] + `<g transform="translate(64 -30) scale(.32)">${me ? (typeof charInner === 'function' && typeof S !== 'undefined' ? charInner(S.equip, 'happy') : '') : roboIn()}</g>`;
+    let lastA = 0, half = Math.floor(fr.length / 2);
+    for (let i = 0; i < fr.length; i++) {
+      const { p, q } = fr[i]; let a = lastA;
+      if (q[0] !== p[0] || q[1] !== p[1]) a = lastA = Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI;
+      const flip = Math.abs(a) > 90;
       g.setAttribute('transform', `translate(${p[0]} ${p[1]}) rotate(${flip ? a + 180 : a}) scale(${flip ? -1 : 1} 1) translate(${-r * 2.5} ${-r * 2.2}) scale(${(r * 5 / 100).toFixed(4)})`);
-      g.innerHTML = VEH[tr.kind] + `<g transform="translate(64 -30) scale(.32)">${me ? (typeof charInner === 'function' && typeof S !== 'undefined' ? charInner(S.equip, 'happy') : '') : roboIn()}</g>`;
-      if (i === Math.round((tr.s + tr.e) / 2) && seen) { tmsg(`まどから <b>${seen.name}</b>の「${seen.item[1]}」が みえたよ！ ${artSVG(seen.item[0], 40)}`); say(`まどから ${seen.name}の ${seen.item[1]}が みえたよ`); }
-      beep(me ? 700 : 500, .05, .05); await wait(me ? 260 : 140);
+      if (me && i === half && seen) { tmsg(`まどから <b>${seen.name}</b>の「${seen.item[1]}」が みえたよ！ ${artSVG(seen.item[0], 40)}`); say(`まどから ${seen.name}の ${seen.item[1]}が みえたよ`); }
+      else if (me && fr[i].st && Math.abs(i - half) > 4) tmsg(`🚄 ${RAIL_ST[fr[i].st][0]}えき を とおるよ`);
+      if (i % 3 === 0) beep(me ? 700 : 500, .05, .05);
+      await wait(me ? 110 : 45);
     }
     T[who] = tr.e; g.remove(); if (tk) tk.style.opacity = ''; placeTokens();
-    tmsg(me ? `${VNAME[tr.kind]}を おりたよ！` : `ド・ロボーも ${VNAME[tr.kind]}を おりた！`); await wait(500);
+    const to = ids.length ? `${stName(T, true)}えき` : VPLACE[tr.kind];
+    tmsg(me ? `${to}で ${VNAME[tr.kind]}を おりたよ！` : `ド・ロボーも ${to}で おりた！`); if (me) say(`${to}に ついたよ`); await wait(me ? 800 : 500);
   }
   // のりものの まどから みえる ところ（みちの まんなかに いちばん ちかい けん・くに。すんでいる ところ と もくてきち いがい）
   function seenFrom(pt) {
@@ -826,7 +915,8 @@
       const n = await rollDie(6); tmsg(`<b>${n}</b> が でた！`); say(String(n)); await stepTo('me', n);
       if (T.me >= T.N) return finish(true);
       const k = T.sq[T.me];
-      if (k === 'quiz' || k === 'trick') {
+      if (k === 'ride' && T.tr && T.tr.ids) await stopAt(T.me);
+      else if (k === 'quiz' || k === 'trick') {
         tmsg(k === 'quiz' ? '❓ クイズ！ せいかいで 2マス すすむよ' : '❗ ド・ロボーの いたずら！ クイズに せいかいすれば ふせげるよ'); await wait(900);
         const ok = await runQuiz(tripQuiz(T.dest)); drawBoardTurn(); $id('rollBtn').disabled = true;
         if (k === 'quiz' && ok) { tmsg('せいかい！ 2マス すすむ！'); await stepTo('me', 2); }

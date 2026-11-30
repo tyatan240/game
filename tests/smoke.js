@@ -865,9 +865,10 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     }
     ok(await p.evaluate(() => __cz.P.home === 'JP-26' && __cz.P.souv.includes('JP-26') && __cz.P.trips.win === 1 && !__cz.P.trip) && /ひっこした/.test(await p.textContent('.pop')), 'ド・ロボーより さきに ついた → ひっこし・おみやげ');
     await p.evaluate(() => closePop());
-    ok(await p.evaluate(() => { const t = k => (__cz.newBoard('trip', k).tr || {}).kind; return t('JP-01') === 'plane' && t('JP-13') === 'rail' && t('JP-27') === undefined && t('FRA') === 'plane'; }), 'のりもの：とおい → しんかんせん・ほっかいどう／がいこく → ひこうき・ちかい → なし');
+    ok(await p.evaluate(() => { const t = k => (__cz.newBoard('trip', k).tr || {}).kind; return t('JP-47') === 'plane' && t('JP-13') === 'rail' && t('JP-27') === undefined && t('FRA') === 'plane'; }), 'のりもの：とおい → しんかんせん・おきなわ／がいこく → ひこうき・ちかい → なし');
+    ok(await p.evaluate(() => { const T = __cz.newBoard('trip', 'JP-13'), T2 = __cz.newBoard('trip', 'JP-02'); return T.tr.ids[0] === 'kyoto' && T.tr.ids.at(-1) === 'tokyo' && T.tr.ids.includes('nagoya') && T.tr.name === 'とうかいどう しんかんせん' && T2.tr.ids.includes('tokyo') && T2.tr.ids.at(-1) === 'shinaomori' && T2.tr.names.includes('とうほく しんかんせん'); }), 'しんかんせんは ほんとうの せんろ（きょうと→なごや→とうきょう、とうきょうで とうほく しんかんせん）');
     await p.evaluate(() => ACT.czBoard('trip|JP-13')); await p.waitForTimeout(200);
-    ok(await p.evaluate(() => { const T = __cz.st.trip; return T.tr && T.sq[T.tr.s] === 'station' && T.sq[T.tr.e] === 'arrive' && document.querySelector('.legend').textContent.includes('しんかんせん'); }), 'えき → しんかんせん の みち');
+    ok(await p.evaluate(() => { const T = __cz.st.trip; return T.tr && T.sq[T.tr.s] === 'station' && T.sq[T.tr.e] === 'arrive' && document.querySelector('.legend').textContent.includes('しんかんせん') && /きょうとえき/.test(document.getElementById('board').textContent); }), 'えき → しんかんせん の みち（えきの なまえ）');
     for (let k = 0; k < 80 && !(await p.isVisible('.pop')); k++) {
       if (await p.evaluate(() => !!__cz.st.quiz)) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); continue; }
       await p.evaluate(() => { const T = __cz.st.trip; if (T) T.roboRest = 9; const b = document.getElementById('rollBtn'); if (T && !T.busy && b && !b.disabled) __cz.roll(); });
