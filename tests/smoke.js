@@ -867,6 +867,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.evaluate(() => closePop());
     ok(await p.evaluate(() => { const t = k => (__cz.newBoard('trip', k).tr || {}).kind; return t('JP-47') === 'plane' && t('JP-13') === 'rail' && t('JP-27') === undefined && t('FRA') === 'plane'; }), 'のりもの：とおい → しんかんせん・おきなわ／がいこく → ひこうき・ちかい → なし');
     ok(await p.evaluate(() => { const T = __cz.newBoard('trip', 'JP-13'), T2 = __cz.newBoard('trip', 'JP-02'); return T.tr.ids[0] === 'kyoto' && T.tr.ids.at(-1) === 'tokyo' && T.tr.ids.includes('nagoya') && T.tr.name === 'とうかいどう しんかんせん' && T2.tr.ids.includes('tokyo') && T2.tr.ids.at(-1) === 'shinaomori' && T2.tr.names.includes('とうほく しんかんせん'); }), 'しんかんせんは ほんとうの せんろ（きょうと→なごや→とうきょう、とうきょうで とうほく しんかんせん）');
+    ok(await p.evaluate(() => ['KOR', 'PHL', 'FRA'].every(k => { const T = __cz.newBoard('trip', k), A = T.pts[0], B = T.pts[T.N], d = Math.hypot(B[0] - A[0], B[1] - A[1]); return T.pts.every(q => Math.abs((B[0] - A[0]) * (q[1] - A[1]) - (B[1] - A[1]) * (q[0] - A[0])) / d < Math.max(3, d * .11)); })), 'せかいの すごろく：まっすぐ とぶ（かんこく・フィリピンで ほかの くにを まわらない）');
     await p.evaluate(() => ACT.czBoard('trip|JP-13')); await p.waitForTimeout(200);
     ok(await p.evaluate(() => { const T = __cz.st.trip; return T.tr && T.sq[T.tr.s] === 'station' && T.sq[T.tr.e] === 'arrive' && document.querySelector('.legend').textContent.includes('しんかんせん') && /きょうとえき/.test(document.getElementById('board').textContent); }), 'えき → しんかんせん の みち（えきの なまえ）');
     for (let k = 0; k < 80 && !(await p.isVisible('.pop')); k++) {

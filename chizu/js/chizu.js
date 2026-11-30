@@ -757,16 +757,36 @@
       pts = [...part(pre, na), ...ids.slice(1).map(xy), ...part(post, nb).slice(1)]; N = na + ids.length - 1 + nb;
       T2 = { kind: 'rail', s: na, e: na + ids.length - 1, ids, line: line.map(p => p.map(v => +v.toFixed(1))), name: run.names[0], names: run.names };
     } else {
-      N = Math.max(10, Math.min(tr ? 22 : 18, Math.round(d / (world === 'jp' ? 40 : 45)) + 9 + (tr ? 4 : 0)));
-      pts = curvePts(A, B, N, world === 'jp' ? 14 : 16);
-      if (tr) T2 = { kind: tr, s: Math.round(N * .3), e: Math.round(N * .72) };
+      if (world === 'w') {
+        // せかい：ひこうきの ように まっすぐ とぶ（とおい ときだけ きた へ すこし ふくらむ＝ほんとうの ひこうきの みち）。
+        // くねくね みちに すると ちかい くに（かんこく・フィリピン）でも ほかの くにを まわって しまう ので しない（2026-11 ユーザー）
+        const dense = []; let nx = -(B[1] - A[1]) / d, ny = (B[0] - A[0]) / d; if (ny > 0) { nx = -nx; ny = -ny; }
+        const bulge = d < 150 ? 0 : d * .1;
+        for (let i = 0; i <= 100; i++) { const t = i / 100, o = bulge * 4 * t * (1 - t); dense.push([A[0] + (B[0] - A[0]) * t + nx * o, A[1] + (B[1] - A[1]) * t + ny * o]); }
+        const L = plen(dense), V = Math.max(L * 1.15 + 40, 70);   // drawBoard の みえる はば と だいたい おなじ
+        N = Math.max(10, Math.min(22, Math.round(L / (V / 24))));
+        pts = resample(dense, N);
+        if (d >= 150) {   // とおい とき：くうこう は いえ と もくてきち の ちかく（4マス）。あいだ は ずっと ひこうき
+          const gap = V / 24, at = x => { let acc = 0; for (let i = 1; i < dense.length; i++) { const sl = Math.hypot(dense[i][0] - dense[i - 1][0], dense[i][1] - dense[i - 1][1]); if (acc + sl >= x) { const t = (x - acc) / sl; return [dense[i - 1][0] + (dense[i][0] - dense[i - 1][0]) * t, dense[i - 1][1] + (dense[i][1] - dense[i - 1][1]) * t]; } acc += sl; } return dense[dense.length - 1]; };
+          const nr = Math.max(4, Math.min(12, Math.round((L - 8 * gap) / gap / 2)));
+          N = 8 + nr; pts = [];
+          for (let k = 0; k <= 4; k++) pts.push(at(k * gap));
+          for (let k = 1; k < nr; k++) pts.push(at(4 * gap + (L - 8 * gap) * k / nr));
+          for (let k = 0; k <= 4; k++) pts.push(at(L - (4 - k) * gap));
+          T2 = { kind: tr, s: 4, e: 4 + nr };
+        }
+      } else {
+        N = Math.max(10, Math.min(tr ? 22 : 18, Math.round(d / 40) + 9 + (tr ? 4 : 0)));
+        pts = curvePts(A, B, N, 14);
+      }
+      if (tr && !T2) T2 = { kind: tr, s: Math.round(N * .3), e: Math.round(N * .72) };
     }
     pts = pts.map(p => p.map(v => +v.toFixed(1)));
     const sq = pts.map((_, i) => { if (i < 2 || i >= N) return 'normal'; const r = Math.random(); return r < .32 ? 'quiz' : r < .44 ? 'star' : r < .54 ? 'jet' : r < .64 ? 'storm' : r < .74 ? 'trick' : 'normal'; });
     if (T2) {   // えき（くうこう）→ のりもの → おりる えき（くうこう）
       const a = T2.s, b = T2.e;
       sq[a] = T2.kind === 'rail' ? 'station' : 'airport'; for (let i = a + 1; i < b; i++) sq[i] = 'ride'; sq[b] = 'arrive';
-      if (sq.filter(x => x === 'quiz').length < 2) { sq[Math.max(2, a - 1)] = 'quiz'; sq[Math.min(N - 1, b + 1)] = 'quiz'; }
+      if (sq.filter(x => x === 'quiz').length < 2) { if (a - 1 >= 2) sq[a - 1] = 'quiz'; if (b + 1 <= N - 1) sq[b + 1] = 'quiz'; }   // えき・くうこう は うわがき しない
     } else if (sq.filter(x => x === 'quiz').length < 2) { sq[3] = 'quiz'; sq[Math.floor(N * .7)] = 'quiz'; }
     return { mode, dest, home: P.home, world, pts, sq, N, tr: T2, me: 0, robo: 0, meRest: 0, roboRest: 0, at: Date.now() };
   }
@@ -776,7 +796,7 @@
   function drawBoard() {
     const T = st.trip; clearBoard(); ensureMap(T.world); clearLabels();
     const xs = T.pts.map(p => p[0]), ys = T.pts.map(p => p[1]), bb = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
-    const view = minSize(pad(bb, Math.max(bb[2], bb[3]) * .15 + 20), T.world === 'jp' ? 160 : 220), r = Math.max(view[2], view[3]) / 60;
+    const view = minSize(pad(bb, Math.max(bb[2], bb[3]) * .15 + 20), T.world === 'jp' ? 160 : 70), r = Math.max(view[2], view[3]) / 60;
     T.r = r; colorEnds();
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'board';
     const base = T.tr && T.tr.ids ? [T.pts.slice(0, T.tr.s + 1), T.pts.slice(T.tr.e)] : [T.pts];
@@ -816,7 +836,7 @@
       <div class="legend">${T.tr ? `<span><i style="background:${T.tr.kind === 'rail' ? '#5a6070' : '#3a88d8'}"></i>${T.tr.ids ? `${stName(T)}えき で しんかんせんに のる（${(T.tr.names || [T.tr.name]).join('→')}。えき を 1つずつ すすんで ${stName(T, true)}えき で おりる）` : `${VPLACE[T.tr.kind]}で ${VNAME[T.tr.kind]}に のって びゅーん！（とおると かならず のる）`}</span>` : ''}${Object.keys(SQNAME).map(k => `<span><i style="background:${SQ[k].c}"></i>${SQ[k].t} ${SQNAME[k]}</span>`).join('')}</div>`;
     if (T.meRest) { $id('rollBtn').textContent = '🌀 やすみ（つぎへ）'; }
   }
-  function drawBoardView() { const T = st.trip, xs = T.pts.map(p => p[0]), ys = T.pts.map(p => p[1]), bb = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)]; setView(minSize(pad(bb, Math.max(bb[2], bb[3]) * .15 + 20), T.world === 'jp' ? 160 : 220)); }
+  function drawBoardView() { const T = st.trip, xs = T.pts.map(p => p[0]), ys = T.pts.map(p => p[1]), bb = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)]; setView(minSize(pad(bb, Math.max(bb[2], bb[3]) * .15 + 20), T.world === 'jp' ? 160 : 70)); }
   const tmsg = t => { const e = $id('tmsg'); if (e) e.innerHTML = t; };
   const wait = ms => new Promise(r => setTimeout(r, ms));
   async function stepTo(who, n) {   // 1マスずつ うごく。えき・くうこう を とおると とまって のりものに のる
