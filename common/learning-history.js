@@ -65,7 +65,7 @@
     });
   }
   // まえに ひらいた ときに IndexedDB に はいらなかった きろく を いれなおす（おなじ id は うわがき なので ふえない）
-  function retryPending() { try { const a = JSON.parse(localStorage.getItem(PENDING) || '[]'); const inQ = new Set(queue.map(j => j.w)); a.forEach(j => { if (j && j.store && j.rec && !inQ.has(j.w)) { if (!j.w) j.w = 'old-' + (wseq++); enqueue(j.store, j.rec, j.w); } }); if (a.some(j => j && !j.w)) wal(() => a.filter(j => j && j.store && j.rec)); } catch (e) { } }
+  function retryPending() { try { const a = JSON.parse(localStorage.getItem(PENDING) || '[]'); const inQ = new Set(queue.map(j => j.w)), old = a.some(j => j && !j.w); a.forEach(j => { if (j && j.store && j.rec && !inQ.has(j.w)) { if (!j.w) j.w = 'old-' + (wseq++); enqueue(j.store, j.rec, j.w); } }); if (old) wal(() => a.filter(j => j && j.store && j.rec).map(({ store, rec, w }) => ({ store, rec, w }))); } catch (e) { } }
 
   /* ---------- 時間の計測（非表示の間は止める）---------- */
   let hiddenAt = 0, hiddenTotal = 0;

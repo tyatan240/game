@@ -995,6 +995,9 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       await pg.evaluate(() => { IDBDatabase.prototype.transaction = function () { throw new DOMException('Connection to Indexed Database server lost', 'InvalidStateError'); }; for (let i = 0; i < 6; i++) LH.recordAttempt({ questionInstanceId: 'lost' + i, questionKey: 'sansu:add1:1+' + i, subject: 'sansu', topic: 'add1', isCorrect: true, attemptNumber: 1 }); });
       await pg.goto(B + 'kokugo/index.html'); await pg.waitForTimeout(800);
       ok(await pg.evaluate(async () => (await LH.getAttempts()).length) === n0 + 6 && await pg.evaluate(() => !localStorage.getItem('moko-learning-pending')), 'つながりが きれて すぐ へやを でても きろくが のこる');
+      await pg.evaluate(() => { const t = Date.now(); localStorage.setItem('moko-learning-pending', JSON.stringify([1, 2].map(i => ({ store: 'attempts', tries: 4, rec: { id: 'lostold' + i, ts: t, day: LH.dayKey(t), questionInstanceId: 'lostold' + i, questionKey: 'kokugo:k1kaki:x' + i, subject: 'kokugo', topic: 'k1kaki', isCorrect: true, attemptNumber: 1, mode: 'testprac', activeMs: 3000 } })))); });
+      await pg.reload(); await pg.waitForTimeout(800);
+      ok(await pg.evaluate(async () => (await LH.getAttempts()).length) === n0 + 8 && await pg.evaluate(() => !localStorage.getItem('moko-learning-pending')), 'まえの はんの のこり（localStorage）も ひらいた ときに もどる');
       await pg.evaluate(() => new Promise(ok => { const q = indexedDB.open('moko-learning-history'); q.onsuccess = () => { const t = q.result.transaction('attempts', 'readwrite'), st = t.objectStore('attempts'); st.openCursor().onsuccess = e => { const c = e.target.result; if (!c) return; if (/^lost/.test(c.value.questionInstanceId)) c.delete(); c.continue(); }; t.oncomplete = () => { q.result.close(); ok(); }; }; }));
       await pg.close();
     }
