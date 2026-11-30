@@ -20,8 +20,8 @@ const rlSame = (a, b) => a.wall === b.wall && a.floor === b.floor && a.furn.join
 // おうちを ひらいた とき：まちの いえの なかを おへやに よみこむ
 function roomPull() {
   const t = rlTown(), h = rlHouse(t, S.equip.char), owner = S.roomOwner || null;
-  if (h) { if (owner === null) S.baseRoom = rlCur(); rlSet(rlRoomOf(h)); S.roomOwner = h.id; }
-  else if (owner !== null) { if (S.baseRoom) rlSet(S.baseRoom); S.roomOwner = null; }
+  if (h) { if (owner === null) S.baseRoom = rlCur(); rlSet(rlRoomOf(h)); if (S.roomOwner !== h.id) S.roomAt = 0; S.roomOwner = h.id; }
+  else if (owner !== null) { if (S.baseRoom) rlSet(S.baseRoom); S.roomOwner = null; S.roomAt = 0; }
   rlReady = true; save();
 }
 // おへやを かえた あと（render）：まちの いえに かく。キャラが かわったら へやを いれかえる
@@ -32,9 +32,51 @@ function roomPush() {
     if (owner === null) S.baseRoom = rlCur();
     else { const o = t && t.objects.find(x => x.id === owner); if (o) { o.room = rlCur(); rlWrite(t); } }
     if (h) rlSet(rlRoomOf(h)); else if (S.baseRoom) rlSet(S.baseRoom);
-    S.roomOwner = target; save(); return;
+    S.roomOwner = target; S.roomAt = 0; save(); return;
   }
   if (h) { const r = rlCur(); if (!rlSame(r, rlRoomOf(h))) { h.room = r; rlWrite(t); } }
 }
 // いまの おへやが どの いえの なかか（ひょうじ よう）
 function roomHouseName() { const t = rlTown(), h = rlHouse(t, S.equip.char); return h ? h : null; }
+
+/* ---------- へやを ふやす（docs/house-rooms-spec.md 第1段階）----------
+   1ばんめ の へや ＝ いままでの おへや（S.equip.wall・floor・S.furn。まちの いえ なら room）。いつも かわらない。
+   2ばんめ いこう ＝ モコの おうち は S.baseRooms、まちの いえ は objects[].rooms（null ＝ まだ つくっていない）。
+   S.roomAt ＝ いま みている へや。 */
+function roomCtx() { const t = rlTown(), h = rlHouse(t, S.equip.char); return { t, h }; }
+function roomCount(c = roomCtx()) { return c.h ? roomsOfHouse(c.h) : (ADMIN() ? 4 : Math.max(2, Math.min(4, S.baseRoomMax || 2))); }
+function roomExtras(c) { if (c.h) { if (!Array.isArray(c.h.rooms)) c.h.rooms = []; return c.h.rooms; } return S.baseRooms; }
+function roomIdx(c = roomCtx()) { const n = roomCount(c), i = S.roomAt | 0; return i < n ? i : 0; }
+// i ばんめ の へや（0 は いままでの おへや）。まだ つくっていなければ null
+function roomGet(i, c = roomCtx()) {
+  if (!i) return { kind: 'main', wall: S.equip.wall, floor: S.equip.floor, furn: S.furn, guests: [] };
+  const r = roomClean(roomExtras(c)[i - 1]); if (!r) return null;
+  return { ...r, wall: rlOwn(r.wall) ? r.wall : 'w_cream', floor: rlOwn(r.floor) ? r.floor : 'f_wood', furn: r.furn.filter(rlOwn) };
+}
+const roomCur = () => roomGet(roomIdx()) || roomGet(0);
+// roomSVG に わたす もの（いまの キャラ は どの へやにも いる）
+function roomView() { const i = roomIdx(); if (!i) return S; const r = roomCur(); return { equip: { ...S.equip, wall: r.wall, floor: r.floor }, furn: r.furn }; }
+function roomSave(c, i, r) {
+  const ex = roomExtras(c); while (ex.length < i - 1) ex.push(null); ex[i - 1] = { kind: r.kind, wall: r.wall, floor: r.floor, furn: [...r.furn], guests: [...(r.guests || [])] };
+  if (c.h) rlWrite(c.t); save();
+}
+// いま みている へや に かべ・ゆか を つける／かぐ を おく・しまう（place＝おく だけ）
+function roomSetItem(id, place) {
+  const it = ITEM[id]; if (!it) return; const c = roomCtx(), i = roomIdx(c);
+  if (!i) { if (it.cat === 'furn') { if (!S.furn.includes(id)) S.furn.push(id); else if (!place) S.furn = S.furn.filter(x => x !== id); } else equipItem(id); return; }
+  const r = roomGet(i, c); if (!r) return;
+  if (it.cat === 'furn') r.furn = r.furn.includes(id) ? (place ? r.furn : r.furn.filter(x => x !== id)) : [...r.furn, id];
+  else if (it.cat === 'wall' || it.cat === 'floor') r[it.cat] = id;
+  roomSave(c, i, r);
+}
+const roomHas = id => { const r = roomCur(), it = ITEM[id]; return !!it && (it.cat === 'furn' ? r.furn.includes(id) : r[it.cat] === id); };
+// へやを つくる・しゅるいを かえる（かぐ は そのまま）
+function roomMake(i, kind) {
+  const c = roomCtx(); if (i < 1 || i >= roomCount(c)) return;
+  const old = roomGet(i, c);
+  if (old) { old.kind = kind; roomSave(c, i, old); } else roomSave(c, i, roomNew(kind, rlOwn));
+  S.roomAt = i; save();
+}
+// えらべる しゅるい（おしろ だけ の へや は おしろの おうち）
+function roomKinds(c = roomCtx()) { return Object.keys(ROOM_KINDS).filter(k => k !== 'main' && (!ROOM_KINDS[k].castle || (c.h && c.h.type === 'house_castle'))); }
+function roomName(i, c = roomCtx()) { const r = roomGet(i, c); return r ? ROOM_KINDS[r.kind].i + ' ' + ROOM_KINDS[r.kind].n : '＋ あたらしい へや'; }

@@ -224,3 +224,11 @@ h2{font-size:18px;margin:4px 0 10px;color:#c8577f}
 .pet-size{display:flex;gap:5px;align-items:center;justify-content:center;margin:4px 0;font-weight:800;font-size:.85em;color:#8a6a7a;white-space:nowrap;flex-wrap:wrap}
 .pet-size button{border:2px solid #f6e2ea;background:#fff;border-radius:999px;padding:3px 9px;white-space:nowrap;font:inherit;font-weight:800;color:#7a5a6a;cursor:pointer}
 .pet-size button.on{border-color:#ff8fb1;background:#ffe6ef}
+
+/* へやを ふやす（おうち・まちの なかを みる）*/
+.rtabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 6px;padding:2px}
+.rtabs button{flex:0 0 auto;border:0;border-radius:999px;padding:6px 12px;font:inherit;font-weight:800;font-size:14px;background:#fff;color:#8a7a7a;box-shadow:0 2px 0 #eadcd6;cursor:pointer}
+.rtabs button.on{background:#ff8fb1;color:#fff;box-shadow:0 2px 0 #d86a90}
+.kindpick{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
+.kindpick button{border:0;border-radius:14px;padding:10px;font:inherit;font-weight:800;background:#fff4f6;color:#7a5a6a;box-shadow:0 2px 0 #f0d0dc;cursor:pointer}
+.kindpick button b{display:block;font-size:28px}.kindpick button.on{background:#ff8fb1;color:#fff}

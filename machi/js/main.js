@@ -858,15 +858,24 @@ Object.assign(ACT, {
 
 /* ---------- おうちの なか（おへやで もっている かぐ・かべ・ゆかで かざる）---------- */
 // o.room = { wall, floor, furn:[] }（もっている もの だけ つかえる。おへやと おなじ かぐを つかっても だいじょうぶ）
-let inTab = 'furn';
-function roomOf(o) { const r = o.room || {}; return { wall: r.wall && owns(r.wall) ? r.wall : 'w_cream', floor: r.floor && owns(r.floor) ? r.floor : 'f_wood', furn: (r.furn || []).filter(owns) }; }
+// へやを ふやす（docs/house-rooms-spec.md）：o.rooms＝2ばんめ いこう の へや（null は まだ つくっていない）。inRoom＝みている へや
+let inTab = 'furn', inRoom = 0;
+const rawRoom = (o, i) => !i ? (o.room || {}) : (Array.isArray(o.rooms) ? o.rooms[i - 1] : null);
+function roomOf(o, i = 0) { const r = rawRoom(o, i) || {}; return { kind: i ? (ROOM_KINDS[r.kind] ? r.kind : 'bed') : 'main', guests: r.guests || [], wall: r.wall && owns(r.wall) ? r.wall : 'w_cream', floor: r.floor && owns(r.floor) ? r.floor : 'f_wood', furn: (r.furn || []).filter(owns) }; }
+function putRoom(o, i, r) { if (!i) { o.room = { wall: r.wall, floor: r.floor, furn: r.furn }; return; } if (!Array.isArray(o.rooms)) o.rooms = []; while (o.rooms.length < i - 1) o.rooms.push(null); o.rooms[i - 1] = { kind: r.kind, wall: r.wall, floor: r.floor, furn: r.furn, guests: r.guests || [] }; }
+function openKinds(o, i) {
+  const ks = Object.keys(ROOM_KINDS).filter(k => k !== 'main' && (!ROOM_KINDS[k].castle || o.type === 'house_castle'));
+  showPop(`<h3>どんな へやに する？</h3><div class="kindpick">${ks.map(k => `<button data-act="tinkind" data-arg="${o.id}|${i}|${k}"><b>${ROOM_KINDS[k].i}</b>${ROOM_KINDS[k].n}</button>`).join('')}</div><div class="btns"><button class="big gray" data-act="tinroom" data-arg="0">もどる</button></div>`);
+}
 function openInside(o, tab) {
   if (!o) return closePop(); if (tab) inTab = tab;
-  const r = roomOf(o), who = (o.residents || []).filter(owns).slice(0, 2);
+  const n = roomsOfHouse(o); if (inRoom >= n) inRoom = 0;
+  const r = roomOf(o, inRoom), who = (o.residents || []).filter(owns).slice(0, 2);
+  const rtabs = n > 1 ? `<div class="rtabs">${[...Array(n)].map((_, k) => { const x = rawRoom(o, k); return `<button class="${k === inRoom ? 'on' : ''}" data-act="tinroom" data-arg="${k}">${!k ? '🛋️ いま' : x ? ROOM_KINDS[roomOf(o, k).kind].i + ' ' + ROOM_KINDS[roomOf(o, k).kind].n : '＋ あたらしい へや'}</button>`; }).join('')}</div>` : '';
   const svg = roomSVG({ equip: { wall: r.wall, floor: r.floor }, furn: r.furn }, 'happy', 'sway', who.map(lookFor));
   const list = S.owned.filter(id => ITEM[id] && ITEM[id].cat === inTab);
   const sel = id => inTab === 'furn' ? r.furn.includes(id) : r[inTab] === id;
-  showPop(`<h3>🏠 ${PART[o.type].name}の なか</h3><div class="inroom">${svg}</div>
+  showPop(`<h3>🏠 ${PART[o.type].name}の なか</h3>${rtabs}<div class="inroom">${svg}</div>
   <div class="muted" style="margin:4px 0">${who.length ? who.map(c => ITEM[c].name).join(' と ') + ' が すんでいるよ' : 'まだ だれも すんで いないよ'}</div>
   ${tabs([['furn', '🪴 かぐ'], ['wall', '🧱 かべ'], ['floor', '🟫 ゆか']], inTab, 'tintab')}
   <div class="items intems">${list.map(id => `<button class="item ${sel(id) ? 'sel' : ''}" data-act="tinset" data-arg="${o.id}|${id}">${thumb(ITEM[id])}<div class="n">${ITEM[id].name}</div>${inTab === 'furn' ? `<div class="p">${sel(id) ? 'おいてる' : ''}</div>` : ''}</button>`).join('') || '<p class="muted">おへやの おみせや ガチャで あつめよう！</p>'}</div>
@@ -875,13 +884,15 @@ function openInside(o, tab) {
 }
 function setInside(oid, id) {
   const o = town.objects.find(x => x.id === oid), it = ITEM[id]; if (!o || !it || !owns(id)) return;
-  const r = roomOf(o);
+  const r = roomOf(o, inRoom);
   if (it.cat === 'furn') r.furn = r.furn.includes(id) ? r.furn.filter(x => x !== id) : [...r.furn, id];
   else if (it.cat === 'wall' || it.cat === 'floor') r[it.cat] = id;
-  o.room = r; saveSoon(); beep(700, .04); openInside(o);
+  putRoom(o, inRoom, r); saveSoon(); beep(700, .04); openInside(o);
 }
 Object.assign(ACT, {
-  tinside: id => { lastInside = id; openInside(town.objects.find(o => o.id === id), 'furn'); },
+  tinside: id => { lastInside = id; inRoom = 0; openInside(town.objects.find(o => o.id === id), 'furn'); },
+  tinroom: k => { const o = town.objects.find(x => x.id === lastInside); if (!o) return closePop(); const i = +k; if (i && !rawRoom(o, i)) return openKinds(o, i); inRoom = i; openInside(o); },
+  tinkind: a => { const [oid, i, k] = a.split('|'), o = town.objects.find(x => x.id === oid); if (!o) return closePop(); putRoom(o, +i, roomNew(k, owns)); inRoom = +i; saveSoon(); openInside(o); },
   tintab: k => { inTab = k; openInside(town.objects.find(o => o.id === lastInside)); },
   tinset: a => { const [oid, id] = a.split('|'); lastInside = oid; setInside(oid, id); },
   tresof: id => openResidents(town.objects.find(o => o.id === id)),

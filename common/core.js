@@ -318,8 +318,20 @@ function defState(){return{v:1,t:0,points:0,
   ktypes:Object.fromEntries(KTYPES.map(t=>[t.id,{on:true,pts:t.pts}])),
   etypes:Object.fromEntries(ETYPES.map(t=>[t.id,{on:true,pts:t.pts}])),
   perRound:5,perfect:3,daily:5,sound:true,testScale:1,practiceMul:2,practiceBonus:5,retestPts:10,progPts:3,gachaOn:true,pracGoal:false,gachaCost:100,gachaDaily:0,abcPts:10,goalPts:10,goalAll:50,admin:false},
- lastDay:'',stats:{q:0,ok:0},kstats:{q:0,ok:0},estats:{q:0,ok:0},tests:{},daily:newDaily(''),gacha:{day:'',count:0,pulls:0},looks:{},hw:{},streakGot:[],adminBackup:null,notes:defNotes(),pet:defPet(),book:defBook(),baseRoom:null,roomOwner:null}}
+ lastDay:'',stats:{q:0,ok:0},kstats:{q:0,ok:0},estats:{q:0,ok:0},tests:{},daily:newDaily(''),gacha:{day:'',count:0,pulls:0},looks:{},hw:{},streakGot:[],adminBackup:null,notes:defNotes(),pet:defPet(),book:defBook(),baseRoom:null,roomOwner:null,baseRooms:[],baseRoomMax:2,roomAt:0}}
 // まいにちの えほん：story＝いま よんでいる はなしの ばんごう、open＝ひらいた ページの かず、last＝さいごに ページが ひらいた日、seen＝よんだ ページ、rewarded＝⭐を もらった はなし
+// ---------- へやを ふやす（docs/house-rooms-spec.md）----------
+// へやの しゅるい（2ばんめ から えらぶ）。wall・floor は はじめの かべ・ゆか（もっていなければ クリーム・きの ゆか）
+const ROOM_KINDS={main:{n:'いま',i:'🛋️'},bed:{n:'しんしつ',i:'🛏️',wall:'w_night',floor:'f_mint'},play:{n:'あそびべや',i:'🧸',wall:'w_dots',floor:'f_stripe'},
+ kitchen:{n:'キッチン',i:'🍳',wall:'w_check',floor:'f_tile'},bath:{n:'おふろ',i:'🛁',wall:'w_stripe',floor:'f_blue'},
+ hall:{n:'ひろま',i:'👑',wall:'w_castle',floor:'f_royal',castle:1},tower:{n:'とうの へや',i:'🔭',wall:'w_space',floor:'f_cloud',castle:1}};
+// まちの いえの へやの かず（おしろ 4・レンガ／2かいだて 3・ほか 2。じぶんで つくる おうち は おおきさ。1マスずつ つくる いえ は 1）
+const HOUSE_ROOMS={house_basic:2,house_wood:2,house_mushroom:2,house_cake:2,house_brick:3,house_tall:3,house_castle:4};
+function roomsOfHouse(o){if(!o)return 1;if(o.type==='house_custom'){const z=Array.isArray(o.size)?o.size:[2,2];return z[0]>=4?4:z[0]*z[1]>=6?3:2}return HOUSE_ROOMS[o.type]||1}
+// へやの データ（2ばんめ いこう）を ととのえる：{kind, wall, floor, furn, guests}（しらない id は はずす）。null は まだ つくっていない へや
+function roomClean(r){if(!r||typeof r!=='object')return null;const id=x=>typeof x==='string'&&ITEM[x];
+ return{kind:ROOM_KINDS[r.kind]?r.kind:'bed',wall:id(r.wall)?r.wall:'w_cream',floor:id(r.floor)?r.floor:'f_wood',furn:Array.isArray(r.furn)?r.furn.filter(id):[],guests:Array.isArray(r.guests)?r.guests.filter(id).slice(0,2):[]}}
+function roomNew(kind,own){const k=ROOM_KINDS[kind]||ROOM_KINDS.bed,o=x=>x&&own(x);return{kind:ROOM_KINDS[kind]?kind:'bed',wall:o(k.wall)?k.wall:'w_cream',floor:o(k.floor)?k.floor:'f_wood',furn:[],guests:[]}}
 function defBook(){return{story:0,open:0,last:'',seen:{},rewarded:[]}}
 // モコの ペット：eggs＝あたためちゅうの たまご、pets＝そだてた ペット、stock＝まだ あげていない ごはん、day＝その日に もらった ごはんの かず
 // home＝おへやに いる ペット（null＝いちばん あたらしい ペット）、love＝なかよし ハート { ペットid:{n,d} }（ぼくじょう。docs/ranch-spec.md）
@@ -350,6 +362,9 @@ function merge(d){
  if(d.tests&&typeof d.tests==='object') s.tests=d.tests;
  if(d.baseRoom&&typeof d.baseRoom==='object'&&typeof d.baseRoom.wall==='string')s.baseRoom={wall:ITEM[d.baseRoom.wall]?d.baseRoom.wall:'w_cream',floor:ITEM[d.baseRoom.floor]?d.baseRoom.floor:'f_wood',furn:Array.isArray(d.baseRoom.furn)?d.baseRoom.furn.filter(i=>ITEM[i]):[]}; // いえの ない キャラの おへや（roomlink.js）
  if(typeof d.roomOwner==='string')s.roomOwner=d.roomOwner;
+ if(Array.isArray(d.baseRooms))s.baseRooms=d.baseRooms.map(roomClean); // モコの おうちの 2ばんめ いこうの へや（docs/house-rooms-spec.md）
+ if(typeof d.baseRoomMax==='number')s.baseRoomMax=Math.max(2,Math.min(4,d.baseRoomMax|0));
+ if(typeof d.roomAt==='number')s.roomAt=Math.max(0,Math.min(3,d.roomAt|0));
  if(Array.isArray(d.streakGot)) s.streakGot=d.streakGot.filter(n=>typeof n==='number');
  if(d.book&&typeof d.book==='object'){const B=d.book,Q=s.book;for(const k of ['story','open'])if(typeof B[k]==='number')Q[k]=B[k];if(typeof B.last==='string')Q.last=B.last;if(B.seen&&typeof B.seen==='object')Q.seen=B.seen;if(Array.isArray(B.rewarded))Q.rewarded=B.rewarded}
  if(d.pet&&typeof d.pet==='object'){const P=d.pet,Q=s.pet;

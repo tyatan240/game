@@ -2080,6 +2080,40 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 
+  console.log('14y. おうちの へやを ふやす（docs/house-rooms-spec.md 第1段階）');
+  {
+    const p = await page({ width: 820, height: 1180 });
+    await p.goto(B + 'index.html'); await p.waitForTimeout(1200);
+    await p.evaluate(() => { closePop(); S.owned.push('c_hamster', 'w_night', 'f_mint', 'u_bed', 'u_lamp', 'w_castle'); S.equip.char = 'c_moko'; S.equip.wall = 'w_cream'; S.equip.floor = 'f_wood'; S.furn = ['u_plant']; S.roomOwner = null; S.baseRoom = null; S.baseRooms = []; S.baseRoomMax = 2; S.roomAt = 0; S.points = 5000; save();
+      localStorage.setItem('moko-town-v1', JSON.stringify({ version: 1, t: 5, townName: 't', objects: [{ id: 'm1', type: 'moko_house', x: 18, y: 18 }, { id: 'c1', type: 'house_castle', x: 12, y: 12, residents: ['c_hamster'], room: { wall: 'w_dots', floor: 'f_wood', furn: [] } }], ground: {} })); });
+    await p.reload(); await p.waitForTimeout(1200); await p.evaluate(() => closePop());
+    ok(await p.locator('.rtabs button').count() === 2 && await p.locator('.room .rdoor').count() === 2, 'モコの おうち は 2へや（ボタン と ドア）');
+    await p.click('.rtabs button >> nth=1'); ok(await p.isVisible('.kindpick') && await p.locator('.kindpick button').count() === 4, 'あたらしい へや → しゅるいを えらぶ（おしろ いがい は 4しゅるい）');
+    await p.click('[data-act=roomkind][data-arg="1|bed"]');
+    ok(await p.evaluate(() => S.roomAt === 1 && S.baseRooms[0].kind === 'bed' && S.baseRooms[0].wall === 'w_night'), 'しんしつ が できる（はじめの かべ・ゆか）');
+    await p.evaluate(() => { ACT.go('dress'); dressTab = 'room'; render(); }); await p.click('[data-act=wear][data-arg=u_bed]'); await p.click('[data-act=wear][data-arg=w_castle]');
+    ok(await p.evaluate(() => S.baseRooms[0].furn.join() === 'u_bed' && S.baseRooms[0].wall === 'w_castle' && S.furn.join() === 'u_plant' && S.equip.wall === 'w_cream'), 'もようがえ は いま みている へや だけ（1ばんめ は そのまま）');
+    await p.evaluate(() => ACT.go('home')); await p.click('.room .rdoor.r');
+    ok(await p.evaluate(() => S.roomAt === 0) && /いま/.test(await p.textContent('.rtabs button.on')), 'ドアで となりの へやへ（まわって もどる）');
+    await p.evaluate(() => { shopCat = 'special'; ACT.go('shop'); }); await p.click('[data-act=expand]'); await p.click('[data-act=doexpand]');
+    ok(await p.evaluate(() => S.baseRoomMax === 3 && S.points === 3500 && roomCount() === 3), 'おうちを ひろげる（⭐1500 で 3へや）');
+    await p.reload(); await p.waitForTimeout(1200); await p.evaluate(() => { closePop(); ACT.go('home'); });
+    ok(await p.evaluate(() => S.baseRooms[0].furn.join() === 'u_bed' && S.baseRoomMax === 3) && await p.locator('.rtabs button').count() === 3, 'ひらきなおしても へやが のこる');
+    await p.evaluate(() => { S.equip.char = 'c_hamster'; save(); render(); });
+    ok(await p.evaluate(() => roomCount() === 4 && S.roomAt === 0 && roomKinds().includes('hall')) && await p.locator('.rtabs button').count() === 4, 'おしろに すむ キャラ は 4へや（ひろま も えらべる）');
+    await p.evaluate(() => { ACT.roomkind('2|hall'); ACT.wear('u_lamp'); });
+    ok(await p.evaluate(() => { const o = JSON.parse(localStorage.getItem('moko-town-v1')).objects[1]; return o.rooms[1].kind === 'hall' && o.rooms[1].furn.join() === 'u_lamp' && o.rooms[0] === null && o.room.wall === 'w_dots'; }), 'まちの いえの 3ばんめ の へや に はいる（1ばんめ は そのまま）');
+    await p.evaluate(() => { S.equip.char = 'c_moko'; save(); render(); });
+    ok(await p.evaluate(() => roomCount() === 3 && S.roomAt === 0 && S.baseRooms[0].furn.join() === 'u_bed'), 'モコに もどすと モコの おうちの へや');
+    await p.goto(B + 'machi/index.html'); await p.waitForSelector('body[data-ready="1"]', { timeout: 10000 }); await p.waitForTimeout(400);
+    await p.evaluate(() => ACT.tinside('c1'));
+    ok(await p.locator('.pop .rtabs button').count() === 4 && /ひろま/.test(await p.textContent('.pop .rtabs')), 'まちの「なかを みる」も 4へや');
+    await p.click('.pop .rtabs button >> nth=2'); await p.evaluate(() => ACT.tinset('c1|u_bed'));
+    ok(await p.evaluate(() => __town.town.objects.find(o => o.id === 'c1').rooms[1].furn.join() === 'u_lamp,u_bed'), 'まちで その へやを かざれる');
+    await p.click('.pop .rtabs button >> nth=1'); ok(await p.isVisible('.pop .kindpick'), 'まちでも あたらしい へやの しゅるいを えらぶ');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
   console.log('12b. ABCぼうけん：「はじめから」でも これまでに おぼえた もじは へらない');
   {
     const p = await page({ width: 1024, height: 768 });
