@@ -74,9 +74,23 @@ const roomHas = id => { const r = roomCur(), it = ITEM[id]; return !!it && (it.c
 function roomMake(i, kind) {
   const c = roomCtx(); if (i < 1 || i >= roomCount(c)) return;
   const old = roomGet(i, c);
+  roomGifts(kind).forEach(id => { if (!S.owned.includes(id)) grantItem(id); });   // その しゅるいの はじめの かべ・ゆか を もらう
   if (old) { old.kind = kind; roomSave(c, i, old); } else roomSave(c, i, roomNew(kind, rlOwn));
   S.roomAt = i; save();
 }
 // えらべる しゅるい（おしろ だけ の へや は おしろの おうち）
 function roomKinds(c = roomCtx()) { return Object.keys(ROOM_KINDS).filter(k => k !== 'main' && (!ROOM_KINDS[k].castle || (c.h && c.h.type === 'house_castle'))); }
 function roomName(i, c = roomCtx()) { const r = roomGet(i, c); return r ? ROOM_KINDS[r.kind].i + ' ' + ROOM_KINDS[r.kind].n : '＋ あたらしい へや'; }
+
+/* ---------- へやに あそびに きている なかま（2ばんめ の へや から・2にん まで）---------- */
+const roomLook = c => ({ ...S.equip, ...(S.looks && S.looks[c] || {}), char: c });
+// roomSVG の chars（なかまが いない ときは null ＝ いままでどおり）
+function roomChars() { const i = roomIdx(); if (!i) return null; const g = (roomCur().guests || []).filter(c => c !== S.equip.char && rlOwn(c)); return g.length ? [S.equip, ...g.map(roomLook)] : null; }
+function roomGuest(id) {
+  const c = roomCtx(), i = roomIdx(c); if (!i || !rlOwn(id) || id === S.equip.char) return;
+  const r = roomGet(i, c); if (!r) return; const g = (r.guests || []).filter(x => x !== S.equip.char);
+  r.guests = g.includes(id) ? g.filter(x => x !== id) : g.length >= 2 ? [...g.slice(1), id] : [...g, id];
+  roomSave(c, i, r);
+}
+// おしろの かぐ（castle:true）は まちの おしろに だれかが すむと おみせに でる
+function castleShop() { const t = rlTown(); return ADMIN() || !!(t && t.objects.some(o => o.type === 'house_castle' && Array.isArray(o.residents) && o.residents.length)); }

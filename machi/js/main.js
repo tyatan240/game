@@ -892,7 +892,7 @@ function setInside(oid, id) {
 Object.assign(ACT, {
   tinside: id => { lastInside = id; inRoom = 0; openInside(town.objects.find(o => o.id === id), 'furn'); },
   tinroom: k => { const o = town.objects.find(x => x.id === lastInside); if (!o) return closePop(); const i = +k; if (i && !rawRoom(o, i)) return openKinds(o, i); inRoom = i; openInside(o); },
-  tinkind: a => { const [oid, i, k] = a.split('|'), o = town.objects.find(x => x.id === oid); if (!o) return closePop(); putRoom(o, +i, roomNew(k, owns)); inRoom = +i; saveSoon(); openInside(o); },
+  tinkind: a => { const [oid, i, k] = a.split('|'), o = town.objects.find(x => x.id === oid); if (!o) return closePop(); roomGifts(k).forEach(id => { if (!S.owned.includes(id)) grantItem(id); }); save(); putRoom(o, +i, roomNew(k, owns)); inRoom = +i; saveSoon(); openInside(o); },
   tintab: k => { inTab = k; openInside(town.objects.find(o => o.id === lastInside)); },
   tinset: a => { const [oid, id] = a.split('|'); lastInside = oid; setInside(oid, id); },
   tresof: id => openResidents(town.objects.find(o => o.id === id)),

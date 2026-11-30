@@ -608,7 +608,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await ctx.addInitScript(() => { indexedDB.open = () => ({}); });
     const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
     await p.goto(B + 'index.html'); await p.waitForTimeout(300);
-    await p.click('.room .todoor');
+    await p.evaluate(() => document.querySelector('.room .todoor').click());   // ログインボーナスの ポップアップが でていても まちへ
     const t0 = Date.now(); const okTown = await p.waitForSelector('body[data-ready="1"]', { timeout: 6000 }).then(() => true).catch(() => false);
     ok(okTown && Date.now() - t0 < 4000, `まちが ひらく（${Date.now() - t0}ms）`);
     if (okTown) { await p.click('#bShop'); ok(/まちの おみせ/.test(await p.textContent('#ov')), 'ボタンも うごく'); }
@@ -2093,14 +2093,26 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => S.roomAt === 1 && S.baseRooms[0].kind === 'bed' && S.baseRooms[0].wall === 'w_night'), 'しんしつ が できる（はじめの かべ・ゆか）');
     await p.evaluate(() => { ACT.go('dress'); dressTab = 'room'; render(); }); await p.click('[data-act=wear][data-arg=u_bed]'); await p.click('[data-act=wear][data-arg=w_castle]');
     ok(await p.evaluate(() => S.baseRooms[0].furn.join() === 'u_bed' && S.baseRooms[0].wall === 'w_castle' && S.furn.join() === 'u_plant' && S.equip.wall === 'w_cream'), 'もようがえ は いま みている へや だけ（1ばんめ は そのまま）');
+    // 第2段階：なかま・しゅるいの かぐ
+    await p.evaluate(() => { S.owned.push('c_cat', 'c_panda', 'u_fridge'); save(); render(); });
+    await p.click('[data-act=guest][data-arg=c_cat]'); await p.click('[data-act=guest][data-arg=c_panda]');
+    ok(await p.evaluate(() => S.baseRooms[0].guests.join() === 'c_cat,c_panda' && roomChars().length === 3), 'へやに あそびに きている なかま（2にん）');
+    await p.evaluate(() => { ACT.roomkind('1|kitchen'); ACT.go('dress'); dressTab = 'room'; render(); });
+    ok(await p.evaluate(() => S.owned.includes('w_tile') && S.baseRooms[0].kind === 'kitchen' && S.baseRooms[0].furn.join() === 'u_bed'), 'しゅるいを キッチンに → タイルの かべを もらう（かぐ は そのまま）');
+    ok(await p.evaluate(() => { const b = [...document.querySelectorAll('.dlist [data-act=wear]')].map(x => x.dataset.arg).filter(id => ITEM[id].cat === 'furn'); return b[0] === 'u_fridge'; }), 'キッチンの おすすめ（れいぞうこ）が さきに でる');
+    const town0 = await p.evaluate(() => localStorage.getItem('moko-town-v1'));
+    await p.evaluate(() => { const t = JSON.parse(localStorage.getItem('moko-town-v1')); t.objects[1].residents = []; localStorage.setItem('moko-town-v1', JSON.stringify(t)); shopCat = 'furn'; ACT.go('shop'); });
+    ok(await p.locator('[data-act=buy][data-arg=u_throne]').count() === 0 && await p.locator('[data-act=buy][data-arg=u_bathtub]').count() === 1, 'おしろの かぐ は おしろに だれかが すむまで おみせに でない');
+    await p.evaluate(t => localStorage.setItem('moko-town-v1', t), town0);
     await p.evaluate(() => ACT.go('home')); await p.click('.room .rdoor.r');
     ok(await p.evaluate(() => S.roomAt === 0) && /いま/.test(await p.textContent('.rtabs button.on')), 'ドアで となりの へやへ（まわって もどる）');
     await p.evaluate(() => { shopCat = 'special'; ACT.go('shop'); }); await p.click('[data-act=expand]'); await p.click('[data-act=doexpand]');
     ok(await p.evaluate(() => S.baseRoomMax === 3 && S.points === 3500 && roomCount() === 3), 'おうちを ひろげる（⭐1500 で 3へや）');
     await p.reload(); await p.waitForTimeout(1200); await p.evaluate(() => { closePop(); ACT.go('home'); });
-    ok(await p.evaluate(() => S.baseRooms[0].furn.join() === 'u_bed' && S.baseRoomMax === 3) && await p.locator('.rtabs button').count() === 3, 'ひらきなおしても へやが のこる');
+    ok(await p.evaluate(() => S.baseRooms[0].furn.join() === 'u_bed' && S.baseRooms[0].guests.join() === 'c_cat,c_panda' && S.baseRoomMax === 3) && await p.locator('.rtabs button').count() === 3, 'ひらきなおしても へやが のこる');
     await p.evaluate(() => { S.equip.char = 'c_hamster'; save(); render(); });
     ok(await p.evaluate(() => roomCount() === 4 && S.roomAt === 0 && roomKinds().includes('hall')) && await p.locator('.rtabs button').count() === 4, 'おしろに すむ キャラ は 4へや（ひろま も えらべる）');
+    await p.evaluate(() => { shopCat = 'furn'; ACT.go('shop'); }); ok(await p.locator('[data-act=buy][data-arg=u_throne]').count() === 1, 'おしろに すむと おうざが おみせに でる'); await p.evaluate(() => ACT.go('home'));
     await p.evaluate(() => { ACT.roomkind('2|hall'); ACT.wear('u_lamp'); });
     ok(await p.evaluate(() => { const o = JSON.parse(localStorage.getItem('moko-town-v1')).objects[1]; return o.rooms[1].kind === 'hall' && o.rooms[1].furn.join() === 'u_lamp' && o.rooms[0] === null && o.room.wall === 'w_dots'; }), 'まちの いえの 3ばんめ の へや に はいる（1ばんめ は そのまま）');
     await p.evaluate(() => { S.equip.char = 'c_moko'; save(); render(); });
