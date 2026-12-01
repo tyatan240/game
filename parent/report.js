@@ -53,6 +53,7 @@
   addEventListener('pageshow', e => { if (e.persisted) showGate(); });
 
   /* ---------- 集計 ---------- */
+  let RKID = typeof LH !== 'undefined' && LH.profile ? LH.profile() : 'p1';   // レポートで みている こ
   let ALL = [], period = '7', subjF = '', mistakeSubj = '', showAllMistakes = false;
   let C = null; // ALL から つくる まとめ（ALL が かわったら つくりなおす）
   function cache() {
@@ -113,7 +114,7 @@
   /* ---------- 画面 ---------- */
   async function open() {
     $('#report').hidden = false; $('#report').innerHTML = '<p class="muted">読み込んでいます…</p>';
-    ALL = await LH.getAttempts();
+    ALL = await LH.getAttempts(); C = null;
     // iPad で 記録を 読めなかった とき（「まだ記録がありません」と まちがえない ように）
     if (LH.readError && !ALL.length) {
       $('#report').innerHTML = `<div class="card"><h2>記録を読み取れませんでした</h2><p>この端末の保存領域（IndexedDB）から返事がありませんでした。記録は消えていません。</p>
@@ -134,6 +135,8 @@
     const dayQ = days.map(d => LH.instances(byDay(d).filter(a => a.subject !== 'prog')).filter(q => q.hasFirst).length);
     const dayAcc = days.map(d => { const s = LH.summarize(byDay(d).filter(a => a.subject !== 'prog')); return s.questions >= 3 ? pct(s.firstOk, s.questions) : null; });
     const H = [];
+    // こどもごと（docs/kids-profiles-spec.md）：2人 いる ときは うえで えらぶ
+    if (typeof PROF !== 'undefined' && PROF && PROF.list.length > 1) H.push(`<div class="tabs" id="ktabs">${PROF.list.map(k => `<button data-k="${k.id}" class="${k.id === RKID ? 'on' : ''}">${String(k.name).replace(/[<&]/g, '')}（${PGRADE[k.grade] || ''}）</button>`).join('')}</div>`);
     H.push(`<div class="tabs" id="ptabs">${[['today', '今日'], ['7', '7日間'], ['30', '30日間'], ['all', '全期間']].map(([k, l]) => `<button data-p="${k}" class="${k === period ? 'on' : ''}">${l}</button>`).join('')}</div>`);
     H.push(`<div class="tabs" id="stabs">${[['', 'すべての教科'], ['sansu', '算数'], ['kokugo', '国語'], ['eigo', '英語'], ['shakai', '社会'], ['prog', 'プログラミング']].map(([k, l]) => `<button data-s="${k}" class="${k === subjF ? 'on' : ''}">${l}</button>`).join('')}</div>`);
     if (!ALL.length) H.push(`<div class="card"><h2>まだ記録がありません</h2><p class="muted">さんすう・こくご・えいご・プログラミングで問題を解くと、ここに記録が表示されます。記録はこの端末の中だけに保存されます。</p></div>`);
@@ -207,7 +210,7 @@
   function english() {
     if (ABCD === null) return '<p class="muted">読みこみ中…</p>';
     if (!ABCD) return '<p class="muted">ABCぼうけんのデータを読みこめませんでした。</p>';
-    let d = {}; try { d = JSON.parse(localStorage.getItem('abc-adventure-v1') || 'null') || {}; } catch (e) { }
+    let d = {}; try { d = JSON.parse(localStorage.getItem(typeof PKEYOF === 'function' ? PKEYOF('abc-adventure-v1', RKID) : 'abc-adventure-v1') || 'null') || {}; } catch (e) { }
     if (!d.started && !Object.keys(d.records || {}).length) return '<p class="muted">まだ ABCぼうけん の記録がありません。</p>';
     const { WORDS, WORD, FRAMES, levelOf } = ABCD, recs = d.records || {}, now = Date.now();
     // 学習の記録は ワールドを またいで 1つ（slots の 進み具合は 合算しない）。覚えた単語は いまの進み＋しまってある進み の合計
@@ -321,6 +324,7 @@
     document.body.appendChild(d);
   }
   function bind() {
+    { const kt = $('#ktabs'); if (kt) kt.onclick = e => { const b = e.target.closest('[data-k]'); if (b && b.dataset.k !== RKID) { RKID = b.dataset.k; LH.setProfile(RKID); open(); } }; }
     $('#ptabs').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { period = b.dataset.p; draw(); } };
     $('#stabs').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { subjF = b.dataset.s; draw(); } };
     const ms = $('#msub'); if (ms) ms.onchange = () => { mistakeSubj = ms.value; draw(); $('#mist').scrollIntoView(); };

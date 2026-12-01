@@ -5,7 +5,10 @@
    クラシックスクリプト。グローバル LearningHistory（短縮 LH）を定義する。 */
 (function () {
   'use strict';
-  const DB = 'moko-learning-history', VER = 1, SCHEMA = 1;
+  // こどもごと（docs/kids-profiles-spec.md）：1人目は いまの なまえ、2人目は '@p2' つき
+  const PID = (() => { try { const p = JSON.parse(localStorage.getItem('moko-profiles-v1') || 'null'); return p && Array.isArray(p.list) && p.list.some(x => x.id === p.cur) ? p.cur : 'p1'; } catch (e) { return 'p1'; } })();
+  const sfx = id => !id || id === 'p1' ? '' : '@' + id;
+  let DB = 'moko-learning-history' + sfx(PID); const VER = 1, SCHEMA = 1;
   const IDLE_MS = 60000;          // 無操作の上限（1問あたり。これを超えた分は学習時間に含めない）
   const IDLE_READING_MS = 180000; // 長い文章を読む問題（よみとり）・プログラミング
   const LIMIT = 2000;             // IndexedDB の返事を待つ上限
@@ -53,7 +56,7 @@
   //  ・きろくは まず localStorage（moko-learning-pending）に かいて、IndexedDB に はいったら けす（へやを すぐ でても きえない）
   //  ・IndexedDB に かけない ときは つながりを ひらきなおして なんども やりなおす（すてない）
   const queue = []; let busy = false, errors = 0, wseq = 0;
-  const PENDING = 'moko-learning-pending';
+  const PENDING = 'moko-learning-pending' + sfx(PID);
   function wal(fn) { try { const a = fn(JSON.parse(localStorage.getItem(PENDING) || '[]')); if (a.length) localStorage.setItem(PENDING, JSON.stringify(a.slice(-5000))); else localStorage.removeItem(PENDING); } catch (e) { } }
   function enqueue(store, rec, w) {
     if (!w) { w = now().toString(36) + '-' + (wseq++); wal(a => [...a.filter(j => !(j.store === store && j.rec && j.rec.id === rec.id)), { store, rec, w }]); }
@@ -127,6 +130,9 @@
         return rec.id;
       } catch (e) { return null; }
     },
+    // 学習レポート：どの こ の きろくを よむか（よむ だけ。かきこみ は その ページの こ の まま）
+    setProfile(id) { const n = 'moko-learning-history' + sfx(id); if (n === DB) return; reset(); DB = n; },
+    profile: () => PID,
     pending: () => queue.length,
     errors: () => errors,
     flushed: () => new Promise(ok => { const w = () => (!queue.length && !busy) ? ok() : setTimeout(w, 50); w(); }),

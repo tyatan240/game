@@ -49,7 +49,7 @@ docs/           詳細仕様（下記）
 - `docs/chizu-spec.md` … ちずの へや（にほん・せかいの ちずクイズ）の仕様 v0.4（実装済み・おうち接続済み。にほん・せかいの「ちずを みる」。保存 `moko-chizu-v1`）
 - `docs/chizu-learn-spec.md` … ちずの へや：せかいの くにを まなぶ（ステップ・れんしゅう・🏆テスト・ぼうけん「りょこう すごろく」（すんでいる ところ から サイコロ・ライバル ド・ロボー）・パスポート）の仕様 v0.5（実装済み：せかい ステップ0〜6・にほん ステップ1〜10（きんきから）・であう・れんしゅう・🏆テスト・パスポート・🎲 りょこう すごろく（すんでいる ところ・りょこう／ひっこし・ド・ロボー・おみやげ だな。ひっこし先の めいぶつが まちの そとの けしきに））
 - `docs/house-rooms-spec.md` … おうちの へやを ふやす（いえごとの へやの かず・へやの しゅるい・きりかえ）・あたらしい なかま 10にん（ルルカナ・ルルカナダーク を ふくむ）の仕様 v0.2（第1〜3段階 実装済み：いえごとの へやの かず・きりかえ・モコの おうちを ひろげる・キッチン／おふろ／おしろ／とう の かぐ・あそびに くる なかま・あたらしい なかま 10にん）
-- `docs/kids-profiles-spec.md` … こどもごとに あそぶ（プレイヤー きりかえ・`moko-profiles-v1`・2人目いこうは キーに `@id`）・がくねん（ねんちゅう〜2ねん）・ようちえん レベルの もんだい の仕様 v0.1（未実装）
+- `docs/kids-profiles-spec.md` … こどもごとに あそぶ（プレイヤー きりかえ・`moko-profiles-v1`・2人目いこうは キーに `@id`）・がくねん（ねんちゅう〜2ねん）・ようちえん レベルの もんだい の仕様 v0.2（第1段階 実装済み：2人まで・きりかえ・⚙️の こども・はなまるの だれに・学習レポートの こども タブ。2人目は まち・ちず・プログラミング・ダンジョン・おえかき・ABC が まだ 🔒）
 - `docs/memory-game-spec.md` … モコの きおく ゲーム（くだものの おさら・マスの きおく・ペアさがし）の仕様 v0.1（未実装）
 - `docs/abc-kotoba-mahou-spec.md` … ABCぼうけん「ことばの まほう」＋「くみあわせ」の仕様・決定事項・実装メモ（実装済み）
 
@@ -63,6 +63,7 @@ docs/           詳細仕様（下記）
 
 ## ⚠️ 守ること（子どものデータを壊さない）
 1. 保存キーを変えない：`moko-math-v1`（localStorage と IndexedDB `moko-house`/`kv` の両方）、`piko-prog-v1`、`abc-adventure-v1`、`robomoko-build-v1`（localStorage と IndexedDB `robomoko-build`/`kv`）、`moko-town-v1`（localStorage と IndexedDB `moko-town`/`kv`）、`moko-dungeon-v1`（localStorage と IndexedDB `moko-dungeon`/`kv`）、IndexedDB `moko-learning-history`（学習履歴）、IndexedDB `moko-oekaki`/`kv`/`moko-oekaki-v1`（おえかきの え。大きいので localStorage には入れない）、`moko-chizu-v1`（localStorage と IndexedDB `moko-chizu`/`kv`）
+   - こどもごと（docs/kids-profiles-spec.md）：1人目は 上の キー の まま、2人目は キーの うしろに `@p2`。あたらしく キーを よむ・かく ときは core.js の `PKEY()` を とおす
 2. データの形は追加のみ。新項目は `defState()` に初期値＋`merge()` で補う。項目名の変更・削除をしない
 3. `ITEMS` の `id` を変えない・消さない（未知の id は持ち物から外れる）
 4. 公開URL・リポジトリ名・Pages 設定を変えない。データを消す処理を足さない（リセットは ⚙️設定のみ）

@@ -2171,6 +2171,37 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
   }
 
+  console.log('26. こどもごとに あそぶ（docs/kids-profiles-spec.md 第1段階）');
+  {
+    const p = await page({ width: 820, height: 1100 });
+    await p.goto(B + 'index.html'); await p.waitForTimeout(1200);
+    ok(await p.evaluate(() => PCUR === 'p1' && LS === 'moko-math-v1' && !localStorage.getItem('moko-profiles-v1') && /おべんきょうハウス/.test(document.querySelector('.ttl').textContent)), '1人の ときは いままでと おなじ（キー moko-math-v1・なまえ ボタン なし）');
+    await p.evaluate(() => { closePop(); S.points = 123; save(); localStorage.setItem('moko-town-v1', JSON.stringify({ version: 1, t: 5, townName: 'ねえね', objects: [], ground: {} })); go('settings'); });
+    await p.fill('#kn1', 'はな'); await p.fill('#kn2', 'さくら'); await p.click('[data-act=kidmake]'); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => { const P = JSON.parse(localStorage.getItem('moko-profiles-v1')); return P.cur === 'p1' && P.list.length === 2 && P.list[1].name === 'さくら' && P.list[1].grade === 'nencho'; }) && /はな/.test(await p.textContent('.ttl')), '⚙️で 2人目を つくる（1人目は いまの きろく）');
+    await p.evaluate(() => { closePop(); go('home'); }); await p.click('.kidchip'); await p.click('[data-act=kidgo][data-arg=p2]'); await p.waitForTimeout(1500);
+    ok(await p.evaluate(() => PCUR === 'p2' && LS === 'moko-math-v1@p2' && S.points < 50 && JSON.parse(localStorage.getItem('moko-math-v1')).points === 123), '2人目に きりかえ：⭐ は べつ（1人目の きろくは そのまま）');
+    ok(await p.evaluate(() => goals().every(g => !['prog', 'chizu', 'abc'].includes(g.key))), '2人目の もくひょう に まだ ひらけない へや は ださない');
+    await p.evaluate(() => { closePop(); go('study'); });
+    ok(await p.locator('.study.locked').count() >= 2 && await p.evaluate(() => !!document.querySelector('.study.locked[data-act=p2room]')), 'まだの へや は 🔒');
+    await p.goto(B + 'machi/index.html'); await p.waitForTimeout(1500);
+    ok(/index\.html/.test(p.url()) && !/machi/.test(p.url()) && await p.evaluate(() => JSON.parse(localStorage.getItem('moko-town-v1')).townName === 'ねえね'), 'まちを ひらいても おうちへ もどる（1人目の まちは かわらない）');
+    await p.goto(B + 'program/index.html'); await p.waitForTimeout(1200); ok(!/program/.test(p.url()), 'プログラミングも おうちへ');
+    await p.goto(B + 'sansu/index.html'); await p.waitForTimeout(800);
+    await p.evaluate(async () => { LH.recordAttempt({ questionInstanceId: 'kq1', questionKey: 'sansu:add1:1+1', subject: 'sansu', topic: 'add1', isCorrect: true, attemptNumber: 1 }); await LH.flushed(); });
+    await p.goto(B + 'index.html'); await p.waitForTimeout(1000);
+    await p.evaluate(() => { closePop(); go('settings'); hmSendPop(); }); await p.click('#ov [data-act=hmTo][data-arg=p1]'); await p.click('#ov [data-act=hmGo]');
+    ok(await p.evaluate(() => S.notes.list.length === 0 && JSON.parse(localStorage.getItem('moko-math-v1')).notes.list.length === 1), 'はなまる：「だれに」で 1人目に おくれる');
+    await p.evaluate(() => { closePop(); sessionStorage.setItem('moko-parent-ok', Date.now()); });
+    await p.goto(B + 'parent/index.html'); await p.waitForSelector('#report .kpis', { timeout: 8000 }).catch(() => { });
+    ok(await p.evaluate(() => /さくら/.test(document.querySelector('#ktabs button.on').textContent) && /1問/.test(document.querySelector('.kpis').textContent)), '学習レポート：2人目の きろく（1もん）');
+    await p.click('#ktabs [data-k=p1]'); await p.waitForTimeout(1500);
+    ok(await p.evaluate(() => /はな/.test(document.querySelector('#ktabs button.on').textContent) && /0問/.test(document.querySelector('.kpis').textContent)), '学習レポート：1人目に きりかえ（きろくが まざらない）');
+    await p.goto(B + 'index.html'); await p.waitForTimeout(1000); await p.evaluate(() => { closePop(); kidsPop(); }); await p.click('[data-act=kidgo][data-arg=p1]'); await p.waitForTimeout(1500);
+    ok(await p.evaluate(() => PCUR === 'p1' && S.points >= 123 && S.notes.list.length === 1), '1人目に もどる（⭐・はなまる）');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
   console.log('12b. ABCぼうけん：「はじめから」でも これまでに おぼえた もじは へらない');
   {
     const p = await page({ width: 1024, height: 768 });

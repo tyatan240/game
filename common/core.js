@@ -301,7 +301,7 @@ const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+
 function dailyOf(st){if(!st.daily||st.daily.day!==todayStr())st.daily=newDaily(todayStr());return st.daily}
 function dailyAdd(k,n=1){const d=dailyOf(S);d[k]=(d[k]||0)+n;save()}
 // ABCぼうけんを クリアしたか（してなければ えいごの もくひょうは「ぼうけんを すすめる」）
-function abcCleared(){try{const a=JSON.parse(localStorage.getItem('abc-adventure-v1')||'null')||{};return (a.clears||0)>0||!!(a.flags&&a.flags.alphabetClear)}catch(e){return false}}
+function abcCleared(){if(PCUR!=='p1')return true;try{const a=JSON.parse(localStorage.getItem(PKEY('abc-adventure-v1'))||'null')||{};return (a.clears||0)>0||!!(a.flags&&a.flags.alphabetClear)}catch(e){return false}}
 function goals(){
  return [
   {id:'sansu',key:'sansu',need:2,text:`さんすうの 🏆テスト${S.settings.pracGoal?'（れんしゅうも OK）':''}を 2かい`,href:'sansu/index.html#tests',icon:'✏️'},
@@ -310,7 +310,7 @@ function goals(){
    :{id:'eigo',key:'abc',need:2,text:'ABCぼうけんを すすめる（★を 2こ）',href:'abc/index.html',icon:'🗺️'},
   {id:'prog',key:'prog',need:1,text:'プログラミングの ステージを 1かい クリア',href:'program/index.html',icon:'🤖'},
   {id:'chizu',key:'chizu',need:1,text:'ちずの へやで もんだい（ステップ・クイズ）か すごろくを 1かい',href:'chizu/index.html',icon:'🗾'},
- ]}
+ ].filter(g=>PCUR==='p1'||!['prog','chizu','abc'].includes(g.key))} // 2人目：まだ ひらけない へや の もくひょう は ださない
 // のこりの もくひょう。イングリッシュダンジョン・おえかきは ぜんぶ おわったら あそべる（管理者モードは いつでも）
 const goalsLeft=()=>{const d=dailyOf(S);return goals().filter(g=>(d[g.key]||0)<g.need)};
 const roomLocked=()=>!window.__noGate&&!ADMIN()&&goalsLeft().length>0;
@@ -424,14 +424,41 @@ function adminSet(on){
   S.furn=S.furn.filter(i=>own.has(i));
   for(const c in S.looks){if(!own.has(c)){delete S.looks[c];continue}for(const k in S.looks[c])if(!own.has(S.looks[c][k]))delete S.looks[c][k]}}
  save()}
-const LS='moko-math-v1';
+/* ---------- こどもごとに あそぶ（docs/kids-profiles-spec.md）----------
+   moko-profiles-v1 が ない ＝ 1人（p1）＝ いままでと おなじ。p1 は いまの キー の まま、2人目（p2）は キーに '@p2' を つける */
+const PROF_KEY='moko-profiles-v1';
+function profRead(){try{const p=JSON.parse(localStorage.getItem(PROF_KEY)||'null');return p&&Array.isArray(p.list)&&p.list.length?p:null}catch(e){return null}}
+let PROF=profRead();
+const PCUR=PROF&&PROF.list.some(x=>x.id===PROF.cur)?PROF.cur:'p1';
+const PKEYOF=(k,id)=>!id||id==='p1'?k:k+'@'+id;
+const PKEY=k=>PKEYOF(k,PCUR);
+const PME=()=>PROF?PROF.list.find(x=>x.id===PCUR)||null:null;
+const PGRADE={nencho:'ねんちょう',g1:'1ねんせい',g2:'2ねんせい'};
+// 2人目で まだ ひらけない へや（その へやの きろくを こどもごとに する まで。1人目の きろくを かきかえない ため）
+const P2_LOCK=['machi','chizu','dungeon','oekaki','program','abc','build'];
+const p2Locked=room=>PCUR!=='p1'&&P2_LOCK.includes(room);
+(()=>{if(PCUR==='p1')return;const seg=location.pathname.split('/').filter(Boolean),room=seg[seg.length-2];if(!P2_LOCK.includes(room))return;
+ // かぎの へや：1人目の きろくに かかない ように して おうちへ もどす
+ const base=['moko-math-v1','piko-prog-v1','abc-adventure-v1','robomoko-build-v1','moko-town-v1','moko-dungeon-v1','moko-chizu-v1'],set=Storage.prototype.setItem;
+ Storage.prototype.setItem=function(k,v){if(base.includes(k))return;return set.call(this,k,v)};
+ try{indexedDB.open=()=>({})}catch(e){}
+ location.replace('../index.html#p2lock')})();
+const LS=PKEY('moko-math-v1');
 const loadState=()=>merge((()=>{try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}})());
 let S=loadState();
 /* IndexedDB にも ほぞん（iPhone・iPad の Safari は localStorage の かきこみが おくれて、
    アプリを すぐ とじると きえる ことが あるため。2かしょに ほぞんして あたらしい ほうを つかう） */
 const IDB=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((ok,ng)=>{try{const q=indexedDB.open('moko-house',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ng(q.error)}catch(e){ng(e)}}));
  const tx=(mode,fn)=>open().then(db=>new Promise((ok,ng)=>{const t=db.transaction('kv',mode),st=t.objectStore('kv'),r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ng(t.error)}));
- return{get:()=>tx('readonly',st=>st.get(LS)).catch(()=>null),put:v=>tx('readwrite',st=>st.put(JSON.parse(JSON.stringify(v)),LS)).catch(()=>{})}})();
+ return{get:(k=LS)=>tx('readonly',st=>st.get(k)).catch(()=>null),put:(v,k=LS)=>tx('readwrite',st=>st.put(JSON.parse(JSON.stringify(v)),k)).catch(()=>{})}})();
+// こどもの いちらんを ほぞん（localStorage と IndexedDB）・きりかえ（ページを よみなおす）
+function profSave(p){p.t=Date.now();PROF=p;try{localStorage.setItem(PROF_KEY,JSON.stringify(p))}catch(e){}IDB.put(p,PROF_KEY)}
+function profSwitch(id){if(!PROF||!PROF.list.some(x=>x.id===id))return;save();PROF.cur=id;profSave(PROF);setTimeout(()=>location.reload(),150)}
+// ほかの こ の おうちの きろく（はなまるを おくる・えらぶ がめん）
+function otherState(id){try{return merge(JSON.parse(localStorage.getItem(PKEYOF('moko-math-v1',id))||'null'))}catch(e){return merge(null)}}
+function otherSave(id,st){if(id===PCUR){S=st;return save()}st.t=Date.now();const k=PKEYOF('moko-math-v1',id);try{localStorage.setItem(k,JSON.stringify(st))}catch(e){}IDB.put(st,k)}
+// localStorage から いちらんが きえて IndexedDB に ある とき（iPad）は もどして よみなおす
+IDB.get(PROF_KEY).then(p=>{if(p&&Array.isArray(p.list)&&!PROF){try{localStorage.setItem(PROF_KEY,JSON.stringify(p));if(!sessionStorage.getItem('moko-prof-back')){sessionStorage.setItem('moko-prof-back','1');location.reload()}}catch(e){}}}).catch(()=>{});
 const lsHad=(()=>{try{return !!localStorage.getItem(LS)}catch(e){return false}})();
 let idbT=null;
 function save(){S.t=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}IDB.put(S).then(()=>{idbT=S.t});updPts()}
@@ -1196,8 +1223,8 @@ const SECRETS=ITEMS.filter(i=>i.secret||i.unlock||(i.streak&&i.cat==='char')).so
 // ほかの へやの がんばり で あえる なかま（よむ だけ。docs/house-rooms-spec.md §2）
 const lsJSON=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const UNLOCKS={
- chizuPass:{t:'ちずの へやで せかいの パスポートの スタンプを ぜんぶ あつめた',ok:()=>{const c=lsJSON('moko-chizu-v1');return !!(c&&Array.isArray(c.stamps)&&['s0','s1','s2','s3','s4','s5','s6'].every(id=>c.stamps.includes(id)))}},
- treasure50:{t:'たからさがしダンジョンで カードを 50まい あつめた',ok:()=>{const d=lsJSON('moko-dungeon-v1'),c=d&&d.treasure&&d.treasure.cards;return !!c&&Object.keys(c).length>=50}},
+ chizuPass:{t:'ちずの へやで せかいの パスポートの スタンプを ぜんぶ あつめた',ok:()=>{const c=lsJSON(PKEY('moko-chizu-v1'));return !!(c&&Array.isArray(c.stamps)&&['s0','s1','s2','s3','s4','s5','s6'].every(id=>c.stamps.includes(id)))}},
+ treasure50:{t:'たからさがしダンジョンで カードを 50まい あつめた',ok:()=>{const d=lsJSON(PKEY('moko-dungeon-v1')),c=d&&d.treasure&&d.treasure.cards;return !!c&&Object.keys(c).length>=50}},
 };
 const secretOk=(i,n)=>i.secret?n>=i.secret&&(!i.after||S.owned.includes(i.after)):i.unlock?!!(UNLOCKS[i.unlock]&&UNLOCKS[i.unlock].ok()):false;
 const newSecrets=()=>{const n=passCount();return ITEMS.filter(i=>(i.secret||i.unlock)&&!S.owned.includes(i.id)&&secretOk(i,n)).sort((a,b)=>(a.secret||999)-(b.secret||999))};
