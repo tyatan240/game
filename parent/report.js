@@ -19,6 +19,7 @@
       if (subject === 'kokugo' && typeof KTYPE !== 'undefined' && KTYPE[topic]) return KTYPE[topic].name;
       if (subject === 'eigo' && typeof ETYPE !== 'undefined' && ETYPE[topic]) return ETYPE[topic].name;
     } catch (e) { }
+    if (typeof KIDS_TOPIC !== 'undefined' && KIDS_TOPIC[topic]) return KIDS_TOPIC[topic];   // はじめての おべんきょう（ねんちょう）
     if (subject === 'prog') return PROG_TOPIC[topic] || topic;
     if (subject === 'shakai') return SHAKAI_TOPIC[topic] || topic;
     if (subject === 'eigo' && topic === 'dungeon') return 'イングリッシュダンジョン（復習テスト）';

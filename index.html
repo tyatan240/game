@@ -158,9 +158,10 @@ function kidsCard(){
   <div class="kidrow"><span>1人目</span><input id="kn1" maxlength="8" placeholder="なまえ（れい：はな）">${gsel('kg1','g1')}</div>
   <div class="kidrow"><span>2人目</span><input id="kn2" maxlength="8" placeholder="なまえ（れい：さくら）">${gsel('kg2','nencho')}</div>
   <button class="big" data-act="kidmake">2人目を つくる</button></div>`;
- return `<div class="card kidcard"><b>👧 こども</b><div class="muted" style="text-align:left">いま あそんでいる こ：<b>${esc(PME().name)}</b>（おうちの うえの なまえで きりかえ）。まだ 2人目では まち・ちず・プログラミング・ダンジョン・おえかき・ABCぼうけん は ひらけません（じゅんびちゅう）。</div>
+ return `<div class="card kidcard"><b>👧 こども</b><div class="muted" style="text-align:left">いま あそんでいる こ：<b>${esc(PME().name)}</b>（おうちの うえの なまえで きりかえ）。まだ 2人目では まち・ちず・プログラミング・ABCぼうけん は ひらけません（じゅんびちゅう）。ねんちょう の こ は「はじめての おべんきょう」が でて、きょうの もくひょう も ねんちょう むけ に なります。</div>
   ${PROF.list.map((k,i)=>`<div class="kidrow"><span style="color:${k.color}">${i+1}人目</span><input id="kn_${k.id}" maxlength="8" value="${esc(k.name)}">${gsel('kg_'+k.id,k.grade)}</div>`).join('')}
-  <button class="big sub" data-act="kidedit">なまえ・がくねんを ほぞん</button></div>`}
+  <button class="big sub" data-act="kidedit">なまえ・がくねんを ほぞん</button>
+  <div class="row"><button class="sw ${S.settings.kidsVoice!==false?'on':''}" data-act="kidvoice" aria-label="よみあげ"></button><div class="lbl"><b>はじめての おべんきょう の よみあげ</b><small>いま あそんでいる こ の せってい</small></div></div></div>`}
 const p2Card=(h,room)=>!p2Locked(room)?h:h.replace(/^<a class="study" href="[^"]*"/,'<a class="study locked" data-act="p2room"').replace('<span>','<span>🔒 もうすこし まってね（じゅんびちゅう）<br>');
 function home(){
  bookUpdate(); // もくひょうを 1つ たっせい していたら きょうの えほんの ページが ひらく
@@ -246,6 +247,7 @@ function secretInfo(id){
 function study(){
  const card=(href,ic,bg,name,col,desc)=>`<a class="study" href="${href}"><div class="ic" style="background:${bg}">${ic}</div><div><b style="color:${col}">${name}</b><span>${desc}</span></div></a>`;
  return `<h2>📚 おべんきょう</h2><p class="muted" style="text-align:left">どの へやでも ⭐ポイントが もらえるよ。ためた ポイントは おみせで つかえるよ！</p>
+ ${GRADE()==='nencho'?card('hajime/index.html','🌱','#fff1c2','はじめての おべんきょう','#b8860b','かず・ひらがな・めいろ。よみあげ つき、🏆テストで 🏅シール'):''}
  ${card('sansu/index.html','✏️','#ffe3ea','さんすう','#c8577f','たしざん・ひきざん・くく・とけい、🏆テストで とくべつな アイテム')}
  ${card('kokugo/index.html','📖','#e3f4e8','こくご','#3f9a63','かん字・ことば・よみとり、🏆テストで とくべつな アイテム')}
  ${p2Card(card('program/index.html','🤖','#dff3fc','プログラミング','#2b7fa8','ブロックを ならべて ロボットの ピコを うごかそう'),'program')}
@@ -482,6 +484,7 @@ Object.assign(ACT,{
  wear:a=>wear(a),
  close:a=>{closePop();if(a)go(a);setTimeout(goalsCheck,200)},
  kids:()=>{sTap();kidsPop()},
+ kidvoice:()=>{S.settings.kidsVoice=S.settings.kidsVoice===false;save();sTap();render()},
  kidgo:a=>{if(a===PCUR)return closePop();sOk();closePop();profSwitch(a)},
  p2room:()=>{sTap();showPop(`<h3>もうすこし まってね</h3><div>この へやは いま じゅんびちゅう だよ。<br>さんすう・こくご・えいご で あそんでね！</div><div class="btns"><button class="big" data-act="close">OK</button></div>`)},
  kidmake:()=>{const v=id=>($('#'+id)||{}).value||'',now=Date.now();

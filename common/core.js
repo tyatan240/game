@@ -198,6 +198,7 @@ const ITEMS=[
  {id:'u_books',cat:'furn',name:'ほんの やま',test:'yomi-3',box:'148 248 48 54'},
  /* 📅 れんぞくで もらえる（streak＝れんぞく にちすう。かえない）*/
  {id:'h_gambaricrown',cat:'hat',name:'がんばりの はなかんむり',streak:7},
+ {id:'h_kidhat',cat:'hat',name:'ねんちょうさんの きいろい ぼうし',kids:true}, // はじめての おべんきょう の シール ぜんぶ（hajime/）
  {id:'u_bigtrophy',cat:'furn',name:'がんばりの おおきな トロフィー',streak:30,box:'240 168 64 112'},
  {id:'a_crayon',cat:'acc',name:'クレヨン',test:'kata-1'},
  {id:'o_parka',cat:'outfit',name:'きいろの パーカー',test:'kata-2'},
@@ -302,7 +303,14 @@ function dailyOf(st){if(!st.daily||st.daily.day!==todayStr())st.daily=newDaily(t
 function dailyAdd(k,n=1){const d=dailyOf(S);d[k]=(d[k]||0)+n;save()}
 // ABCぼうけんを クリアしたか（してなければ えいごの もくひょうは「ぼうけんを すすめる」）
 function abcCleared(){if(PCUR!=='p1')return true;try{const a=JSON.parse(localStorage.getItem(PKEY('abc-adventure-v1'))||'null')||{};return (a.clears||0)>0||!!(a.flags&&a.flags.alphabetClear)}catch(e){return false}}
+// がくねん（こどもごと。docs/kids-profiles-spec.md）：ねんちょう は「はじめての おべんきょう」（hajime/）
+const GRADE=()=>{const m=PME();return m&&PGRADE[m.grade]?m.grade:'g1'};
+const KIDS_TOPIC={kcount:'かずを かぞえる',kmore:'どっちが おおい',kadd:'あわせて いくつ（5まで）',kshape:'かたち',kclock:'なんじ（ちょうど）',khira:'ひらがな 1もじ',kword:'えと ことば',kfirst:'はじめの おと'};
 function goals(){
+ if(GRADE()==='nencho')return [
+  {id:'kazu',key:'sansu',need:1,text:'かずの 🏆テストを 1かい',href:'hajime/index.html#kazu',icon:'🔢'},
+  {id:'hira',key:'kokugo',need:1,text:'ひらがなの 🏆テストを 1かい',href:'hajime/index.html#hira',icon:'あ'},
+  {id:'eigo',key:'eigo',need:1,text:'えいごの 🏆テストを 1かい',href:'eigo/index.html#tests',icon:'🔤'}];
  return [
   {id:'sansu',key:'sansu',need:2,text:`さんすうの 🏆テスト${S.settings.pracGoal?'（れんしゅうも OK）':''}を 2かい`,href:'sansu/index.html#tests',icon:'✏️'},
   {id:'kokugo',key:'kokugo',need:2,text:`こくごの 🏆テスト${S.settings.pracGoal?'（れんしゅうも OK）':''}を 2かい`,href:'kokugo/index.html#tests',icon:'📖'},
@@ -344,8 +352,8 @@ function defState(){return{v:1,t:0,points:0,
  settings:{types:Object.fromEntries(TYPES.map(t=>[t.id,{on:t.def||t.id.startsWith('add'),pts:t.pts}])),
   ktypes:Object.fromEntries(KTYPES.map(t=>[t.id,{on:true,pts:t.pts}])),
   etypes:Object.fromEntries(ETYPES.map(t=>[t.id,{on:true,pts:t.pts}])),
-  perRound:5,perfect:3,daily:5,sound:true,testScale:1,practiceMul:2,practiceBonus:5,retestPts:10,progPts:3,gachaOn:true,pracGoal:false,gachaCost:100,gachaDaily:0,abcPts:10,goalPts:10,goalAll:50,admin:false},
- lastDay:'',stats:{q:0,ok:0},kstats:{q:0,ok:0},estats:{q:0,ok:0},tests:{},daily:newDaily(''),gacha:{day:'',count:0,pulls:0},looks:{},hw:{},streakGot:[],adminBackup:null,notes:defNotes(),pet:defPet(),book:defBook(),baseRoom:null,roomOwner:null,baseRooms:[],baseRoomMax:2,roomAt:0}}
+  perRound:5,perfect:3,daily:5,sound:true,testScale:1,practiceMul:2,practiceBonus:5,retestPts:10,progPts:3,gachaOn:true,pracGoal:false,gachaCost:100,gachaDaily:0,abcPts:10,goalPts:10,goalAll:50,admin:false,kidsVoice:true},
+ lastDay:'',stats:{q:0,ok:0},kstats:{q:0,ok:0},estats:{q:0,ok:0},tests:{},daily:newDaily(''),gacha:{day:'',count:0,pulls:0},looks:{},hw:{},streakGot:[],adminBackup:null,notes:defNotes(),pet:defPet(),book:defBook(),baseRoom:null,roomOwner:null,baseRooms:[],baseRoomMax:2,roomAt:0,kids:{stk:{},maze:0}}}
 // まいにちの えほん：story＝いま よんでいる はなしの ばんごう、open＝ひらいた ページの かず、last＝さいごに ページが ひらいた日、seen＝よんだ ページ、rewarded＝⭐を もらった はなし
 // ---------- へやを ふやす（docs/house-rooms-spec.md）----------
 // へやの しゅるい（2ばんめ から えらぶ）。wall・floor は はじめの かべ・ゆか（もっていなければ クリーム・きの ゆか）
@@ -394,6 +402,7 @@ function merge(d){
  if(typeof d.roomOwner==='string')s.roomOwner=d.roomOwner;
  if(Array.isArray(d.baseRooms))s.baseRooms=d.baseRooms.map(roomClean); // モコの おうちの 2ばんめ いこうの へや（docs/house-rooms-spec.md）
  if(typeof d.baseRoomMax==='number')s.baseRoomMax=Math.max(2,Math.min(4,d.baseRoomMax|0));
+ if(d.kids&&typeof d.kids==='object'){if(d.kids.stk&&typeof d.kids.stk==='object')s.kids.stk={...d.kids.stk};if(typeof d.kids.maze==='number')s.kids.maze=d.kids.maze} // はじめての おべんきょう（hajime/）の シール・めいろ
  if(typeof d.roomAt==='number')s.roomAt=Math.max(0,Math.min(3,d.roomAt|0));
  if(Array.isArray(d.streakGot)) s.streakGot=d.streakGot.filter(n=>typeof n==='number');
  if(d.book&&typeof d.book==='object'){const B=d.book,Q=s.book;for(const k of ['story','open'])if(typeof B[k]==='number')Q[k]=B[k];if(typeof B.last==='string')Q.last=B.last;if(B.seen&&typeof B.seen==='object')Q.seen=B.seen;if(Array.isArray(B.rewarded))Q.rewarded=B.rewarded}
@@ -435,7 +444,7 @@ const PKEY=k=>PKEYOF(k,PCUR);
 const PME=()=>PROF?PROF.list.find(x=>x.id===PCUR)||null:null;
 const PGRADE={nencho:'ねんちょう',g1:'1ねんせい',g2:'2ねんせい'};
 // 2人目で まだ ひらけない へや（その へやの きろくを こどもごとに する まで。1人目の きろくを かきかえない ため）
-const P2_LOCK=['machi','chizu','dungeon','oekaki','program','abc','build'];
+const P2_LOCK=['machi','chizu','program','abc','build']; // 第2段階で ダンジョン・おえかき は こどもごとに した
 const p2Locked=room=>PCUR!=='p1'&&P2_LOCK.includes(room);
 (()=>{if(PCUR==='p1')return;const seg=location.pathname.split('/').filter(Boolean),room=seg[seg.length-2];if(!P2_LOCK.includes(room))return;
  // かぎの へや：1人目の きろくに かかない ように して おうちへ もどす
@@ -526,6 +535,7 @@ function flowerCrown(){let s='';const cols=['#ff8fb1','#ffd34f','#9ad6ff','#ffb1
  return s}
 const HAT={
  h_none:'',
+ h_kidhat:`<path d="M40 86 Q100 66 160 86 Q164 96 150 98 Q100 86 50 98 Q36 96 40 86 Z" fill="#ffd34f" stroke="#e5a91c" stroke-width="3" stroke-linejoin="round"/><path d="M52 88 Q54 40 100 38 Q146 40 148 88 Q100 76 52 88 Z" fill="#ffe27a" stroke="#e5a91c" stroke-width="3" stroke-linejoin="round"/><path d="M54 80 Q100 68 146 80" fill="none" stroke="#ff8fb1" stroke-width="6"/><circle cx="100" cy="38" r="5" fill="#ff8fb1"/>`,
  h_ribbon:`<g transform="translate(128 60) rotate(15)"><path d="M0 0 L-20 -12 L-20 12 Z M0 0 L20 -12 L20 12 Z" fill="#ff7ea6" stroke="#e05a86" stroke-width="2.5" stroke-linejoin="round"/><circle r="6" fill="#ff9ec0" stroke="#e05a86" stroke-width="2.5"/></g>`,
  h_beret:`<path d="M54 70 Q58 38 100 36 Q146 38 148 64 Q120 74 54 70 Z" fill="#ff6f6f" stroke="#d94c4c" stroke-width="3"/><circle cx="104" cy="34" r="5" fill="#d94c4c"/>`,
  h_flower:flowerCrown(),
