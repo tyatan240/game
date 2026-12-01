@@ -77,3 +77,7 @@ localStorage と IndexedDB（`moko-dungeon`/`kv`）。形は `dungeon/README.md`
 
 ## まいにちの えほん（`moko-math-v1` の `book`）
 `{ story, open, last, seen:{"話id-ページ":1}, rewarded:[話id] }`。`merge()` で 足りないときは 初期値。話の id（`common/book.js` の BOOKS：egg・otsukai・abc）と 順番は 変えない（新しい話は うしろに 足す）。
+
+## こどもごとに あそぶ（2026-12。docs/kids-profiles-spec.md）
+- `moko-profiles-v1`（localStorage ＋ IndexedDB `moko-house`/`kv`）：`{v, t, cur, list:[{id:'p1'|'p2', name, grade:'nencho'|'g1'|'g2', color, at}]}`。ない ＝ 1人（いままでと おなじ）。
+- 1人目（p1）は いままでの キー の まま。2人目（p2）は ぜんぶの キー の うしろ に `@p2`（`moko-math-v1@p2`、IndexedDB `moko-house`/`kv` の `moko-math-v1@p2`、学習履歴 の データベース `moko-learning-history@p2` など）。キー は core.js の `PKEY()` で つくる。

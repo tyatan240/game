@@ -1,6 +1,6 @@
 // ほぞん：localStorage と IndexedDB（moko-dungeon / kv）に 2かしょ。t が あたらしい ほうを よむ
 // ほかの ゲームの データには さわらない（⭐ だけ main.js で おうちの points に たす）
-export const KEY = 'moko-dungeon-v1';
+export const KEY = typeof PKEY === 'function' ? PKEY('moko-dungeon-v1') : 'moko-dungeon-v1';   // こどもごと（2人目は @p2。docs/kids-profiles-spec.md）
 const DB = 'moko-dungeon';
 
 export function defData() {

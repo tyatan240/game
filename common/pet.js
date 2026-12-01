@@ -16,7 +16,7 @@ const PET_KINDS = {
   draw: { name: 'おえかきの こ', body: '#ffffff', dark: '#f0a0c0', egg: '#fff7fb', eggMark: '#ff9ec0', draw: true },
 };
 /* ---------- おえかきの え（IndexedDB moko-oekaki／kv／moko-oekaki-v1 ＝ { arts:{id:{png,at}}, draft } ）---------- */
-const PET_ART = {}, PET_ART_KEY = 'moko-oekaki-v1';
+const PET_ART = {}, PET_ART_KEY = PKEY('moko-oekaki-v1');
 const PET_SIZE = { s: { k: .72, name: 'ちいさい' }, m: { k: .9, name: 'ふつう' }, l: { k: 1.06, name: 'おおきい' } };
 function petArtDB() { return new Promise((ok, ng) => { try { const q = indexedDB.open('moko-oekaki', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => ok(q.result); q.onerror = () => ng(q.error); } catch (e) { ng(e); } }); }
 async function petArtGet() {
@@ -62,7 +62,7 @@ const loveOf = id => ((P().love || {})[id] || {}).n || 0;
 const homePet = () => { const p = P(); return p.pets.find(x => x.id === p.home) || p.pets[p.pets.length - 1] || null; };
 const LOVE_STEPS = [{ n: 5, text: 'かわいい リボンを つけて もらったよ！' }, { n: 10, text: 'まちの ぼくじょうに はたが たったよ！' }, { n: 20, text: 'とくべつな あいさつを おぼえたよ！' }];
 // まちに ぼくじょうが あるか（まちの データを よむ だけ）
-const hasRanch = () => { try { const t = JSON.parse(localStorage.getItem('moko-town-v1') || 'null'); return !!(t && Array.isArray(t.objects) && t.objects.some(o => o.type === 'ranch')); } catch (e) { return false; } };
+const hasRanch = () => { try { const t = JSON.parse(localStorage.getItem(PKEY('moko-town-v1')) || 'null'); return !!(t && Array.isArray(t.objects) && t.objects.some(o => o.type === 'ranch')); } catch (e) { return false; } };
 const petEsc = t => String(t || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* ---------- え（SVG。0〜100）---------- */

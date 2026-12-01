@@ -97,7 +97,7 @@ import { CVC } from '../abc/js/data/phonics.js';
 import '../abc/js/engine/art4.js';
 
 /* ========== ABCぼうけんの データ ========== */
-const ABC_KEY = 'abc-adventure-v1';
+const ABC_KEY = PKEY('abc-adventure-v1');
 const abcSave = () => { try { return JSON.parse(localStorage.getItem(ABC_KEY) || 'null') || {}; } catch (e) { return {}; } };
 // ABCぼうけんで これまでに おぼえた もの（「はじめから」でも へらない。knownOf）
 const learnedLetters = () => knownOf(abcSave()).learned.filter(id => LETTER[id]);

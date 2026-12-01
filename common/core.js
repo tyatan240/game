@@ -198,6 +198,7 @@ const ITEMS=[
  {id:'u_books',cat:'furn',name:'ほんの やま',test:'yomi-3',box:'148 248 48 54'},
  /* 📅 れんぞくで もらえる（streak＝れんぞく にちすう。かえない）*/
  {id:'h_gambaricrown',cat:'hat',name:'がんばりの はなかんむり',streak:7},
+ {id:'h_kidhat',cat:'hat',name:'ねんちょうさんの きいろい ぼうし',kids:true}, // はじめての おべんきょう の シール ぜんぶ（hajime/）
  {id:'u_bigtrophy',cat:'furn',name:'がんばりの おおきな トロフィー',streak:30,box:'240 168 64 112'},
  {id:'a_crayon',cat:'acc',name:'クレヨン',test:'kata-1'},
  {id:'o_parka',cat:'outfit',name:'きいろの パーカー',test:'kata-2'},
@@ -301,8 +302,15 @@ const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+
 function dailyOf(st){if(!st.daily||st.daily.day!==todayStr())st.daily=newDaily(todayStr());return st.daily}
 function dailyAdd(k,n=1){const d=dailyOf(S);d[k]=(d[k]||0)+n;save()}
 // ABCぼうけんを クリアしたか（してなければ えいごの もくひょうは「ぼうけんを すすめる」）
-function abcCleared(){try{const a=JSON.parse(localStorage.getItem('abc-adventure-v1')||'null')||{};return (a.clears||0)>0||!!(a.flags&&a.flags.alphabetClear)}catch(e){return false}}
+function abcCleared(){if(PCUR!=='p1')return true;try{const a=JSON.parse(localStorage.getItem(PKEY('abc-adventure-v1'))||'null')||{};return (a.clears||0)>0||!!(a.flags&&a.flags.alphabetClear)}catch(e){return false}}
+// がくねん（こどもごと。docs/kids-profiles-spec.md）：ねんちょう は「はじめての おべんきょう」（hajime/）
+const GRADE=()=>{const m=PME();return m&&PGRADE[m.grade]?m.grade:'g1'};
+const KIDS_TOPIC={kcount:'かずを かぞえる',kmore:'どっちが おおい',kadd:'あわせて いくつ（5まで）',kshape:'かたち',kclock:'なんじ（ちょうど）',khira:'ひらがな 1もじ',kword:'えと ことば',kfirst:'はじめの おと'};
 function goals(){
+ if(GRADE()==='nencho')return [
+  {id:'kazu',key:'sansu',need:1,text:'かずの 🏆テストを 1かい',href:'hajime/index.html#kazu',icon:'🔢'},
+  {id:'hira',key:'kokugo',need:1,text:'ひらがなの 🏆テストを 1かい',href:'hajime/index.html#hira',icon:'あ'},
+  {id:'eigo',key:'eigo',need:1,text:'えいごの 🏆テストを 1かい',href:'eigo/index.html#tests',icon:'🔤'}];
  return [
   {id:'sansu',key:'sansu',need:2,text:`さんすうの 🏆テスト${S.settings.pracGoal?'（れんしゅうも OK）':''}を 2かい`,href:'sansu/index.html#tests',icon:'✏️'},
   {id:'kokugo',key:'kokugo',need:2,text:`こくごの 🏆テスト${S.settings.pracGoal?'（れんしゅうも OK）':''}を 2かい`,href:'kokugo/index.html#tests',icon:'📖'},
@@ -310,7 +318,7 @@ function goals(){
    :{id:'eigo',key:'abc',need:2,text:'ABCぼうけんを すすめる（★を 2こ）',href:'abc/index.html',icon:'🗺️'},
   {id:'prog',key:'prog',need:1,text:'プログラミングの ステージを 1かい クリア',href:'program/index.html',icon:'🤖'},
   {id:'chizu',key:'chizu',need:1,text:'ちずの へやで もんだい（ステップ・クイズ）か すごろくを 1かい',href:'chizu/index.html',icon:'🗾'},
- ]}
+ ].filter(g=>PCUR==='p1'||!['prog','chizu','abc'].includes(g.key))} // 2人目：まだ ひらけない へや の もくひょう は ださない
 // のこりの もくひょう。イングリッシュダンジョン・おえかきは ぜんぶ おわったら あそべる（管理者モードは いつでも）
 const goalsLeft=()=>{const d=dailyOf(S);return goals().filter(g=>(d[g.key]||0)<g.need)};
 const roomLocked=()=>!window.__noGate&&!ADMIN()&&goalsLeft().length>0;
@@ -344,8 +352,8 @@ function defState(){return{v:1,t:0,points:0,
  settings:{types:Object.fromEntries(TYPES.map(t=>[t.id,{on:t.def||t.id.startsWith('add'),pts:t.pts}])),
   ktypes:Object.fromEntries(KTYPES.map(t=>[t.id,{on:true,pts:t.pts}])),
   etypes:Object.fromEntries(ETYPES.map(t=>[t.id,{on:true,pts:t.pts}])),
-  perRound:5,perfect:3,daily:5,sound:true,testScale:1,practiceMul:2,practiceBonus:5,retestPts:10,progPts:3,gachaOn:true,pracGoal:false,gachaCost:100,gachaDaily:0,abcPts:10,goalPts:10,goalAll:50,admin:false},
- lastDay:'',stats:{q:0,ok:0},kstats:{q:0,ok:0},estats:{q:0,ok:0},tests:{},daily:newDaily(''),gacha:{day:'',count:0,pulls:0},looks:{},hw:{},streakGot:[],adminBackup:null,notes:defNotes(),pet:defPet(),book:defBook(),baseRoom:null,roomOwner:null,baseRooms:[],baseRoomMax:2,roomAt:0}}
+  perRound:5,perfect:3,daily:5,sound:true,testScale:1,practiceMul:2,practiceBonus:5,retestPts:10,progPts:3,gachaOn:true,pracGoal:false,gachaCost:100,gachaDaily:0,abcPts:10,goalPts:10,goalAll:50,admin:false,kidsVoice:true},
+ lastDay:'',stats:{q:0,ok:0},kstats:{q:0,ok:0},estats:{q:0,ok:0},tests:{},daily:newDaily(''),gacha:{day:'',count:0,pulls:0},looks:{},hw:{},streakGot:[],adminBackup:null,notes:defNotes(),pet:defPet(),book:defBook(),baseRoom:null,roomOwner:null,baseRooms:[],baseRoomMax:2,roomAt:0,kids:{stk:{},maze:0}}}
 // まいにちの えほん：story＝いま よんでいる はなしの ばんごう、open＝ひらいた ページの かず、last＝さいごに ページが ひらいた日、seen＝よんだ ページ、rewarded＝⭐を もらった はなし
 // ---------- へやを ふやす（docs/house-rooms-spec.md）----------
 // へやの しゅるい（2ばんめ から えらぶ）。wall・floor は はじめの かべ・ゆか（もっていなければ クリーム・きの ゆか）
@@ -394,6 +402,7 @@ function merge(d){
  if(typeof d.roomOwner==='string')s.roomOwner=d.roomOwner;
  if(Array.isArray(d.baseRooms))s.baseRooms=d.baseRooms.map(roomClean); // モコの おうちの 2ばんめ いこうの へや（docs/house-rooms-spec.md）
  if(typeof d.baseRoomMax==='number')s.baseRoomMax=Math.max(2,Math.min(4,d.baseRoomMax|0));
+ if(d.kids&&typeof d.kids==='object'){if(d.kids.stk&&typeof d.kids.stk==='object')s.kids.stk={...d.kids.stk};if(typeof d.kids.maze==='number')s.kids.maze=d.kids.maze} // はじめての おべんきょう（hajime/）の シール・めいろ
  if(typeof d.roomAt==='number')s.roomAt=Math.max(0,Math.min(3,d.roomAt|0));
  if(Array.isArray(d.streakGot)) s.streakGot=d.streakGot.filter(n=>typeof n==='number');
  if(d.book&&typeof d.book==='object'){const B=d.book,Q=s.book;for(const k of ['story','open'])if(typeof B[k]==='number')Q[k]=B[k];if(typeof B.last==='string')Q.last=B.last;if(B.seen&&typeof B.seen==='object')Q.seen=B.seen;if(Array.isArray(B.rewarded))Q.rewarded=B.rewarded}
@@ -424,14 +433,41 @@ function adminSet(on){
   S.furn=S.furn.filter(i=>own.has(i));
   for(const c in S.looks){if(!own.has(c)){delete S.looks[c];continue}for(const k in S.looks[c])if(!own.has(S.looks[c][k]))delete S.looks[c][k]}}
  save()}
-const LS='moko-math-v1';
+/* ---------- こどもごとに あそぶ（docs/kids-profiles-spec.md）----------
+   moko-profiles-v1 が ない ＝ 1人（p1）＝ いままでと おなじ。p1 は いまの キー の まま、2人目（p2）は キーに '@p2' を つける */
+const PROF_KEY='moko-profiles-v1';
+function profRead(){try{const p=JSON.parse(localStorage.getItem(PROF_KEY)||'null');return p&&Array.isArray(p.list)&&p.list.length?p:null}catch(e){return null}}
+let PROF=profRead();
+const PCUR=PROF&&PROF.list.some(x=>x.id===PROF.cur)?PROF.cur:'p1';
+const PKEYOF=(k,id)=>!id||id==='p1'?k:k+'@'+id;
+const PKEY=k=>PKEYOF(k,PCUR);
+const PME=()=>PROF?PROF.list.find(x=>x.id===PCUR)||null:null;
+const PGRADE={nencho:'ねんちょう',g1:'1ねんせい',g2:'2ねんせい'};
+// 2人目で まだ ひらけない へや（その へやの きろくを こどもごとに する まで。1人目の きろくを かきかえない ため）
+const P2_LOCK=['machi','chizu','program','abc','build']; // 第2段階で ダンジョン・おえかき は こどもごとに した
+const p2Locked=room=>PCUR!=='p1'&&P2_LOCK.includes(room);
+(()=>{if(PCUR==='p1')return;const seg=location.pathname.split('/').filter(Boolean),room=seg[seg.length-2];if(!P2_LOCK.includes(room))return;
+ // かぎの へや：1人目の きろくに かかない ように して おうちへ もどす
+ const base=['moko-math-v1','piko-prog-v1','abc-adventure-v1','robomoko-build-v1','moko-town-v1','moko-dungeon-v1','moko-chizu-v1'],set=Storage.prototype.setItem;
+ Storage.prototype.setItem=function(k,v){if(base.includes(k))return;return set.call(this,k,v)};
+ try{indexedDB.open=()=>({})}catch(e){}
+ location.replace('../index.html#p2lock')})();
+const LS=PKEY('moko-math-v1');
 const loadState=()=>merge((()=>{try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}})());
 let S=loadState();
 /* IndexedDB にも ほぞん（iPhone・iPad の Safari は localStorage の かきこみが おくれて、
    アプリを すぐ とじると きえる ことが あるため。2かしょに ほぞんして あたらしい ほうを つかう） */
 const IDB=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((ok,ng)=>{try{const q=indexedDB.open('moko-house',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ng(q.error)}catch(e){ng(e)}}));
  const tx=(mode,fn)=>open().then(db=>new Promise((ok,ng)=>{const t=db.transaction('kv',mode),st=t.objectStore('kv'),r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ng(t.error)}));
- return{get:()=>tx('readonly',st=>st.get(LS)).catch(()=>null),put:v=>tx('readwrite',st=>st.put(JSON.parse(JSON.stringify(v)),LS)).catch(()=>{})}})();
+ return{get:(k=LS)=>tx('readonly',st=>st.get(k)).catch(()=>null),put:(v,k=LS)=>tx('readwrite',st=>st.put(JSON.parse(JSON.stringify(v)),k)).catch(()=>{})}})();
+// こどもの いちらんを ほぞん（localStorage と IndexedDB）・きりかえ（ページを よみなおす）
+function profSave(p){p.t=Date.now();PROF=p;try{localStorage.setItem(PROF_KEY,JSON.stringify(p))}catch(e){}IDB.put(p,PROF_KEY)}
+function profSwitch(id){if(!PROF||!PROF.list.some(x=>x.id===id))return;save();PROF.cur=id;profSave(PROF);setTimeout(()=>location.reload(),150)}
+// ほかの こ の おうちの きろく（はなまるを おくる・えらぶ がめん）
+function otherState(id){try{return merge(JSON.parse(localStorage.getItem(PKEYOF('moko-math-v1',id))||'null'))}catch(e){return merge(null)}}
+function otherSave(id,st){if(id===PCUR){S=st;return save()}st.t=Date.now();const k=PKEYOF('moko-math-v1',id);try{localStorage.setItem(k,JSON.stringify(st))}catch(e){}IDB.put(st,k)}
+// localStorage から いちらんが きえて IndexedDB に ある とき（iPad）は もどして よみなおす
+IDB.get(PROF_KEY).then(p=>{if(p&&Array.isArray(p.list)&&!PROF){try{localStorage.setItem(PROF_KEY,JSON.stringify(p));if(!sessionStorage.getItem('moko-prof-back')){sessionStorage.setItem('moko-prof-back','1');location.reload()}}catch(e){}}}).catch(()=>{});
 const lsHad=(()=>{try{return !!localStorage.getItem(LS)}catch(e){return false}})();
 let idbT=null;
 function save(){S.t=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}IDB.put(S).then(()=>{idbT=S.t});updPts()}
@@ -499,6 +535,7 @@ function flowerCrown(){let s='';const cols=['#ff8fb1','#ffd34f','#9ad6ff','#ffb1
  return s}
 const HAT={
  h_none:'',
+ h_kidhat:`<path d="M40 86 Q100 66 160 86 Q164 96 150 98 Q100 86 50 98 Q36 96 40 86 Z" fill="#ffd34f" stroke="#e5a91c" stroke-width="3" stroke-linejoin="round"/><path d="M52 88 Q54 40 100 38 Q146 40 148 88 Q100 76 52 88 Z" fill="#ffe27a" stroke="#e5a91c" stroke-width="3" stroke-linejoin="round"/><path d="M54 80 Q100 68 146 80" fill="none" stroke="#ff8fb1" stroke-width="6"/><circle cx="100" cy="38" r="5" fill="#ff8fb1"/>`,
  h_ribbon:`<g transform="translate(128 60) rotate(15)"><path d="M0 0 L-20 -12 L-20 12 Z M0 0 L20 -12 L20 12 Z" fill="#ff7ea6" stroke="#e05a86" stroke-width="2.5" stroke-linejoin="round"/><circle r="6" fill="#ff9ec0" stroke="#e05a86" stroke-width="2.5"/></g>`,
  h_beret:`<path d="M54 70 Q58 38 100 36 Q146 38 148 64 Q120 74 54 70 Z" fill="#ff6f6f" stroke="#d94c4c" stroke-width="3"/><circle cx="104" cy="34" r="5" fill="#d94c4c"/>`,
  h_flower:flowerCrown(),
@@ -1196,8 +1233,8 @@ const SECRETS=ITEMS.filter(i=>i.secret||i.unlock||(i.streak&&i.cat==='char')).so
 // ほかの へやの がんばり で あえる なかま（よむ だけ。docs/house-rooms-spec.md §2）
 const lsJSON=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const UNLOCKS={
- chizuPass:{t:'ちずの へやで せかいの パスポートの スタンプを ぜんぶ あつめた',ok:()=>{const c=lsJSON('moko-chizu-v1');return !!(c&&Array.isArray(c.stamps)&&['s0','s1','s2','s3','s4','s5','s6'].every(id=>c.stamps.includes(id)))}},
- treasure50:{t:'たからさがしダンジョンで カードを 50まい あつめた',ok:()=>{const d=lsJSON('moko-dungeon-v1'),c=d&&d.treasure&&d.treasure.cards;return !!c&&Object.keys(c).length>=50}},
+ chizuPass:{t:'ちずの へやで せかいの パスポートの スタンプを ぜんぶ あつめた',ok:()=>{const c=lsJSON(PKEY('moko-chizu-v1'));return !!(c&&Array.isArray(c.stamps)&&['s0','s1','s2','s3','s4','s5','s6'].every(id=>c.stamps.includes(id)))}},
+ treasure50:{t:'たからさがしダンジョンで カードを 50まい あつめた',ok:()=>{const d=lsJSON(PKEY('moko-dungeon-v1')),c=d&&d.treasure&&d.treasure.cards;return !!c&&Object.keys(c).length>=50}},
 };
 const secretOk=(i,n)=>i.secret?n>=i.secret&&(!i.after||S.owned.includes(i.after)):i.unlock?!!(UNLOCKS[i.unlock]&&UNLOCKS[i.unlock].ok()):false;
 const newSecrets=()=>{const n=passCount();return ITEMS.filter(i=>(i.secret||i.unlock)&&!S.owned.includes(i.id)&&secretOk(i,n)).sort((a,b)=>(a.secret||999)-(b.secret||999))};

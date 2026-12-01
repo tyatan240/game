@@ -164,6 +164,7 @@ function setApp(a, quiet) {
 }
 // パレットの たかさに あわせて パネルの したを きめる
 function layout() {
+  if (!scene) return;   // まだ 3D の じゅんび まえ（resize が さきに くる ことが ある）
   const pal = ui.app === 'robot' ? $('rpal') : $('palette');
   document.documentElement.style.setProperty('--palH', (pal.offsetHeight + 8) + 'px');
   // せかいを みえる ところの まんなかに

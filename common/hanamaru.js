@@ -80,10 +80,12 @@ function hmRename(i, v) { const sd = S.notes.senders[i]; if (!sd) return; sd.nam
 /* ---------- おとな：おくる がめん ---------- */
 let HM = null;
 function hmSendPop() {
-  if (!HM) HM = { from: S.notes.senders[0].id, stamp: 'hanamaru', text: '', day: hmToday() };
+  if (!HM) HM = { from: S.notes.senders[0].id, stamp: 'hanamaru', text: '', day: hmToday(), to: PCUR };
+  if (!HM.to || !(PROF && PROF.list.some(k => k.id === HM.to))) HM.to = PCUR;
   const N = S.notes, today = hmToday(), yday = hmDayOff(-1);
   if (!hmWeek().includes(HM.day)) HM.day = today;
   showPop(`<div class="hm-send"><div class="hm-body"><h3>💮 はなまるを おくる</h3>
+    ${PROF && PROF.list.length > 1 ? `<div class="hm-lbl">だれに</div><div class="hm-from">${PROF.list.map(k => `<button class="${HM.to === k.id ? 'on' : ''}" style="--hc:${k.color || '#ff8fb1'}" data-act="hmTo" data-arg="${k.id}">${hmEsc(k.name)}</button>`).join('')}</div>` : ''}
     <div class="hm-lbl">だれから</div><div class="hm-from">${N.senders.map(sd => `<button class="${HM.from === sd.id ? 'on' : ''}" style="--hc:${sd.color}" data-act="hmFrom" data-arg="${sd.id}">${hmEsc(sd.name)}</button>`).join('')}</div>
     <div class="hm-lbl">スタンプ</div><div class="hm-grid">${HM_STAMPS.map(st => `<button class="${HM.stamp === st.id ? 'on' : ''}" data-act="hmStamp" data-arg="${st.id}" title="${st.name}">${hmSvg(st.id, 44)}</button>`).join('')}</div>
     <div class="hm-lbl">ひとこと（なくても いいよ）</div><input id="hmText" maxlength="20" value="${hmEsc(HM.text)}" placeholder="れい：7のだん すごい！" oninput="HM.text=this.value">
@@ -100,6 +102,7 @@ function hmRefresh(sum) {
   document.querySelectorAll('#ov [data-act=hmFrom]').forEach(b => b.classList.toggle('on', b.dataset.arg === HM.from));
   document.querySelectorAll('#ov [data-act=hmStamp]').forEach(b => b.classList.toggle('on', b.dataset.arg === HM.stamp));
   document.querySelectorAll('#ov [data-act=hmDay]').forEach(b => b.classList.toggle('on', b.dataset.arg === HM.day));
+  document.querySelectorAll('#ov [data-act=hmTo]').forEach(b => b.classList.toggle('on', b.dataset.arg === HM.to));
   const ds = document.querySelector('#ov .hm-daysel'); if (ds) ds.textContent = hmDayLabel(HM.day) + 'の がんばりに おくるよ';
   const t = document.getElementById('hmText'); if (t && t.value !== HM.text) t.value = HM.text;
   const pv = document.getElementById('hmPrev'); if (pv) pv.innerHTML = hmStampBox(HM, 54);
@@ -109,6 +112,7 @@ function hmRefresh(sum) {
 async function hmDaySummary(day) {
   try {
     if (typeof LH === 'undefined') return '';
+    if (HM && HM.to && HM.to !== PCUR) return 'この こ の べんきょうの まとめ は 学習レポートで みてね';
     const [y, m, d] = day.split('-').map(Number), st = +new Date(y, m - 1, d), all = await LH.getAttempts({ startDate: st, endDate: st + 864e5 - 1 });
     if (!all.length) return 'この日の べんきょうの きろくは まだ ないよ';
     const name = { sansu: 'さんすう', kokugo: 'こくご', eigo: 'えいご', prog: 'プログラミング' }, by = {};
@@ -119,7 +123,8 @@ async function hmDaySummary(day) {
 function hmGo() {
   const t = document.getElementById('hmText'); if (t) HM.text = t.value.trim().slice(0, 20);
   const n = { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), from: HM.from, stamp: HM.stamp, text: HM.text, day: HM.day, at: Date.now(), seen: false };
-  S.notes.list.push(n); save();
+  if (HM.to && HM.to !== PCUR) { const o = otherState(HM.to); o.notes.list.push(n); otherSave(HM.to, o); }   // ほかの こ に おくる（その こ の おうちの きろく に いれる）
+  else { S.notes.list.push(n); save(); }
   HM = null;
   showPop(`<h3>おくったよ！</h3><div class="hm-daysel">${hmDayLabel(n.day)}の がんばりに</div><div class="hm-prev">${hmStampBox(n, 90)}</div><p>${hmEsc(n.text)}</p><p class="muted">つぎに おうちを ひらいた とき、モコが「おてがみ」として とどけます。</p>
     <div class="btns"><button class="big sub" data-act="hmSend">もう 1つ おくる</button><button class="big gray" data-act="hmClose">とじる</button></div>`);
@@ -202,6 +207,7 @@ Object.assign(ACT, {
   hmStamp: id => { HM.stamp = id; hmRefresh(); },
   hmPre: t => { HM.text = t; hmRefresh(); },
   hmDay: d => { HM.day = d; hmRefresh(true); },
+  hmTo: id => { HM.to = id; hmRefresh(true); },
   hmGo: () => hmGo(),
   hmCancel: () => { HM = null; closePop(); },
   hmClose: () => { closePop(); if (typeof render === 'function') render(); },

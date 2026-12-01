@@ -14,6 +14,7 @@ program/        プログラミング：ブロックでロボットを動かす�
 program/build/  ロボモコの ブロックタウン：3Dでブロックを置く町づくり（ES Modules＋Three.js。プログラミングの部屋から入る。program/build/README.md）
 machi/          モコの まち：2Dの まちづくり（ES Modules＋core.js。まちの そとに すんでいる ところ（ちずの へや）の けしき。まちの おみせ は おへやの おみせと別。machi/README.md）
 eigo/           えいご：「ぼうけん（abc/）」か「べんきょう（練習＋🏆テスト・きょうの ふくしゅう）」を選ぶ部屋。ワールド3・はじめの おと の問題も。core.js ＋ abc のデータ・絵・音声を module で使う
+hajime/         はじめての おべんきょう：ねんちょう むけ（かず・ひらがな・めいろ。よみあげ つき。2人目が ねんちょう の とき おべんきょう に でる。docs/kids-profiles-spec.md §7）
 chizu/          ちずの へや：にほん（47都道府県・めいぶつ）と せかい（くに・こっき）の ちずクイズ（地図は Natural Earth から chizu/tools/make-maps.py で生成。おべんきょうの カードから入る。⭐・学習レポート「社会」。docs/chizu-spec.md）
 oekaki/         モコの おえかき：かいた キャラが「おえかきの たまご」→ ペット（core.js＋pet.js。スタンプ stamps.js。docs/oekaki-spec.md）
 dungeon/        モコの イングリッシュダンジョン：英語の名前の ターン制ダンジョン（ES Modules＋core.js。おべんきょうの カードから入る。dungeon/README.md）
@@ -49,7 +50,7 @@ docs/           詳細仕様（下記）
 - `docs/chizu-spec.md` … ちずの へや（にほん・せかいの ちずクイズ）の仕様 v0.4（実装済み・おうち接続済み。にほん・せかいの「ちずを みる」。保存 `moko-chizu-v1`）
 - `docs/chizu-learn-spec.md` … ちずの へや：せかいの くにを まなぶ（ステップ・れんしゅう・🏆テスト・ぼうけん「りょこう すごろく」（すんでいる ところ から サイコロ・ライバル ド・ロボー）・パスポート）の仕様 v0.5（実装済み：せかい ステップ0〜6・にほん ステップ1〜10（きんきから）・であう・れんしゅう・🏆テスト・パスポート・🎲 りょこう すごろく（すんでいる ところ・りょこう／ひっこし・ド・ロボー・おみやげ だな。ひっこし先の めいぶつが まちの そとの けしきに））
 - `docs/house-rooms-spec.md` … おうちの へやを ふやす（いえごとの へやの かず・へやの しゅるい・きりかえ）・あたらしい なかま 10にん（ルルカナ・ルルカナダーク を ふくむ）の仕様 v0.2（第1〜3段階 実装済み：いえごとの へやの かず・きりかえ・モコの おうちを ひろげる・キッチン／おふろ／おしろ／とう の かぐ・あそびに くる なかま・あたらしい なかま 10にん）
-- `docs/kids-profiles-spec.md` … こどもごとに あそぶ（プレイヤー きりかえ・`moko-profiles-v1`・2人目いこうは キーに `@id`）・がくねん（ねんちゅう〜2ねん）・ようちえん レベルの もんだい の仕様 v0.1（未実装）
+- `docs/kids-profiles-spec.md` … こどもごとに あそぶ（プレイヤー きりかえ・`moko-profiles-v1`・2人目いこうは キーに `@id`）・がくねん（ねんちゅう〜2ねん）・ようちえん レベルの もんだい の仕様 v0.3（第1・2段階 実装済み：2人まで・きりかえ・⚙️の こども・はなまるの だれに・学習レポートの こども タブ・はじめての おべんきょう（hajime/）・ねんちょう の もくひょう・2人目も ダンジョン／おえかき。2人目は まち・ちず・プログラミング・ABC が まだ 🔒）
 - `docs/memory-game-spec.md` … モコの きおく ゲーム（くだものの おさら・マスの きおく・ペアさがし）の仕様 v0.1（未実装）
 - `docs/abc-kotoba-mahou-spec.md` … ABCぼうけん「ことばの まほう」＋「くみあわせ」の仕様・決定事項・実装メモ（実装済み）
 
@@ -63,6 +64,7 @@ docs/           詳細仕様（下記）
 
 ## ⚠️ 守ること（子どものデータを壊さない）
 1. 保存キーを変えない：`moko-math-v1`（localStorage と IndexedDB `moko-house`/`kv` の両方）、`piko-prog-v1`、`abc-adventure-v1`、`robomoko-build-v1`（localStorage と IndexedDB `robomoko-build`/`kv`）、`moko-town-v1`（localStorage と IndexedDB `moko-town`/`kv`）、`moko-dungeon-v1`（localStorage と IndexedDB `moko-dungeon`/`kv`）、IndexedDB `moko-learning-history`（学習履歴）、IndexedDB `moko-oekaki`/`kv`/`moko-oekaki-v1`（おえかきの え。大きいので localStorage には入れない）、`moko-chizu-v1`（localStorage と IndexedDB `moko-chizu`/`kv`）
+   - こどもごと（docs/kids-profiles-spec.md）：1人目は 上の キー の まま、2人目は キーの うしろに `@p2`。あたらしく キーを よむ・かく ときは core.js の `PKEY()` を とおす
 2. データの形は追加のみ。新項目は `defState()` に初期値＋`merge()` で補う。項目名の変更・削除をしない
 3. `ITEMS` の `id` を変えない・消さない（未知の id は持ち物から外れる）
 4. 公開URL・リポジトリ名・Pages 設定を変えない。データを消す処理を足さない（リセットは ⚙️設定のみ）

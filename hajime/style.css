@@ -1,0 +1,29 @@
+/* はじめての おべんきょう（ねんちょう むけ）：おおきな ボタン・おおきな もじ */
+.khello{display:flex;align-items:center;gap:10px;text-align:left}
+.khello svg{width:84px;flex:none}.khello b{display:block;font-size:18px;color:#e0719a}.khello small{color:#a88f8f;font-weight:800}
+main h2{font-size:18px;margin:16px 4px 8px}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kcard{background:#fff;border-radius:18px;padding:10px;box-shadow:0 3px 0 #f0d6de;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;text-align:center}
+.kcard .kic{font-size:34px;line-height:1.1}.kcard b{font-size:16px;color:#5a4646}.kcard small{color:#a88f8f;font-weight:800;font-size:12px}
+.kcard .stk{position:absolute;top:6px;right:8px;font-size:22px}
+.kbtn{display:flex;gap:6px;width:100%;margin-top:4px}
+.kbtn button{flex:1;border:0;border-radius:12px;padding:10px 4px;font:inherit;font-weight:800;font-size:15px;background:#ffe3ea;color:#c8577f;cursor:pointer}
+.kbtn button.tst{background:#fff0c2;color:#b8860b}
+.kfoot{text-align:center;margin:16px 0}.kfoot button{border:0;border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;background:#fff;color:#8a7a7a;box-shadow:0 2px 0 #eadcd6}
+.qtop{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#a88f8f;margin-bottom:8px}
+.qtop button{border:0;background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-weight:800;color:#8a7a7a;box-shadow:0 2px 0 #eadcd6}
+.kq{min-height:190px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;cursor:pointer}
+.pics{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:330px}
+.addrow{display:flex;align-items:center;gap:8px}.addrow .pics{max-width:150px}.plus{font-size:40px;color:#e0719a}
+.pic1 svg{display:block}
+.qbig{font-size:34px;font-weight:800;color:#5a4646}.hint2{font-size:22px;font-weight:800;color:#8a7a7a}
+.speak{border:0;border-radius:999px;padding:16px 24px;font:inherit;font-size:24px;font-weight:800;background:#fff0c2;color:#b8860b;box-shadow:0 3px 0 #ecd28a}
+.kmsg{text-align:center;font-weight:800;font-size:20px;color:#e0719a;min-height:30px;margin:6px 0}
+.kch{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kch.wide{grid-template-columns:repeat(2,1fr)}
+.kch button{border:4px solid #f0d6de;background:#fff;border-radius:20px;min-height:110px;font:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:6px;box-shadow:0 3px 0 #f0d6de}
+.kch button.ok{border-color:#5cc08a;background:#eafbf1}
+.bigc{font-size:54px;font-weight:800;color:#5a4646;line-height:1}.word{font-size:30px;font-weight:800;color:#5a4646}
+.maze svg{width:100%;max-height:52vh;display:block}
+.pad{display:grid;grid-template-columns:repeat(3,76px);grid-template-rows:repeat(3,64px);gap:6px;justify-content:center}
+.pad button{border:0;border-radius:16px;font-size:30px;background:#ffe3ea;color:#c8577f;box-shadow:0 3px 0 #f0c2d0;cursor:pointer}

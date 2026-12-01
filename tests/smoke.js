@@ -2171,6 +2171,65 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
   }
 
+  console.log('26. こどもごとに あそぶ（docs/kids-profiles-spec.md 第1段階）');
+  {
+    const p = await page({ width: 820, height: 1100 });
+    await p.goto(B + 'index.html'); await p.waitForTimeout(1200);
+    ok(await p.evaluate(() => PCUR === 'p1' && LS === 'moko-math-v1' && !localStorage.getItem('moko-profiles-v1') && /おべんきょうハウス/.test(document.querySelector('.ttl').textContent)), '1人の ときは いままでと おなじ（キー moko-math-v1・なまえ ボタン なし）');
+    await p.evaluate(() => { closePop(); S.points = 123; save(); localStorage.setItem('moko-town-v1', JSON.stringify({ version: 1, t: 5, townName: 'ねえね', objects: [], ground: {} })); go('settings'); });
+    await p.fill('#kn1', 'はな'); await p.fill('#kn2', 'さくら'); await p.click('[data-act=kidmake]'); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => { const P = JSON.parse(localStorage.getItem('moko-profiles-v1')); return P.cur === 'p1' && P.list.length === 2 && P.list[1].name === 'さくら' && P.list[1].grade === 'nencho'; }) && /はな/.test(await p.textContent('.ttl')), '⚙️で 2人目を つくる（1人目は いまの きろく）');
+    await p.evaluate(() => { closePop(); go('home'); }); await p.click('.kidchip'); await p.click('[data-act=kidgo][data-arg=p2]'); await p.waitForTimeout(1500);
+    ok(await p.evaluate(() => PCUR === 'p2' && LS === 'moko-math-v1@p2' && S.points < 50 && JSON.parse(localStorage.getItem('moko-math-v1')).points === 123), '2人目に きりかえ：⭐ は べつ（1人目の きろくは そのまま）');
+    ok(await p.evaluate(() => goals().every(g => !['prog', 'chizu', 'abc'].includes(g.key))), '2人目の もくひょう に まだ ひらけない へや は ださない');
+    await p.evaluate(() => { closePop(); go('study'); });
+    ok(await p.locator('.study.locked').count() >= 2 && await p.evaluate(() => !!document.querySelector('.study.locked[data-act=p2room]')), 'まだの へや は 🔒');
+    await p.goto(B + 'machi/index.html'); await p.waitForTimeout(1500);
+    ok(/index\.html/.test(p.url()) && !/machi/.test(p.url()) && await p.evaluate(() => JSON.parse(localStorage.getItem('moko-town-v1')).townName === 'ねえね'), 'まちを ひらいても おうちへ もどる（1人目の まちは かわらない）');
+    await p.goto(B + 'program/index.html'); await p.waitForTimeout(1200); ok(!/program/.test(p.url()), 'プログラミングも おうちへ');
+    await p.goto(B + 'sansu/index.html'); await p.waitForTimeout(800);
+    await p.evaluate(async () => { LH.recordAttempt({ questionInstanceId: 'kq1', questionKey: 'sansu:add1:1+1', subject: 'sansu', topic: 'add1', isCorrect: true, attemptNumber: 1 }); await LH.flushed(); });
+    await p.goto(B + 'index.html'); await p.waitForTimeout(1000);
+    await p.evaluate(() => { closePop(); go('settings'); hmSendPop(); }); await p.click('#ov [data-act=hmTo][data-arg=p1]'); await p.click('#ov [data-act=hmGo]');
+    ok(await p.evaluate(() => S.notes.list.length === 0 && JSON.parse(localStorage.getItem('moko-math-v1')).notes.list.length === 1), 'はなまる：「だれに」で 1人目に おくれる');
+    await p.evaluate(() => { closePop(); sessionStorage.setItem('moko-parent-ok', Date.now()); });
+    await p.goto(B + 'parent/index.html'); await p.waitForSelector('#report .kpis', { timeout: 8000 }).catch(() => { });
+    ok(await p.evaluate(() => /さくら/.test(document.querySelector('#ktabs button.on').textContent) && /1問/.test(document.querySelector('.kpis').textContent)), '学習レポート：2人目の きろく（1もん）');
+    await p.click('#ktabs [data-k=p1]'); await p.waitForTimeout(1500);
+    ok(await p.evaluate(() => /はな/.test(document.querySelector('#ktabs button.on').textContent) && /0問/.test(document.querySelector('.kpis').textContent)), '学習レポート：1人目に きりかえ（きろくが まざらない）');
+    await p.goto(B + 'index.html'); await p.waitForTimeout(1000); await p.evaluate(() => { closePop(); kidsPop(); }); await p.click('[data-act=kidgo][data-arg=p1]'); await p.waitForTimeout(1500);
+    ok(await p.evaluate(() => PCUR === 'p1' && S.points >= 123 && S.notes.list.length === 1), '1人目に もどる（⭐・はなまる）');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
+  console.log('27. はじめての おべんきょう（ねんちょう・docs/kids-profiles-spec.md 第2段階）');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 820, height: 1100 } });
+    await ctx.addInitScript(() => { window.__noGate = 1; if (!localStorage.getItem('moko-profiles-v1')) localStorage.setItem('moko-profiles-v1', JSON.stringify({ v: 1, t: 1, cur: 'p2', list: [{ id: 'p1', name: 'はな', grade: 'g1', color: '#ff8fb1' }, { id: 'p2', name: 'さくら', grade: 'nencho', color: '#8fc8ff' }] })); });
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(B + 'index.html'); await p.waitForTimeout(1200);
+    ok(await p.evaluate(() => { closePop(); const g = goals(); return GRADE() === 'nencho' && g.length === 3 && g[0].href === 'hajime/index.html#kazu' && g[2].key === 'eigo'; }), 'ねんちょう の もくひょう：かず・ひらがな・えいご の テスト 1かい');
+    await p.evaluate(() => go('study'));
+    ok(await p.locator('a.study[href="hajime/index.html"]').count() === 1 && await p.locator('a.study[href="dungeon/index.html"], a.study.locked').count() >= 1, 'おべんきょう に「はじめての おべんきょう」');
+    ok(await p.evaluate(() => !p2Locked('dungeon') && !p2Locked('oekaki') && p2Locked('machi')), '2人目も ダンジョン・おえかき は ひらく（もくひょう が おわったら）・まち は まだ');
+    await p.goto(B + 'hajime/index.html'); await p.waitForSelector('body[data-ready="1"]');
+    ok(await p.evaluate(() => Object.keys(__hajime.KT).every(t => { for (let i = 0; i < 20; i++) { const q = __hajime.makeQ(t); if (!q || !q.ch.some(c => String(c.k) === String(q.ans)) || new Set(q.ch.map(c => String(c.k))).size !== q.ch.length) return false; } return true; }) && __hajime.WORDS.length >= 12), 'もんだい 8しゅるい（こたえが せんたくしに ある・おなじ せんたくし なし）');
+    await p.evaluate(() => { closePop(); __hajime.start('kcount', 't'); });
+    for (let k = 0; k < 8; k++) { await p.evaluate(() => __hajime.pickA(__hajime.Q.cur.ans)); await p.waitForTimeout(1400); }
+    ok(await p.evaluate(() => S.kids.stk.kcount > 0 && dailyOf(S).sansu === 1 && /ごうかく/.test(document.getElementById('ov').textContent)), '🏆テスト 8もん → ごうかく・🏅シール・もくひょう（かず）');
+    ok(await p.evaluate(async () => { const a = await LH.getAttempts(); return a.length === 8 && a.every(x => x.subject === 'sansu' && x.topic === 'kcount' && x.mode === 'test'); }), '学習履歴（さんすう・kcount）');
+    await p.evaluate(() => { closePop(); __hajime.start('khira', 'p'); }); const a0 = await p.evaluate(() => __hajime.Q.cur.ans);
+    await p.evaluate(() => { const q = __hajime.Q.cur; __hajime.pickA(q.ch.find(c => c.k !== q.ans).k); });
+    ok(await p.evaluate(a => __hajime.Q.i === 0 && __hajime.Q.cur.ans === a && /もういちど/.test(document.querySelector('.kmsg').textContent), a0), 'れんしゅう：まちがえても もういちど');
+    await p.evaluate(() => { __hajime.mazeNew(); const M = __hajime.M, prev = {}, q = [[0, 0]], seen = new Set(['0,0']); while (q.length) { const [x, y] = q.shift(); const c = M.cells[y * M.w + x]; for (const [d, dx, dy] of [['n', 0, -1], ['e', 1, 0], ['s', 0, 1], ['w', -1, 0]]) { const k = (x + dx) + ',' + (y + dy); if (c[d] && !seen.has(k)) { seen.add(k); prev[k] = [x + ',' + y, d]; q.push([x + dx, y + dy]); } } } let k = (M.w - 1) + ',' + (M.h - 1), path = []; while (k !== '0,0') { path.unshift(prev[k][1]); k = prev[k][0]; } path.forEach(d => __hajime.mazeMove(d)); });
+    await p.waitForTimeout(800);
+    ok(await p.evaluate(() => S.kids.maze === 1 && /ゴール/.test(document.getElementById('ov').textContent)), 'めいろ：ゴール で ⭐');
+    await p.evaluate(() => { closePop(); for (const t of Object.keys(__hajime.KT)) S.kids.stk[t] = 1; delete S.kids.stk.kfirst; save(); __hajime.start('kfirst', 't'); });
+    for (let k = 0; k < 8; k++) { await p.evaluate(() => __hajime.pickA(__hajime.Q.cur.ans)); await p.waitForTimeout(1400); }
+    ok(await p.evaluate(() => S.owned.includes('h_kidhat') && dailyOf(S).kokugo === 1), 'シール ぜんぶ → ねんちょうさんの きいろい ぼうし・もくひょう（ひらがな）');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
+  }
+
   console.log('12b. ABCぼうけん：「はじめから」でも これまでに おぼえた もじは へらない');
   {
     const p = await page({ width: 1024, height: 768 });

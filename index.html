@@ -44,6 +44,13 @@ nav{grid-template-columns:repeat(5,1fr)}
 .rkind{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:800;font-size:14px;color:#8a7a7a;margin:0 0 4px}
 .rkind button{border:0;border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;background:#f4ece8;color:#8a7a7a;cursor:pointer}
 .rtabs .redit{background:#fff4e0;color:#b8763c;box-shadow:0 2px 0 #ecd2a8}
+.kidchip{border:0;background:#fff;border-radius:999px;padding:3px 12px 3px 4px;font:inherit;font-weight:800;color:var(--kc);box-shadow:0 2px 0 #f0d6de;display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-size:15px}
+.kidchip .kc{width:30px;height:30px;display:inline-block}.kidchip .kc svg{width:100%;height:100%}
+.kidpick{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0}
+.kidpick button{border:4px solid var(--kc);background:#fff;border-radius:18px;padding:8px;font:inherit;display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.kidpick button svg{width:100px;height:120px}.kidpick button b{font-size:20px;color:var(--kc)}.kidpick button small{color:#a08a8a;font-weight:800}
+.kidpick button.on{background:#fff6f9}
+.kidrow{display:flex;gap:6px;align-items:center;margin:6px 0}.kidrow span{font-weight:800;min-width:44px}.kidrow input{flex:1;min-width:0;font:inherit;padding:6px 8px;border:2px solid #eadcd6;border-radius:10px}.kidrow select{font:inherit;padding:6px;border:2px solid #eadcd6;border-radius:10px}
 .room .todoor{position:absolute;right:3%;top:30%;width:12%;display:flex;flex-direction:column;align-items:center;text-decoration:none;filter:drop-shadow(0 2px 0 rgba(0,0,0,.12))}
 .room .todoor svg{width:100%;border-radius:0}
 .room .todoor span{margin-top:-2px;background:#fff;border-radius:999px;padding:1px 8px;font-weight:800;font-size:12px;color:#7a9b4f;box-shadow:0 2px 0 #cfe8bd;white-space:nowrap}
@@ -110,10 +117,12 @@ const VIEWS=['home','study','gacha','shop','dress','settings'];
 let view=VIEWS.includes(location.hash.slice(1))&&location.hash!=='#settings'?location.hash.slice(1):'home';
 let bubble='',homeMood='normal',shopCat='outfit',dressTab='moko',resetArm=false;
 if(location.hash==='#dress-room'){view='dress';dressTab='room'}
+if(location.hash==='#p2lock'){history.replaceState(null,'',location.pathname);setTimeout(()=>ACT.p2room(),900)}
 function go(v){view=v;history.replaceState(null,'',v==='home'||v==='settings'?location.pathname:'#'+v);render();$('main').scrollTop=0}
 let lastView=null;
 function render(){
  roomPush(); // おへやを かえたら まちの いえにも（キャラが かわったら へやを いれかえ）
+ kidChip();
  updPts();
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.arg===view));
  // タブの よこスクロールの いちを おぼえておく（えらぶたびに ひだりはしに もどらない ように）
@@ -135,9 +144,28 @@ function roomTabs(){const n=roomCount(),i=roomIdx();return n>1?`<div class="rtab
 function roomDoors(){const n=roomCount(),i=roomIdx();return n>1?`<button class="rdoor l" data-act="roomgo" data-arg="${(i+n-1)%n}" aria-label="となりの へや">${RDOOR(-1)}</button><button class="rdoor r" data-act="roomgo" data-arg="${(i+1)%n}" aria-label="となりの へや">${RDOOR(1)}</button>`:''}
 function kindPick(i){const ks=roomKinds(),cur=roomGet(i);
  showPop(`<h3>${cur?'どんな へやに かえる？':'どんな へやに する？'}</h3><div class="kindpick">${ks.map(k=>`<button class="${cur&&cur.kind===k?'on':''}" data-act="roomkind" data-arg="${i}|${k}"><b>${ROOM_KINDS[k].i}</b>${ROOM_KINDS[k].n}</button>`).join('')}</div><div class="muted">${cur?'しゅるいを かえても かぐ は そのまま だよ':'どの かぐ も どの へやにも おけるよ'}</div>${cur?`<button class="big sub" style="margin-top:10px" data-act="roomremake" data-arg="${i}">🧹 からっぽに して つくりなおす</button>`:''}<div class="btns"><button class="big gray" data-act="close">やめる</button></div>`)}
+/* ---------- こどもごとに あそぶ（docs/kids-profiles-spec.md 第1段階）---------- */
+const KID_COLORS=['#ff8fb1','#8fc8ff','#7ad0a0','#c3a8ff'];
+function kidChip(){const t=$('.ttl');if(!t)return;const me=PME();
+ t.innerHTML=PROF&&PROF.list.length>1&&me?`<button class="kidchip" data-act="kids" style="--kc:${me.color||'#ff8fb1'}"><span class="kc">${charSVG(S.equip,'happy')}</span>${esc(me.name)} <small>▾</small></button>`:'モコの おべんきょうハウス'}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function kidsPop(){if(!PROF)return;
+ showPop(`<h3>だれが あそぶ？</h3><div class="kidpick">${PROF.list.filter(k=>!k.hide).map(k=>{const st=k.id===PCUR?S:otherState(k.id);return `<button class="${k.id===PCUR?'on':''}" style="--kc:${k.color||'#ff8fb1'}" data-act="kidgo" data-arg="${k.id}">${charSVG(st.equip,'happy')}<b>${esc(k.name)}</b><small>${PGRADE[k.grade]||''}・⭐${st.points}</small></button>`}).join('')}</div><div class="btns"><button class="big gray" data-act="close">とじる</button></div>`)}
+// ⚙️ の こども カード（2人 まで。けす は つくらない）
+function kidsCard(){
+ const gsel=(id,v)=>`<select id="${id}">${Object.entries(PGRADE).map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;
+ if(!PROF||PROF.list.length<2)return `<div class="card kidcard"><b>👧 こども（2人で あそぶ）</b><div class="muted" style="text-align:left">おなじ iPad で きょうだいが あそぶ ときに。2人目を つくると、⭐・もちもの・テスト・学習レポートが こどもごとに わかれます（いまの きろくは 1人目に なります）。</div>
+  <div class="kidrow"><span>1人目</span><input id="kn1" maxlength="8" placeholder="なまえ（れい：はな）">${gsel('kg1','g1')}</div>
+  <div class="kidrow"><span>2人目</span><input id="kn2" maxlength="8" placeholder="なまえ（れい：さくら）">${gsel('kg2','nencho')}</div>
+  <button class="big" data-act="kidmake">2人目を つくる</button></div>`;
+ return `<div class="card kidcard"><b>👧 こども</b><div class="muted" style="text-align:left">いま あそんでいる こ：<b>${esc(PME().name)}</b>（おうちの うえの なまえで きりかえ）。まだ 2人目では まち・ちず・プログラミング・ABCぼうけん は ひらけません（じゅんびちゅう）。ねんちょう の こ は「はじめての おべんきょう」が でて、きょうの もくひょう も ねんちょう むけ に なります。</div>
+  ${PROF.list.map((k,i)=>`<div class="kidrow"><span style="color:${k.color}">${i+1}人目</span><input id="kn_${k.id}" maxlength="8" value="${esc(k.name)}">${gsel('kg_'+k.id,k.grade)}</div>`).join('')}
+  <button class="big sub" data-act="kidedit">なまえ・がくねんを ほぞん</button>
+  <div class="row"><button class="sw ${S.settings.kidsVoice!==false?'on':''}" data-act="kidvoice" aria-label="よみあげ"></button><div class="lbl"><b>はじめての おべんきょう の よみあげ</b><small>いま あそんでいる こ の せってい</small></div></div></div>`}
+const p2Card=(h,room)=>!p2Locked(room)?h:h.replace(/^<a class="study" href="[^"]*"/,'<a class="study locked" data-act="p2room"').replace('<span>','<span>🔒 もうすこし まってね（じゅんびちゅう）<br>');
 function home(){
  bookUpdate(); // もくひょうを 1つ たっせい していたら きょうの えほんの ページが ひらく
- return `${roomTabs()}<div class="card room">${bubble?`<div class="bubble">${bubble}</div>`:''}${roomSVG(roomView(),homeMood,homeMood==='happy'?'hop':'sway',roomChars())}<a class="todoor" href="machi/index.html" aria-label="まちへ でる">${DOOR_SVG}<span>まちへ</span></a>${roomDoors()}${petLayer()}</div>
+ return `${roomTabs()}<div class="card room">${bubble?`<div class="bubble">${bubble}</div>`:''}${roomSVG(roomView(),homeMood,homeMood==='happy'?'hop':'sway',roomChars())}<a class="todoor" ${p2Locked('machi')?'data-act="p2room"':'href="machi/index.html"'} aria-label="まちへ でる">${DOOR_SVG}<span>まちへ</span></a>${roomDoors()}${petLayer()}</div>
  <div class="minirow">${hmMini()}${petMini()}${bookMini()}</div>${goalsCard()}
  <button class="big" data-act="go" data-arg="study">おべんきょう する ▶</button>
  <p class="muted">キャラを タップしてみてね</p>`}
@@ -219,13 +247,14 @@ function secretInfo(id){
 function study(){
  const card=(href,ic,bg,name,col,desc)=>`<a class="study" href="${href}"><div class="ic" style="background:${bg}">${ic}</div><div><b style="color:${col}">${name}</b><span>${desc}</span></div></a>`;
  return `<h2>📚 おべんきょう</h2><p class="muted" style="text-align:left">どの へやでも ⭐ポイントが もらえるよ。ためた ポイントは おみせで つかえるよ！</p>
+ ${GRADE()==='nencho'?card('hajime/index.html','🌱','#fff1c2','はじめての おべんきょう','#b8860b','かず・ひらがな・めいろ。よみあげ つき、🏆テストで 🏅シール'):''}
  ${card('sansu/index.html','✏️','#ffe3ea','さんすう','#c8577f','たしざん・ひきざん・くく・とけい、🏆テストで とくべつな アイテム')}
  ${card('kokugo/index.html','📖','#e3f4e8','こくご','#3f9a63','かん字・ことば・よみとり、🏆テストで とくべつな アイテム')}
- ${card('program/index.html','🤖','#dff3fc','プログラミング','#2b7fa8','ブロックを ならべて ロボットの ピコを うごかそう')}
+ ${p2Card(card('program/index.html','🤖','#dff3fc','プログラミング','#2b7fa8','ブロックを ならべて ロボットの ピコを うごかそう'),'program')}
  ${card('eigo/index.html','🔤','#fff0d6','えいご','#d9822b','ぼうけん（ABCぼうけん）と、れんしゅう・🏆テスト')}
- ${lockCard(card('dungeon/index.html','⚔️','#ece6ff','イングリッシュ ダンジョン','#6a4ac8','えいごの なまえの てきや アイテム。ダンジョンの おくへ すすもう！'))}
- ${card('chizu/index.html','🗾','#e0f0ff','ちずの へや','#3a7ac8','にほんの けん・せかいの くにと めいぶつを おぼえよう')}
- ${lockCard(card('oekaki/index.html','🎨','#ffe6f0','おえかき','#d0628e','じぶんで かいた キャラが たまごに なって ペットに なるよ'))}`}
+ ${p2Card(lockCard(card('dungeon/index.html','⚔️','#ece6ff','イングリッシュ ダンジョン','#6a4ac8','えいごの なまえの てきや アイテム。ダンジョンの おくへ すすもう！')),'dungeon')}
+ ${p2Card(card('chizu/index.html','🗾','#e0f0ff','ちずの へや','#3a7ac8','にほんの けん・せかいの くにと めいぶつを おぼえよう'),'chizu')}
+ ${p2Card(lockCard(card('oekaki/index.html','🎨','#ffe6f0','おえかき','#d0628e','じぶんで かいた キャラが たまごに なって ペットに なるよ')),'oekaki')}`}
 // きょうの もくひょうが ぜんぶ おわるまで かぎ（イングリッシュダンジョン・おえかき）
 function lockCard(h){if(!roomLocked())return h;return h.replace(/^<a class="study" href="[^"]*"/,'<a class="study locked" data-act="lockedRoom"').replace('<span>','<span>🔒 きょうの もくひょうを ぜんぶ できたら あそべるよ<br>')}
 /* ---------- 🎰 ガチャ ---------- */
@@ -340,7 +369,7 @@ function gateOk(){const v=Number(($('#gatein')||{}).value);if(v===gateQ[0]*gateQ
 const stepper=(key,val)=>`<div class="step"><button data-act="st" data-arg="${key}|-1">−</button><span>${val}</span><button data-act="st" data-arg="${key}|1">＋</button></div>`;
 function settings(){
  const s=S.settings;
- return `<a class="big" href="parent/index.html" style="text-decoration:none;text-align:center;display:block;margin-bottom:12px;background:#4a8fe0;box-shadow:0 4px 0 #2f6fbd">📊 学習レポート</a>${hmSettingsCard()}<h2>⚙️ せってい（おうちのひと よう）</h2>
+ return `<a class="big" href="parent/index.html" style="text-decoration:none;text-align:center;display:block;margin-bottom:12px;background:#4a8fe0;box-shadow:0 4px 0 #2f6fbd">📊 学習レポート</a>${hmSettingsCard()}${kidsCard()}<h2>⚙️ せってい（おうちのひと よう）</h2>
  <div class="card"><b>✏️ さんすうの もんだいと ポイント</b><div class="muted" style="text-align:left">オンにした もんだいが えらべます。ポイントは 1かいめで せいかいした ときの かず（2かいめは はんぶん）。</div>
  ${TYPES.map(t=>`<div class="row"><button class="sw ${s.types[t.id].on?'on':''}" data-act="tg" data-arg="${t.id}" aria-label="${t.name}"></button><div class="lbl"><b>${t.name}</b><small>れい：${t.ex}</small></div>${stepper('t:'+t.id,'⭐'+s.types[t.id].pts)}</div>`).join('')}</div>
  <div class="card"><b>📖 こくごの もんだいと ポイント</b>
@@ -389,10 +418,10 @@ const FULL_KEYS=['moko-math-v1','piko-prog-v1','abc-adventure-v1','robomoko-buil
 const FULL_NAME={'moko-math-v1':'おうち（⭐・もちもの・きせかえ・テスト）','piko-prog-v1':'プログラミング','abc-adventure-v1':'ABCぼうけん','robomoko-build-v1':'ブロックタウン','moko-town-v1':'モコの まち','moko-dungeon-v1':'イングリッシュダンジョン（ずかん・カード）','moko-oekaki-v1':'おえかきの え','moko-chizu-v1':'ちずの へや'};
 async function fullSave(){
  save();const data={};
- for(const k of FULL_KEYS){try{const v=k==='moko-math-v1'?S:k==='moko-oekaki-v1'?await petArtGet():JSON.parse(localStorage.getItem(k)||'null');if(v&&(k!=='moko-oekaki-v1'||Object.keys(v.arts).length||v.draft))data[k]=v}catch(e){}}
+ for(const k of FULL_KEYS){try{const v=k==='moko-math-v1'?S:k==='moko-oekaki-v1'?await petArtGet():JSON.parse(localStorage.getItem(PKEY(k))||'null');if(v&&(k!=='moko-oekaki-v1'||Object.keys(v.arts).length||v.draft))data[k]=v}catch(e){}}
  let history=null;try{if(window.LH)history=await LH.exportAll()}catch(e){}
- const o={format:'moko-house-backup',version:1,savedAt:new Date().toISOString(),data,history};
- const d=new Date(),name=`moko-backup-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
+ const o={format:'moko-house-backup',version:1,savedAt:new Date().toISOString(),data,history,profile:PME()?{id:PCUR,name:PME().name}:null};
+ const d=new Date(),name=`moko-backup-${PME()?PME().name+'-':''}${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
  const m=$('#fullmsg');if(m)m.textContent=`ほぞん しました（${Object.keys(data).length}この へや${history?`・学習記録 ${history.attempts.length}件`:''}）`}
 let fullPending=null;
@@ -417,9 +446,9 @@ async function fullRestore(){
   if(k==='moko-math-v1'){S=merge(v);save();continue} // おうちは merge を とおして 2かしょに ほぞん
   if(k==='moko-oekaki-v1'){try{const cur=await petArtGet();await petArtPut({arts:{...cur.arts,...(v.arts||{})},draft:v.draft||cur.draft||null})}catch(e){}continue} // おえかきの え：たす（いまの えは けさない）
   if('t' in v||k!=='piko-prog-v1')v.t=now;           // あたらしい ほうが つかわれる ように
-  try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}
+  try{localStorage.setItem(PKEY(k),JSON.stringify(v))}catch(e){} // いま あそんでいる こ の きろく に もどす
   const db={'robomoko-build-v1':'robomoko-build','moko-town-v1':'moko-town','moko-dungeon-v1':'moko-dungeon','moko-chizu-v1':'moko-chizu'}[k];
-  if(db)try{const q=indexedDB.open(db,1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{try{q.result.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}}catch(e){}
+  if(db)try{const q=indexedDB.open(db,1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{try{q.result.transaction('kv','readwrite').objectStore('kv').put(v,PKEY(k))}catch(e){}}}catch(e){}
  }
  let hm='';try{if(P.o.history&&window.LH){const r=await LH.importData(P.o.history);hm=`・学習記録 ${r.added}件`}}catch(e){}
  closePop();render();const m=$('#fullmsg');if(m)m.textContent=`復元しました（${P.keys.length}この へや${hm}）`}
@@ -454,6 +483,14 @@ Object.assign(ACT,{
  dobuy:a=>doBuy(a),
  wear:a=>wear(a),
  close:a=>{closePop();if(a)go(a);setTimeout(goalsCheck,200)},
+ kids:()=>{sTap();kidsPop()},
+ kidvoice:()=>{S.settings.kidsVoice=S.settings.kidsVoice===false;save();sTap();render()},
+ kidgo:a=>{if(a===PCUR)return closePop();sOk();closePop();profSwitch(a)},
+ p2room:()=>{sTap();showPop(`<h3>もうすこし まってね</h3><div>この へやは いま じゅんびちゅう だよ。<br>さんすう・こくご・えいご で あそんでね！</div><div class="btns"><button class="big" data-act="close">OK</button></div>`)},
+ kidmake:()=>{const v=id=>($('#'+id)||{}).value||'',now=Date.now();
+  profSave({v:1,cur:'p1',list:[{id:'p1',name:v('kn1').trim().slice(0,8)||'1ばんめ',grade:v('kg1')||'g1',color:KID_COLORS[0],at:now},{id:'p2',name:v('kn2').trim().slice(0,8)||'2ばんめ',grade:v('kg2')||'nencho',color:KID_COLORS[1],at:now}]});
+  sBuy();render();showPop(`<h3>2人目を つくったよ！</h3><div>おうちの うえの なまえを タップすると、あそぶ こを きりかえ られます。</div><div class="btns"><button class="big" data-act="close">OK</button></div>`)},
+ kidedit:()=>{if(!PROF)return;for(const k of PROF.list){const n=($('#kn_'+k.id)||{}).value,g=($('#kg_'+k.id)||{}).value;if(n&&n.trim())k.name=n.trim().slice(0,8);if(PGRADE[g])k.grade=g}profSave(PROF);sOk();render()},
  roomgo:a=>{const i=+a;if(i&&!roomGet(i))return kindPick(i);S.roomAt=i;save();sTap();render()},
  roomkind:a=>{const [i,k]=a.split('|');roomMake(+i,k);closePop();sOk();render()},
  roomkindchg:()=>kindPick(roomIdx()),

@@ -3,7 +3,7 @@
    - おへやで かえると まちの いえにも かく。まちで かえた ものは おうちを ひらいた ときに よむ
    - いえの ない キャラ（はじめの モコ など）の おへやは S.baseRoom に とっておく（もとの おへや）
    データは たすだけ：moko-math-v1 の baseRoom・roomOwner、moko-town-v1 は もとから ある room を つかう */
-const RL_KEY = 'moko-town-v1';
+const RL_KEY = PKEY('moko-town-v1');   // こどもごと（docs/kids-profiles-spec.md）
 let rlReady = false; // まちから よみおわるまで まちへは かかない（ふるい へやで うわがき しない）
 function rlTown() { try { const t = JSON.parse(localStorage.getItem(RL_KEY) || 'null'); return t && Array.isArray(t.objects) ? t : null; } catch (e) { return null; } }
 function rlWrite(t) {
