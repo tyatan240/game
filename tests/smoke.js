@@ -2268,6 +2268,20 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
   }
 
+  console.log('29. さんすう：3つの かず（たしざん・ひきざん まぜ）');
+  {
+    const p = await page({ width: 820, height: 1100 });
+    await p.goto(B + 'sansu/index.html'); await p.waitForTimeout(1200); await p.evaluate(() => closePop());
+    ok(await p.evaluate(() => { for (let i = 0; i < 2000; i++) for (const id of ['add3', 'mix3']) { const q = TYPE[id].gen(), a = ansOf(q), m = q[1] === '+' ? q[0] + q[2] : q[0] - q[2]; if (q.length !== 5 || a < 0 || a > 20 || m < 0 || [q[0], q[2], q[4]].some(v => v < 1 || v > 9) || (id === 'mix3' && !q.includes('-'))) return false; } return ansOf([7, '-', 2, '+', 4]) === 9 && ansOf([9, '-', 3, '-', 2]) === 4 && S.settings.types.add3.on && S.settings.types.mix3.on; }), '3つの 1けたの かず：こたえ 0〜20・とちゅうも マイナスに ならない・はじめから オン');
+    ok(await p.evaluate(() => [0, 1, 2].every(lv => testLimit('add3', lv) > 0 && testLimit('mix3', lv) > 0 && testItem('add3-' + (lv + 1)) && testItem('mix3-' + (lv + 1)))), 'テストの じかん と ごほうび（3だんかい）');
+    await p.evaluate(() => startQuiz('mix3')); ok(/[＋−] \d [＋−] \d =/.test(await p.textContent('#view')), 'もんだいの ひょうじ（3つの かず）');
+    await p.evaluate(() => startTest('add3-1'));
+    for (let k = 0; k < 400; k++) { const st = await p.evaluate(() => test && test.phase); if (!st || st === 'done') break; if (st === 'run' && !(await p.evaluate(() => test.lock))) { const a = await p.evaluate(() => String(ansOf(test.cur.p))); for (const d of a) await p.click(`[data-act=key][data-arg="${d}"]`); await p.click('[data-act=answer]'); } await p.waitForTimeout(120); }
+    await p.waitForTimeout(600);
+    ok(await p.evaluate(() => S.tests['add3-1'] && S.tests['add3-1'].pass && S.owned.includes('a_dango')), 'テスト1 ごうかく → さんしょく だんご');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
   console.log('12b. ABCぼうけん：「はじめから」でも これまでに おぼえた もじは へらない');
   {
     const p = await page({ width: 1024, height: 768 });
