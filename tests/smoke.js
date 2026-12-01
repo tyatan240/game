@@ -2223,6 +2223,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.evaluate(() => { closePop(); __hajime.start('kcount', 't'); });
     for (let k = 0; k < 8; k++) { await p.evaluate(() => __hajime.pickA(__hajime.Q.cur.ans)); await p.waitForTimeout(1400); }
     ok(await p.evaluate(() => S.kids.stk.kcount > 0 && dailyOf(S).sansu === 1 && /ごうかく/.test(document.getElementById('ov').textContent)), '🏆テスト 8もん → ごうかく・🏅シール・もくひょう（かず）');
+    await p.click('#ov [data-act=close]'); await p.waitForTimeout(300); ok(await p.evaluate(() => document.getElementById('ov').classList.contains('hide')), 'けっかの OK で とじる');
     ok(await p.evaluate(async () => { const a = await LH.getAttempts(); return a.length === 8 && a.every(x => x.subject === 'sansu' && x.topic === 'kcount' && x.mode === 'test'); }), '学習履歴（さんすう・kcount）');
     await p.evaluate(() => { closePop(); __hajime.start('khira', 'p'); }); const a0 = await p.evaluate(() => __hajime.Q.cur.ans);
     await p.evaluate(() => { const q = __hajime.Q.cur; __hajime.pickA(q.ch.find(c => c.k !== q.ans).k); });
