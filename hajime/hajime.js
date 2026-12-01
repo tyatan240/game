@@ -145,6 +145,7 @@
   }
 
   Object.assign(ACT, {
+    close: () => closePop(),   // ポップアップの OK・とじる（へやごとに つくる。2026-12：わすれていて けっかが きえなかった）
     kstart: a => { const [t, m] = a.split('|'); sTap(); start(t, m); },
     kpick: a => pickA(a),
     ksay: () => { if (Q && Q.cur) say(Q.cur.say); },

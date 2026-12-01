@@ -3,7 +3,7 @@
    ⭐：いっかいで せいかい ＋1、ぜんもん せいかい ＋3（おうちの points）。学習きろく：subject 'shakai' */
 (() => {
   'use strict';
-  const KEY = 'moko-chizu-v1';
+  const KEY = PKEY('moko-chizu-v1');   // こどもごと（2人目は @p2。docs/kids-profiles-spec.md）
   const $id = id => document.getElementById(id);
   const svg = $id('map'), side = $id('side');
   const snd = f => { try { if (typeof f === 'function') f(); } catch (e) { } };

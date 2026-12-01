@@ -1,6 +1,6 @@
 // おうち（moko-math-v1）の ⭐ に ごほうびを たす。localStorage に すぐ かき、IndexedDB は あとから（へんじを またない）。
 // points だけを たす（ほかの こうもくには さわらない）。
-const HOUSE = 'moko-math-v1';
+const HOUSE = (typeof PKEY === 'function' ? PKEY : k => k)('moko-math-v1');   // こどもごと（2人目は @p2。docs/kids-profiles-spec.md）
 let idbCopy = null;
 function db() {
   return new Promise((ok, ng) => {

@@ -302,7 +302,7 @@ const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+
 function dailyOf(st){if(!st.daily||st.daily.day!==todayStr())st.daily=newDaily(todayStr());return st.daily}
 function dailyAdd(k,n=1){const d=dailyOf(S);d[k]=(d[k]||0)+n;save()}
 // ABCぼうけんを クリアしたか（してなければ えいごの もくひょうは「ぼうけんを すすめる」）
-function abcCleared(){if(PCUR!=='p1')return true;try{const a=JSON.parse(localStorage.getItem(PKEY('abc-adventure-v1'))||'null')||{};return (a.clears||0)>0||!!(a.flags&&a.flags.alphabetClear)}catch(e){return false}}
+function abcCleared(){try{const a=JSON.parse(localStorage.getItem(PKEY('abc-adventure-v1'))||'null')||{};return (a.clears||0)>0||!!(a.flags&&a.flags.alphabetClear)}catch(e){return false}}
 // がくねん（こどもごと。docs/kids-profiles-spec.md）：ねんちょう は「はじめての おべんきょう」（hajime/）
 const GRADE=()=>{const m=PME();return m&&PGRADE[m.grade]?m.grade:'g1'};
 const KIDS_TOPIC={kcount:'かずを かぞえる',kmore:'どっちが おおい',kadd:'あわせて いくつ（5まで）',kshape:'かたち',kclock:'なんじ（ちょうど）',khira:'ひらがな 1もじ',kword:'えと ことば',kfirst:'はじめの おと'};
@@ -318,7 +318,7 @@ function goals(){
    :{id:'eigo',key:'abc',need:2,text:'ABCぼうけんを すすめる（★を 2こ）',href:'abc/index.html',icon:'🗺️'},
   {id:'prog',key:'prog',need:1,text:'プログラミングの ステージを 1かい クリア',href:'program/index.html',icon:'🤖'},
   {id:'chizu',key:'chizu',need:1,text:'ちずの へやで もんだい（ステップ・クイズ）か すごろくを 1かい',href:'chizu/index.html',icon:'🗾'},
- ].filter(g=>PCUR==='p1'||!['prog','chizu','abc'].includes(g.key))} // 2人目：まだ ひらけない へや の もくひょう は ださない
+ ]} // 2人目：まだ ひらけない へや の もくひょう は ださない
 // のこりの もくひょう。イングリッシュダンジョン・おえかきは ぜんぶ おわったら あそべる（管理者モードは いつでも）
 const goalsLeft=()=>{const d=dailyOf(S);return goals().filter(g=>(d[g.key]||0)<g.need)};
 const roomLocked=()=>!window.__noGate&&!ADMIN()&&goalsLeft().length>0;
@@ -444,7 +444,7 @@ const PKEY=k=>PKEYOF(k,PCUR);
 const PME=()=>PROF?PROF.list.find(x=>x.id===PCUR)||null:null;
 const PGRADE={nencho:'ねんちょう',g1:'1ねんせい',g2:'2ねんせい'};
 // 2人目で まだ ひらけない へや（その へやの きろくを こどもごとに する まで。1人目の きろくを かきかえない ため）
-const P2_LOCK=['machi','chizu','program','abc','build']; // 第2段階で ダンジョン・おえかき は こどもごとに した
+const P2_LOCK=[]; // 第3段階で ぜんぶの へやを こどもごとに した（あたらしい へやが まだ の ときは ここに いれる）
 const p2Locked=room=>PCUR!=='p1'&&P2_LOCK.includes(room);
 (()=>{if(PCUR==='p1')return;const seg=location.pathname.split('/').filter(Boolean),room=seg[seg.length-2];if(!P2_LOCK.includes(room))return;
  // かぎの へや：1人目の きろくに かかない ように して おうちへ もどす

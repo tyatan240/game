@@ -1,7 +1,7 @@
 // セーブデータ（この たんまつの なかに ほぞん）
 // ※ おべんきょうハウス の データ（moko-math-v1）とは べつ。ほしの きょうつうかは あとの こうていで おこなう
 import { newRecord } from './learning.js';
-export const SAVE_KEY = 'abc-adventure-v1';
+export const SAVE_KEY = (typeof PKEY === 'function' ? PKEY : k => k)('abc-adventure-v1');   // こどもごと（2人目は @p2。docs/kids-profiles-spec.md）
 
 export function defaultState() {
   return {

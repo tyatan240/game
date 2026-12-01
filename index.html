@@ -158,7 +158,7 @@ function kidsCard(){
   <div class="kidrow"><span>1人目</span><input id="kn1" maxlength="8" placeholder="なまえ（れい：はな）">${gsel('kg1','g1')}</div>
   <div class="kidrow"><span>2人目</span><input id="kn2" maxlength="8" placeholder="なまえ（れい：さくら）">${gsel('kg2','nencho')}</div>
   <button class="big" data-act="kidmake">2人目を つくる</button></div>`;
- return `<div class="card kidcard"><b>👧 こども</b><div class="muted" style="text-align:left">いま あそんでいる こ：<b>${esc(PME().name)}</b>（おうちの うえの なまえで きりかえ）。まだ 2人目では まち・ちず・プログラミング・ABCぼうけん は ひらけません（じゅんびちゅう）。ねんちょう の こ は「はじめての おべんきょう」が でて、きょうの もくひょう も ねんちょう むけ に なります。</div>
+ return `<div class="card kidcard"><b>👧 こども</b><div class="muted" style="text-align:left">いま あそんでいる こ：<b>${esc(PME().name)}</b>（おうちの うえの なまえで きりかえ）。まち・ちず・プログラミング・ABCぼうけん なども こどもごとに わかれて います。ねんちょう の こ は「はじめての おべんきょう」が でて、きょうの もくひょう も ねんちょう むけ に なります。</div>
   ${PROF.list.map((k,i)=>`<div class="kidrow"><span style="color:${k.color}">${i+1}人目</span><input id="kn_${k.id}" maxlength="8" value="${esc(k.name)}">${gsel('kg_'+k.id,k.grade)}</div>`).join('')}
   <button class="big sub" data-act="kidedit">なまえ・がくねんを ほぞん</button>
   <div class="row"><button class="sw ${S.settings.kidsVoice!==false?'on':''}" data-act="kidvoice" aria-label="よみあげ"></button><div class="lbl"><b>はじめての おべんきょう の よみあげ</b><small>いま あそんでいる こ の せってい</small></div></div></div>`}
