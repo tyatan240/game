@@ -114,7 +114,7 @@ function draw(time) {
 const SCN = { id: null, items: [], name: '', imgs: new Map() };
 function refreshHome() {
   let id = 'JP-25';
-  try { const v = JSON.parse(localStorage.getItem('moko-chizu-v1') || 'null'); if (v && typeof v.home === 'string') id = v.home; } catch (e) { }
+  try { const v = JSON.parse(localStorage.getItem(PKEY('moko-chizu-v1')) || 'null'); if (v && typeof v.home === 'string') id = v.home; } catch (e) { }
   if (SCN.id === id) return;
   SCN.id = id; SCN.items = []; SCN.name = '';
   try {
@@ -241,12 +241,12 @@ const chizuDB = () => new Promise((ok, ng) => { try { const q = indexedDB.open('
 async function setHomeTown(id) {
   if (!canLive(id)) return;
   let a = null, b = null;
-  try { a = JSON.parse(localStorage.getItem('moko-chizu-v1') || 'null'); } catch (e) { }
-  try { const db = await Promise.race([chizuDB(), new Promise((_, ng) => setTimeout(() => ng(), 1500))]); b = await new Promise(ok => { const r = db.transaction('kv').objectStore('kv').get('moko-chizu-v1'); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); } catch (e) { }
+  try { a = JSON.parse(localStorage.getItem(PKEY('moko-chizu-v1')) || 'null'); } catch (e) { }
+  try { const db = await Promise.race([chizuDB(), new Promise((_, ng) => setTimeout(() => ng(), 1500))]); b = await new Promise(ok => { const r = db.transaction('kv').objectStore('kv').get(PKEY('moko-chizu-v1')); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); } catch (e) { }
   const v = (b && (!a || (b.t || 0) > (a.t || 0)) ? b : a) || { v: 1 };   // あたらしい ほうに ついか（ほかの きろくは そのまま）
   v.home = id; v.t = Date.now();
-  try { localStorage.setItem('moko-chizu-v1', JSON.stringify(v)); } catch (e) { }
-  try { const db = await chizuDB(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, 'moko-chizu-v1'); } catch (e) { }
+  try { localStorage.setItem(PKEY('moko-chizu-v1'), JSON.stringify(v)); } catch (e) { }
+  try { const db = await chizuDB(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, PKEY('moko-chizu-v1')); } catch (e) { }
   refreshHome(); closePop(); sayJa(`${SCN.name}に ひっこしたよ`); toast(`🏠 ${SCN.name}に ひっこしたよ！`);
   const [x, y] = SPOTS[0]; cam.x = Math.max(0, Math.min(W, x)); cam.y = 0; clampCam();
 }

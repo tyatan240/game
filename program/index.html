@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<script>/* こどもごとに あそぶ：2人目では まだ ひらけない へや（docs/kids-profiles-spec.md）。1人目の きろくを かきかえない ように おうちへ */
-(function(){try{var P=JSON.parse(localStorage.getItem('moko-profiles-v1')||'null');if(P&&P.cur&&P.cur!=='p1'&&Array.isArray(P.list)&&P.list.some(function(x){return x.id===P.cur})){Storage.prototype.setItem=function(){};indexedDB.open=function(){return{}};location.replace('../index.html#p2lock')}}catch(e){}})()</script>
+<script>/* こどもごとに あそぶ（docs/kids-profiles-spec.md）：2人目は キーの うしろに @p2（core.js の PKEY と おなじ） */
+window.PKEY=function(k){try{var P=JSON.parse(localStorage.getItem('moko-profiles-v1')||'null');if(P&&P.cur&&P.cur!=='p1'&&Array.isArray(P.list)&&P.list.some(function(x){return x.id===P.cur}))return k+'@'+P.cur}catch(e){}return k};</script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -276,12 +276,12 @@ function shortest(lv){
 LEVELS.forEach(lv=>{if(lv.kind==='bug'){lv.bugProg=parseProg(lv.bug);lv.par=1;lv.max=99;return}if(!lv.par)lv.par=shortest(lv);if(!lv.max)lv.max=lv.par+4});
 
 // ===== ほぞん =====
-const LS='piko-prog-v1';
+const LS=PKEY('piko-prog-v1'); // こどもごと（2人目は @p2）
 let S=(()=>{try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}})()||{best:{}};
 if(!S.best)S.best={};
 function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 // おうちの ⭐ポイント（さんすう・こくごと きょうつう）
-const HOUSE='moko-math-v1';
+const HOUSE=PKEY('moko-math-v1');
 function houseGet(){try{return JSON.parse(localStorage.getItem(HOUSE)||'null')||{}}catch(e){return {}}}
 function housePts(){return houseGet().points||0}
 function starPts(){const v=(houseGet().settings||{}).progPts;return typeof v==='number'?v:3}

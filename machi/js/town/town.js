@@ -4,7 +4,7 @@ import { PART, FREE } from '../data/parts.js';
 import { AREAS, AREA, areaOf } from '../data/areas.js';
 
 export const W = 40, H = 40;
-export const KEY = 'moko-town-v1';
+export const KEY = (typeof PKEY === 'function' ? PKEY : k => k)('moko-town-v1');   // こどもごと（2人目は @p2。docs/kids-profiles-spec.md）
 const DB = 'moko-town', STORE = 'kv', LIMIT = 1500;
 
 export function defTown() {

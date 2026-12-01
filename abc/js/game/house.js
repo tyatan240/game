@@ -6,7 +6,7 @@
 // それを まってから かくと、★が とどかないまま「おうちへ」で ページが かわって しまう。
 // そこで IndexedDB は さきに（きどう したとき）よんでおき、★が ふえたら localStorage に すぐ かく。
 // IndexedDB への かきこみは あとから（まちじかんの じょうげん つき）。おうちは t が あたらしい ほうを つかう。
-const HOUSE = 'moko-math-v1';
+const HOUSE = (typeof PKEY === 'function' ? PKEY : k => k)('moko-math-v1');   // こどもごと（2人目は @p2。docs/kids-profiles-spec.md）
 const LIMIT = 1500; // IndexedDB を まつ じかんの じょうげん（ms）
 const timeout = (p, v) => Promise.race([p, new Promise(ok => setTimeout(() => ok(v), LIMIT))]);
 const idbOpen = () => new Promise((ok, ng) => {

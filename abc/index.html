@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<script>/* こどもごとに あそぶ：2人目では まだ ひらけない へや（docs/kids-profiles-spec.md）。1人目の きろくを かきかえない ように おうちへ */
-(function(){try{var P=JSON.parse(localStorage.getItem('moko-profiles-v1')||'null');if(P&&P.cur&&P.cur!=='p1'&&Array.isArray(P.list)&&P.list.some(function(x){return x.id===P.cur})){Storage.prototype.setItem=function(){};indexedDB.open=function(){return{}};location.replace('../index.html#p2lock')}}catch(e){}})()</script>
+<script>/* こどもごとに あそぶ（docs/kids-profiles-spec.md）：2人目は キーの うしろに @p2（core.js の PKEY と おなじ） */
+window.PKEY=function(k){try{var P=JSON.parse(localStorage.getItem('moko-profiles-v1')||'null');if(P&&P.cur&&P.cur!=='p1'&&Array.isArray(P.list)&&P.list.some(function(x){return x.id===P.cur}))return k+'@'+P.cur}catch(e){}return k};</script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
