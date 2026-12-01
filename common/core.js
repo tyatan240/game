@@ -433,6 +433,12 @@ function adminSet(on){
   S.furn=S.furn.filter(i=>own.has(i));
   for(const c in S.looks){if(!own.has(c)){delete S.looks[c];continue}for(const k in S.looks[c])if(!own.has(S.looks[c][k]))delete S.looks[c][k]}}
  save()}
+/* がめんの たかさ（2026-12：けいたいの Safari で、ほかの へやから もどると したの タブが ツールバーの したに かくれた。
+   100dvh が ふるい たかさの まま に なる ことが ある ので、みえて いる たかさ（innerHeight）を はかって --app-h に いれる） */
+(()=>{const set=()=>{try{document.documentElement.style.setProperty('--app-h',window.innerHeight+'px')}catch(e){}};
+ set();addEventListener('resize',set);addEventListener('orientationchange',()=>setTimeout(set,350));
+ addEventListener('pageshow',()=>{set();setTimeout(set,150);setTimeout(set,600);try{if(scrollY)scrollTo(0,0)}catch(e){}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(set,150)})})();
 /* ---------- こどもごとに あそぶ（docs/kids-profiles-spec.md）----------
    moko-profiles-v1 が ない ＝ 1人（p1）＝ いままでと おなじ。p1 は いまの キー の まま、2人目（p2）は キーに '@p2' を つける */
 const PROF_KEY='moko-profiles-v1';
