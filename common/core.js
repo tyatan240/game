@@ -310,7 +310,9 @@ function goals(){
  if(GRADE()==='nencho')return [
   {id:'kazu',key:'sansu',need:1,text:'かず（かんがえる も OK）の 🏆テストを 1かい',href:'hajime/index.html#kazu',icon:'🔢'},
   {id:'hira',key:'kokugo',need:1,text:'ひらがなの 🏆テストを 1かい',href:'hajime/index.html#hira',icon:'あ'},
-  {id:'eigo',key:'eigo',need:1,text:'えいごの 🏆テストを 1かい',href:'eigo/index.html#tests',icon:'🔤'}];
+  // えいご：ABCぼうけん を クリア する までは ぼうけん の ★1こ（2026-12：テストは ぼうけん で おぼえた もじ が ないと できない）
+  abcCleared()?{id:'eigo',key:'eigo',need:1,text:'えいごの 🏆テストを 1かい',href:'eigo/index.html#tests',icon:'🔤'}
+   :{id:'eigo',key:'abc',need:1,text:'ABCぼうけんを すすめる（★を 1こ）',href:'abc/index.html',icon:'🗺️'}];
  return [
   {id:'sansu',key:'sansu',need:2,text:`さんすうの 🏆テスト${S.settings.pracGoal?'（れんしゅうも OK）':''}を 2かい`,href:'sansu/index.html#tests',icon:'✏️'},
   {id:'kokugo',key:'kokugo',need:2,text:`こくごの 🏆テスト${S.settings.pracGoal?'（れんしゅうも OK）':''}を 2かい`,href:'kokugo/index.html#tests',icon:'📖'},

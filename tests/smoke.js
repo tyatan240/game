@@ -2215,7 +2215,8 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await ctx.addInitScript(() => { window.__noGate = 1; if (!localStorage.getItem('moko-profiles-v1')) localStorage.setItem('moko-profiles-v1', JSON.stringify({ v: 1, t: 1, cur: 'p2', list: [{ id: 'p1', name: 'はな', grade: 'g1', color: '#ff8fb1' }, { id: 'p2', name: 'さくら', grade: 'nencho', color: '#8fc8ff' }] })); });
     const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
     await p.goto(B + 'index.html'); await p.waitForTimeout(1200);
-    ok(await p.evaluate(() => { closePop(); const g = goals(); return GRADE() === 'nencho' && g.length === 3 && g[0].href === 'hajime/index.html#kazu' && g[2].key === 'eigo'; }), 'ねんちょう の もくひょう：かず・ひらがな・えいご の テスト 1かい');
+    ok(await p.evaluate(() => { closePop(); const g = goals(); return GRADE() === 'nencho' && g.length === 3 && g[0].href === 'hajime/index.html#kazu' && g[2].key === 'abc' && g[2].need === 1 && /ABCぼうけん/.test(g[2].text); }), 'ねんちょう の もくひょう：かず・ひらがな の テスト・ABCぼうけん ★1こ（クリア まえ）');
+    ok(await p.evaluate(() => { const k = PKEY('abc-adventure-v1'), old = localStorage.getItem(k); localStorage.setItem(k, JSON.stringify({ clears: 1 })); const g = goals()[2]; old === null ? localStorage.removeItem(k) : localStorage.setItem(k, old); return g.key === 'eigo' && /テスト/.test(g.text); }), 'ABCぼうけん を クリア したら えいご の 🏆テスト 1かい');
     await p.evaluate(() => go('study'));
     ok(await p.locator('a.study[href="hajime/index.html"]').count() === 1 && await p.locator('a.study[href="dungeon/index.html"], a.study.locked').count() >= 1, 'おべんきょう に「はじめての おべんきょう」');
     ok(await p.evaluate(() => !p2Locked('dungeon') && !p2Locked('oekaki') && !p2Locked('machi')), '2人目も ダンジョン・おえかき・まち が ひらく');
