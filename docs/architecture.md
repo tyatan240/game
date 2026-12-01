@@ -98,3 +98,6 @@
 - プログラミング：`program/index.html` の `unlocked()` が `moko-math-v1` の `settings.admin` を見る。まち：`town.js` の `usable`・`hasPart` が `ADMIN()` を見る（まちの保存データは変えない）。
 - オンの間に もらう ごほうびは `grantItem(id)` で渡す（`adminBackup` にも入るので、オフにしても残る）。新しく ごほうびを渡すコードを書くときも `grantItem` を使う。
 - オフ：`owned` を `adminBackup`＋初期の持ち物に戻し、持っていない きせかえ・かぐ・looks を外す。⭐ は変えない。
+
+## がめんの たかさ（2026-12）
+- `#app` の たかさ は `var(--app-h, 100dvh)`。core.js が みえて いる たかさ（`innerHeight`）を はかって `--app-h` に いれる（ひらいた とき・resize・pageshow・アプリに もどった とき）。けいたいの Safari で ほかの へやから もどると、`100dvh` が ふるい たかさ の まま で したの タブが ツールバーの したに かくれた ため。

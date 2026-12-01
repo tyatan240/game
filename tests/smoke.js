@@ -314,6 +314,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => ITEMS.filter(i => i.dream || i.secret).every(i => thumb(i).includes('<svg'))), 'ぜんぶ え が ある');
     await p.evaluate(() => { shopCat = 'special'; go('shop'); });
     ok(await p.isVisible('h2.dreamh') && await p.locator('.item.secret.lock').count() === 12, 'おみせに ゆめの ごほうび・ひみつ（？？？）');
+    await p.waitForTimeout(1200); await p.evaluate(() => closePop());   // ペットの おしらせ（ひらいて 1びょう ごろ）を とじてから
     await p.click('[data-act=buy][data-arg=c_lily]'); await p.click('#ov [data-act=dobuy]');
     ok(await p.evaluate(() => S.owned.includes('c_lily') && S.points === 500 && S.equip.char === 'c_lily'), '⭐3000 の おひめさまを かえる');
     await p.click('#ov [data-act=close] >> nth=0').catch(() => {});
@@ -2234,6 +2235,21 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.evaluate(() => { closePop(); for (const t of Object.keys(__hajime.KT)) S.kids.stk[t] = 1; delete S.kids.stk.kfirst; save(); __hajime.start('kfirst', 't'); });
     for (let k = 0; k < 8; k++) { await p.evaluate(() => __hajime.pickA(__hajime.Q.cur.ans)); await p.waitForTimeout(1400); }
     ok(await p.evaluate(() => S.owned.includes('h_kidhat') && dailyOf(S).kokugo === 1), 'シール ぜんぶ → ねんちょうさんの きいろい ぼうし・もくひょう（ひらがな）');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
+  }
+
+  console.log('28. けいたい：したの タブが がめんの なかに ある（Safari の ツールバーで たかさが かわっても）');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+    await ctx.addInitScript(() => { window.__noGate = 1; });
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(B + 'index.html'); await p.waitForTimeout(1200); await p.evaluate(() => closePop());
+    const navIn = () => p.evaluate(() => Math.round(document.querySelector('nav').getBoundingClientRect().bottom) <= innerHeight);
+    ok(await navIn(), 'はじめ：タブが みえる');
+    await p.setViewportSize({ width: 390, height: 580 }); await p.waitForTimeout(300);
+    ok(await navIn() && await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--app-h') === innerHeight + 'px'), 'たかさが ちいさく なっても タブが みえる（--app-h）');
+    await p.goto(B + 'sansu/index.html'); await p.waitForTimeout(600); await p.goBack(); await p.waitForTimeout(800);
+    ok(await navIn(), 'ほかの へやから もどっても タブが みえる');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
   }
 
