@@ -34,11 +34,17 @@
     }).catch(e => { dbP = null; throw e; });
     return dbP;
   }
+  // iPad の Safari では つながって いても へんじが こない ことが ある（2026-12：学習レポートが「読み込んでいます…」の まま）。
+  // TX_LIMIT で あきらめて つながりを ひらきなおす（つぎに やりなおす）
+  const TX_LIMIT = 5000;
+  function reset() { if (dbP) { const p = dbP; dbP = null; p.then(db => { try { db.close(); } catch (e) { } }, () => { }); } }
   function tx(store, mode, fn) {
     return open().then(db => new Promise((ok, ng) => {
-      const t = db.transaction(store, mode), st = t.objectStore(store); let out;
-      try { out = fn(st); } catch (e) { ng(e); return; }
-      t.oncomplete = () => ok(out && 'result' in out ? out.result : out); t.onerror = () => ng(t.error); t.onabort = () => ng(t.error);
+      let done = false; const fin = (f, v) => { if (done) return; done = true; clearTimeout(tm); f(v); };
+      const tm = setTimeout(() => { reset(); fin(ng, new Error('idb tx timeout')); }, TX_LIMIT);
+      let t, out;
+      try { t = db.transaction(store, mode); out = fn(t.objectStore(store)); } catch (e) { reset(); fin(ng, e); return; }
+      t.oncomplete = () => fin(ok, out && 'result' in out ? out.result : out); t.onerror = () => fin(ng, t.error); t.onabort = () => fin(ng, t.error);
     }));
   }
 
@@ -60,7 +66,7 @@
       queue.shift(); busy = false; wal(a => a.filter(j => j.w !== job.w)); flush();
     }).catch(() => {
       errors++; job.tries++; busy = false;
-      if (dbP) { dbP.then(db => { try { db.close(); } catch (e) { } }, () => { }); dbP = null; }   // つぎは ひらきなおす
+      reset();   // つぎは ひらきなおす
       setTimeout(flush, Math.min(800 * job.tries, 15000));   // すてない（localStorage にも のこっている）
     });
   }
@@ -130,9 +136,11 @@
       try {
         await Promise.race([LH.flushed(), new Promise(ok => setTimeout(ok, 3000))]);   // まだ かいていない きろく を さきに
         const from = o.startDate ? +new Date(o.startDate) : 0, to = o.endDate ? +new Date(o.endDate) : Infinity;
-        const all = await tx('attempts', 'readonly', st => st.index('ts').getAll(IDBKeyRange.bound(from, Math.min(to, 8.64e15))));
+        const get = () => tx('attempts', 'readonly', st => st.index('ts').getAll(IDBKeyRange.bound(from, Math.min(to, 8.64e15))));
+        let all; LH.readError = null;
+        try { all = await get(); } catch (e) { all = await get(); }   // だめなら つながりを ひらきなおして もう1かい
         return (all || []).filter(a => (!o.subject || a.subject === o.subject) && (!o.topic || a.topic === o.topic) && (!o.incorrectOnly || !a.isCorrect));
-      } catch (e) { return []; }
+      } catch (e) { LH.readError = e; return []; }
     },
     async getSessions() { try { return (await tx('sessions', 'readonly', st => st.getAll())) || []; } catch (e) { return []; } },
     async getSummary(o = {}) { return LH.summarize(await LH.getAttempts(o)); },

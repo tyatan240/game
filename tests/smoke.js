@@ -1799,6 +1799,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => document.querySelectorAll('#ov .hm-c.has').length === 1 && /パパ 1こ/.test(document.getElementById('ov').textContent) && /ママ 1こ/.test(document.getElementById('ov').textContent)), 'はなまるノート（カレンダー・パパ ママの かず）');
     await p.click('#ov .hm-c.has'); await p.waitForTimeout(150);
     ok(await p.evaluate(() => document.querySelectorAll('#ov .hm-dn').length === 2), 'その日の はなまるを おおきく みる');
+    ok(await p.evaluate(() => { const d = new Date(), ym = d.getFullYear() + '-' + (d.getMonth() + 1); S.notes.list.push({ id: 'old1', from: 'papa', stamp: 'kin', text: '', day: ym + '-3', at: 1, seen: true }); hmDayView(hmDayOff(0).slice(0, 8) + '03'); return document.querySelectorAll('#ov .hm-dn').length === 1; }), 'まえの かたちの ひづけ（2026-12-3）も はなまるノートに でる');
     await p.evaluate(() => { closePop(); go('settings'); }); await p.click('[data-act=hmSend]'); await p.click('#ov .hm-days [data-act=hmDay] >> nth=1'); await p.click('#ov [data-act=hmGo]');
     ok(await p.evaluate(() => S.notes.list.at(-1).day === hmDayOff(-5)) && /がつ/.test(await p.textContent('#ov')), '5日まえの がんばりにも おくれる');
     await p.evaluate(() => closePop());
@@ -2157,6 +2158,17 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.evaluate(() => { S.owned.push('c_lulucanadark'); S.equip.char = 'c_lulucana'; S.baseRooms = [{ kind: 'play', wall: 'w_cream', floor: 'f_wood', furn: [], guests: ['c_lulucanadark'] }]; S.roomAt = 1; save(); ACT.go('home'); ACT.pet(); });
     ok(/ふたりで ひとつ/.test(await p.textContent('.room')), 'ルルカナ と ルルカナダーク が おなじ へや → とくべつな セリフ');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
+  console.log('15b. 学習レポート：iPad で IndexedDB の へんじが こない ときも とまらない');
+  {
+    const ctx = await browser.newContext({ serviceWorkers: 'block' });
+    await ctx.addInitScript(() => { sessionStorage.setItem('moko-parent-ok', Date.now()); const o = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (...a) { const t = o.apply(this, a); return a[1] === 'readwrite' ? t : { objectStore: () => ({ index: () => ({ getAll: () => ({}) }), getAll: () => ({}) }) }; }; });
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(B + 'parent/index.html');
+    const okMsg = await p.waitForFunction(() => /記録を読み取れませんでした/.test((document.getElementById('report') || {}).textContent || ''), null, { timeout: 15000 }).then(() => true).catch(() => false);
+    ok(okMsg && await p.isVisible('#rretry'), '「読み込んでいます…」の まま に ならず、あんない と もう一度読み込む');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
   }
 
   console.log('12b. ABCぼうけん：「はじめから」でも これまでに おぼえた もじは へらない');

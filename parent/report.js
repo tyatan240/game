@@ -114,7 +114,14 @@
   async function open() {
     $('#report').hidden = false; $('#report').innerHTML = '<p class="muted">読み込んでいます…</p>';
     ALL = await LH.getAttempts();
-    draw();
+    // iPad で 記録を 読めなかった とき（「まだ記録がありません」と まちがえない ように）
+    if (LH.readError && !ALL.length) {
+      $('#report').innerHTML = `<div class="card"><h2>記録を読み取れませんでした</h2><p>この端末の保存領域（IndexedDB）から返事がありませんでした。記録は消えていません。</p>
+        <p class="muted">iPad では、アプリを完全に閉じて（ホーム画面の下から上にスワイプして、このアプリを上にはらう）開き直すと直ることがあります。</p>
+        <button class="big" id="rretry">もう一度読み込む</button></div>`;
+      $('#rretry').onclick = open; return;
+    }
+    try { draw(); } catch (e) { $('#report').innerHTML = `<div class="card"><h2>表示中にエラーが起きました</h2><p class="muted">${String(e && e.message || e).replace(/[<&]/g, '')}</p><button class="big" id="rretry">もう一度読み込む</button></div>`; $('#rretry').onclick = open; }
   }
   function draw() {
     const R = rangeOf(period), atts = ALL.filter(a => inRange(a, R) && (!subjF || a.subject === subjF));

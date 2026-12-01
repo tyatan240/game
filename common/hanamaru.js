@@ -49,7 +49,10 @@ const hmSender = id => (S.notes.senders.find(x => x.id === id) || { name: 'お�
 // だれから の ふち と なまえ つきの スタンプ
 const hmStampBox = (n, size = 80) => { const sd = hmSender(n.from); return `<span class="hm-st" style="--hc:${sd.color}">${hmSvg(n.stamp, size)}<i>${hmEsc(sd.name)}</i></span>`; };
 const hmDayLabel = day => { const [, m, d] = day.split('-').map(Number); return `${m}がつ ${d}にち`; };
-const hmToday = () => (typeof todayStr === 'function' ? todayStr() : new Date().toISOString().slice(0, 10));
+// ひづけ は「2026-12-01」の かたちで くらべる（2026-12：todayStr は「2026-12-1」なので 1〜9にち・1〜9がつ の スタンプが はなまるノートに でなかった。
+// のこっている データは かえず、くらべる ときに そろえる）
+const hmNorm = d => { const [y, m, dd] = String(d).split('-').map(Number); return `${y}-${String(m).padStart(2, '0')}-${String(dd).padStart(2, '0')}`; };
+const hmToday = () => hmDayOff(0);
 const HM_WD = ['にち', 'げつ', 'か', 'すい', 'もく', 'きん', 'ど'];
 // えらべる 日（6日まえ 〜 きょう。2026-11：まえの 日にも おくりたい）
 const hmWeek = () => [-6, -5, -4, -3, -2, -1, 0].map(n => hmDayOff(n));
@@ -85,7 +88,7 @@ function hmSendPop() {
     <div class="hm-lbl">スタンプ</div><div class="hm-grid">${HM_STAMPS.map(st => `<button class="${HM.stamp === st.id ? 'on' : ''}" data-act="hmStamp" data-arg="${st.id}" title="${st.name}">${hmSvg(st.id, 44)}</button>`).join('')}</div>
     <div class="hm-lbl">ひとこと（なくても いいよ）</div><input id="hmText" maxlength="20" value="${hmEsc(HM.text)}" placeholder="れい：7のだん すごい！" oninput="HM.text=this.value">
     <div class="hm-pre">${HM_PRESETS.map(t => `<button data-act="hmPre" data-arg="${t}">${t}</button>`).join('')}</div>
-    <div class="hm-lbl">どの日の がんばりに <small>（1しゅうかん まえ まで）</small></div><div class="hm-days">${hmWeek().map(d => { const [y, m, dd] = d.split('-').map(Number), w = new Date(y, m - 1, dd).getDay(), sent = N.list.some(n => n.day === d);
+    <div class="hm-lbl">どの日の がんばりに <small>（1しゅうかん まえ まで）</small></div><div class="hm-days">${hmWeek().map(d => { const [y, m, dd] = d.split('-').map(Number), w = new Date(y, m - 1, dd).getDay(), sent = N.list.some(n => hmNorm(n.day) === d);
       return `<button class="${HM.day === d ? 'on' : ''} ${w === 0 ? 'sun' : w === 6 ? 'sat' : ''}" data-act="hmDay" data-arg="${d}"><small>${d === today ? 'きょう' : d === yday ? 'きのう' : HM_WD[w]}</small><b>${dd}</b><i>${sent ? hmSvg('hanamaru', 14) : ''}</i></button>`; }).join('')}</div>
     <div class="hm-daysel">${hmDayLabel(HM.day)}の がんばりに おくるよ</div>
     <div class="hm-sum" id="hmSum">…</div></div>
@@ -158,8 +161,8 @@ let hmMonth = null;
 function hmNotePop(ym) {
   const now = new Date(); hmMonth = ym || hmMonth || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const [y, m] = hmMonth.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
-  const list = S.notes.list.filter(n => n.seen && n.day.startsWith(hmMonth)), byDay = {};
-  for (const n of list) (byDay[n.day] = byDay[n.day] || []).push(n);
+  const list = S.notes.list.filter(n => n.seen && hmNorm(n.day).startsWith(hmMonth + '-')), byDay = {};
+  for (const n of list) (byDay[hmNorm(n.day)] = byDay[hmNorm(n.day)] || []).push(n);
   const cells = []; for (let i = 0; i < first.getDay(); i++) cells.push('<div class="hm-c empty"></div>');
   for (let d = 1; d <= days; d++) {
     const key = `${hmMonth}-${String(d).padStart(2, '0')}`, ns = byDay[key] || [];
@@ -175,7 +178,7 @@ function hmNotePop(ym) {
     <div class="btns"><button class="big gray" data-act="hmClose">とじる</button></div></div>`);
 }
 function hmDayView(day) {
-  const ns = S.notes.list.filter(n => n.seen && n.day === day).sort((a, b) => a.at - b.at);
+  const ns = S.notes.list.filter(n => n.seen && hmNorm(n.day) === hmNorm(day)).sort((a, b) => a.at - b.at);
   showPop(`<div class="hm-dayv"><h3>${hmDayLabel(day)}の はなまる</h3>${ns.map(n => `<div class="hm-dn">${hmStampBox(n, 80)}<div>${n.text ? hmEsc(n.text) : hmEsc((HM_STAMP[n.stamp] || {}).name)}</div></div>`).join('')}
     <div class="btns"><button class="big gray" data-act="hmMon" data-arg="${day.slice(0, 7)}">もどる</button></div></div>`);
 }
