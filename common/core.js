@@ -10,6 +10,9 @@ const TYPES=[
  {id:'add21',name:'2けた ＋ 1けた', ex:'23 ＋ 6', pts:2, gen:()=>{const a=r(10,99),b=r(1,9);return Math.random()<.5?[a,'+',b]:[b,'+',a]}},
  {id:'add22',name:'2けた ＋ 2けた', ex:'34 ＋ 28',pts:3, gen:()=>[r(10,99),'+',r(10,99)]},
  {id:'sub1', name:'1けた − 1けた', ex:'8 − 3',  pts:1, gen:()=>{const a=r(2,9);return [a,'-',r(1,a)]}},
+ /* 3つの かず（2026-12）：[a,'+',b,'+',c] の 5こ。ひだり から じゅんに けいさん。こたえ は 20 まで */
+ {id:'add3', name:'3つの かずの たしざん',ex:'2 ＋ 3 ＋ 4',pts:2,def:true, gen:()=>{let a,b,c;do{a=r(1,9);b=r(1,9);c=r(1,9)}while(a+b+c>20);return [a,'+',b,'+',c]}},
+ {id:'mix3', name:'たしざん・ひきざん まぜ（3つ）',ex:'7 − 2 ＋ 4',pts:2,def:true, gen:()=>{for(;;){const a=r(1,9),b=r(1,9),c=r(1,9),o1=Math.random()<.5?'+':'-',o2=o1==='-'&&Math.random()<.6?'+':Math.random()<.5?'-':'+',m=o1==='+'?a+b:a-b,n=o2==='+'?m+c:m-c;if(m>=0&&n>=0&&n<=20&&(o1==='-'||o2==='-'))return [a,o1,b,o2,c]}}},
  {id:'sub21',name:'2けた − 1けた', ex:'25 − 7', pts:2, gen:()=>[r(10,99),'-',r(1,9)]},
  {id:'sub22',name:'2けた − 2けた', ex:'52 − 18',pts:3, gen:()=>{const a=r(11,99);return [a,'-',r(10,a)]}},
  /* ふえた もんだい（2026-11）。def＝さいしょから オン。とけいは [じ,'⏰',ふん,'h'(じを こたえる)|'m'(ふんを こたえる)] */
@@ -19,7 +22,7 @@ const TYPES=[
  {id:'clock2',name:'とけい（なんじ なんぷん）',ex:'4じ25ふん',pts:2,def:true, gen:()=>[r(1,12),'⏰',Math.random()<.7?r(0,11)*5:r(0,59),'m']},
 ];
 // こたえ（たしざん・ひきざん・かけざん・とけい）
-const ansOf=p=>p[1]==='+'?p[0]+p[2]:p[1]==='-'?p[0]-p[2]:p[1]==='×'?p[0]*p[2]:p[3]==='h'?p[0]:p[2];
+const ansOf=p=>p.length===5?(o=>o(o(p[0],p[1],p[2]),p[3],p[4]))((x,op,y)=>op==='+'?x+y:x-y):p[1]==='+'?p[0]+p[2]:p[1]==='-'?p[0]-p[2]:p[1]==='×'?p[0]*p[2]:p[3]==='h'?p[0]:p[2];
 // とけいの え（なんじ なんぷん）
 function clockSVG(h,m,size=150){
  const a=d=>(d-90)*Math.PI/180,hd=((h%12)+m/60)*30,md=m*6,hx=50+Math.cos(a(hd))*24,hy=50+Math.sin(a(hd))*24,mx=50+Math.cos(a(md))*36,my=50+Math.sin(a(md))*36;
@@ -31,8 +34,10 @@ function clockSVG(h,m,size=150){
 function probHTML(p,input){
  const box=`<span class="ans">${input||'&nbsp;'}</span>`;
  if(p[1]==='⏰')return `<div class="clockq">${clockSVG(p[0],p[2])}<div>${p[3]==='h'?`${box} じ`:`${p[0]} じ ${box} ふん`}</div></div>`;
- return `${p[0]} ${{'+':'＋','-':'−','×':'×'}[p[1]]} ${p[2]} = ${box}`}
-const probText=p=>p[1]==='⏰'?`とけい ${p[0]}じ${p[2]}ふん（${p[3]==='h'?'なんじ':'なんぷん'}）`:`${p[0]} ${{'+':'＋','-':'−','×':'×'}[p[1]]} ${p[2]} = ?`;
+ const OP={'+':'＋','-':'−','×':'×'};
+ if(p.length===5)return `${p[0]} ${OP[p[1]]} ${p[2]} ${OP[p[3]]} ${p[4]} = ${box}`; // 3つの かず
+ return `${p[0]} ${OP[p[1]]} ${p[2]} = ${box}`}
+const probText=p=>p.length===5?`${p[0]} ${{'+':'＋','-':'−'}[p[1]]} ${p[2]} ${{'+':'＋','-':'−'}[p[3]]} ${p[4]} = ?`:p[1]==='⏰'?`とけい ${p[0]}じ${p[2]}ふん（${p[3]==='h'?'なんじ':'なんぷん'}）`:`${p[0]} ${{'+':'＋','-':'−','×':'×'}[p[1]]} ${p[2]} = ?`;
 const TYPE=Object.fromEntries(TYPES.map(t=>[t.id,t]));
 const KTYPES=[
  {id:'k1yomi',name:'かん字よみ 1ねん',ex:'山 → やま',pts:1},
@@ -131,6 +136,13 @@ const ITEMS=[
  {id:'o_rainbow',cat:'outfit',name:'にじいろドレス',test:'sub22-3'},
  /* くく・とけい の テスト */
  {id:'a_abacus',cat:'acc',name:'そろばん',test:'mul1-1'},
+ // 3つの かず の テスト の ごほうび（2026-12）
+ {id:'a_dango',cat:'acc',name:'さんしょく だんご',test:'add3-1'},
+ {id:'h_threestar',cat:'hat',name:'みつぼしの かみかざり',test:'add3-2'},
+ {id:'u_blocks3',cat:'furn',name:'すうじの つみき',test:'add3-3',box:'282 170 78 104'},
+ {id:'a_pmflag',cat:'acc',name:'たす ひく の はた',test:'mix3-1'},
+ {id:'h_pmpin',cat:'hat',name:'たす ひく の ヘアピン',test:'mix3-2'},
+ {id:'f_numtile',cat:'floor',name:'すうじ タイルの ゆか',test:'mix3-3'},
  {id:'h_hachimaki',cat:'hat',name:'がんばる はちまき',test:'mul1-2'},
  {id:'u_kukuchart',cat:'furn',name:'くくの ひょう',test:'mul1-3',box:'222 112 70 58'},
  {id:'a_medal',cat:'acc',name:'きんの メダル',test:'mul2-1'},
@@ -310,7 +322,9 @@ function goals(){
  if(GRADE()==='nencho')return [
   {id:'kazu',key:'sansu',need:1,text:'かず（かんがえる も OK）の 🏆テストを 1かい',href:'hajime/index.html#kazu',icon:'🔢'},
   {id:'hira',key:'kokugo',need:1,text:'ひらがなの 🏆テストを 1かい',href:'hajime/index.html#hira',icon:'あ'},
-  {id:'eigo',key:'eigo',need:1,text:'えいごの 🏆テストを 1かい',href:'eigo/index.html#tests',icon:'🔤'}];
+  // えいご：ABCぼうけん を クリア する までは ぼうけん の ★1こ（2026-12：テストは ぼうけん で おぼえた もじ が ないと できない）
+  abcCleared()?{id:'eigo',key:'eigo',need:1,text:'えいごの 🏆テストを 1かい',href:'eigo/index.html#tests',icon:'🔤'}
+   :{id:'eigo',key:'abc',need:1,text:'ABCぼうけんを すすめる（★を 1こ）',href:'abc/index.html',icon:'🗺️'}];
  return [
   {id:'sansu',key:'sansu',need:2,text:`さんすうの 🏆テスト${S.settings.pracGoal?'（れんしゅうも OK）':''}を 2かい`,href:'sansu/index.html#tests',icon:'✏️'},
   {id:'kokugo',key:'kokugo',need:2,text:`こくごの 🏆テスト${S.settings.pracGoal?'（れんしゅうも OK）':''}を 2かい`,href:'kokugo/index.html#tests',icon:'📖'},
@@ -790,6 +804,7 @@ Object.assign(ACC,{
  a_letter:`<g transform="translate(150 196) rotate(8)"><rect x="-17" y="-12" width="34" height="24" rx="3" fill="#fff" stroke="#f08aa8" stroke-width="2.5"/><path d="M-17 -12 L0 2 L17 -12" fill="none" stroke="#f08aa8" stroke-width="2.5" stroke-linejoin="round"/><path d="M0 9 C-7 3 -5 -1 0 3 C5 -1 7 3 0 9Z" fill="#ff7ea6"/></g>`,
 });
 Object.assign(FURN,{
+ u_blocks3:()=>[['#ff8fb1',296,232,3],['#ffd34f',300,200,2],['#8fc8ff',304,168,1]].map(([c,x,y,n])=>`<rect x="${x}" y="${y}" width="46" height="32" rx="4" fill="${c}" stroke="#5a4646" stroke-width="2.5"/><text x="${x+23}" y="${y+24}" font-size="22" font-weight="800" text-anchor="middle" fill="#fff" stroke="#5a4646" stroke-width="1">${n}</text>`).join(''),
  u_fridge:()=>`<rect x="296" y="112" width="56" height="152" rx="10" fill="#f4fbff" stroke="#9cc4dc" stroke-width="3"/><line x1="296" y1="168" x2="352" y2="168" stroke="#9cc4dc" stroke-width="3"/><rect x="340" y="128" width="5" height="26" rx="2" fill="#9cc4dc"/><rect x="340" y="180" width="5" height="40" rx="2" fill="#9cc4dc"/><circle cx="312" cy="140" r="5" fill="#ff8fb1"/><polygon points="${star(322,190,7,3)}" fill="#ffd34f"/><rect x="306" y="200" width="20" height="14" rx="2" fill="#fff" stroke="#c8d8e4" stroke-width="1.5" transform="rotate(-6 316 207)"/>`,
  u_kitchen:()=>`<rect x="6" y="186" width="126" height="78" rx="6" fill="#fff4e0" stroke="#d8b48a" stroke-width="3"/><rect x="14" y="198" width="50" height="58" rx="4" fill="#ffe2b8" stroke="#d8b48a" stroke-width="2"/><rect x="72" y="198" width="52" height="58" rx="4" fill="#ffe2b8" stroke="#d8b48a" stroke-width="2"/><circle cx="56" cy="226" r="3" fill="#c99a6c"/><circle cx="80" cy="226" r="3" fill="#c99a6c"/><rect x="2" y="178" width="134" height="12" rx="4" fill="#e9c89d" stroke="#c99a6c" stroke-width="2.5"/><rect x="20" y="158" width="38" height="20" rx="5" fill="#8fc8ff" stroke="#5a96d8" stroke-width="2.5"/><path d="M17 158 h44" stroke="#5a96d8" stroke-width="4" stroke-linecap="round"/><circle cx="39" cy="153" r="3" fill="#5a96d8"/><path d="M30 148 q-5 -6 0 -12 q5 -6 0 -12 M44 148 q-5 -6 0 -12 q5 -6 0 -12" fill="none" stroke="#d6e4ee" stroke-width="2.5" stroke-linecap="round"/><path d="M104 178 v-18 h14" fill="none" stroke="#9cb0c0" stroke-width="4" stroke-linecap="round"/>`,
  u_table:()=>`<rect x="236" y="234" width="9" height="62" rx="3" fill="#c99a6c"/><rect x="236" y="262" width="22" height="7" rx="3" fill="#c99a6c"/><rect x="323" y="234" width="9" height="62" rx="3" fill="#c99a6c"/><rect x="310" y="262" width="22" height="7" rx="3" fill="#c99a6c"/><rect x="258" y="266" width="6" height="30" fill="#c99a6c"/><rect x="304" y="266" width="6" height="30" fill="#c99a6c"/><path d="M248 250 h72 l-6 20 h-60 z" fill="#ffd6e2" stroke="#f08aa8" stroke-width="2"/><g fill="#fff" stroke="#f08aa8" stroke-width="1.2">${[256,268,280,292,304].map(x=>`<circle cx="${x}" cy="266" r="2.5"/>`).join('')}</g><ellipse cx="270" cy="248" rx="11" ry="3.5" fill="#fff" stroke="#c8c8c8" stroke-width="1.5"/><rect x="292" y="236" width="12" height="12" rx="2" fill="#8fc8ff" stroke="#5a96d8" stroke-width="1.5"/><path d="M304 240 q5 0 4 4 q-1 3 -4 2" fill="none" stroke="#5a96d8" stroke-width="1.5"/>`,
@@ -815,6 +830,7 @@ const WALLX={
  w_leaf:()=>{let s=`<rect width="360" height="200" fill="#fbfbea"/>`;[[150,30,20],[200,90,-30],[260,40,40],[320,120,-10],[180,160,60],[300,180,20],[340,40,-40],[230,140,10],[140,110,-60]].forEach(([x,y,a])=>{s+=`<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0 -14 Q11 0 0 14 Q-11 0 0 -14Z" fill="#a8dc9a"/><line x1="0" y1="-12" x2="0" y2="12" stroke="#7fbf70" stroke-width="1.5"/></g>`});return s},
 };
 const FLOORX={
+ f_numtile:()=>{let s='';const c=['#ffe3ea','#fff3c2','#dff2ff','#e6f7e0'];for(let y=200,j=0;y<300;y+=25,j++)for(let x=0,i=0;x<360;x+=30,i++){s+=`<rect x="${x}" y="${y}" width="30" height="25" fill="${c[(i+j)%4]}" stroke="#fff" stroke-width="1.5"/><text x="${x+15}" y="${y+18}" font-size="13" font-weight="800" text-anchor="middle" fill="#d8b8b8">${(i+j*3)%9+1}</text>`}return s},
  f_bathtile:()=>{let s='';for(let y=200,j=0;y<300;y+=25,j++)for(let x=0,i=0;x<360;x+=30,i++)s+=`<rect x="${x}" y="${y}" width="30" height="25" fill="${(i+j)%2?'#c8ecf8':'#f4fcff'}"/>`;return s},
  f_redcarpet:()=>{let s=`<rect y="200" width="360" height="100" fill="#e9c89d"/>`;for(let y=220;y<300;y+=20)s+=`<line x1="0" y1="${y}" x2="360" y2="${y}" stroke="#d6ae7f" stroke-width="2"/>`;return s+`<rect x="24" y="212" width="312" height="84" rx="6" fill="#d8404e" stroke="#ffd34f" stroke-width="5"/><rect x="40" y="224" width="280" height="60" rx="4" fill="none" stroke="#ffd34f" stroke-width="2" stroke-dasharray="6 5"/>`},
  f_royal:()=>{let s='';for(let y=200,j=0;y<300;y+=25,j++)for(let x=0,i=0;x<360;x+=30,i++)s+=`<rect x="${x}" y="${y}" width="30" height="25" fill="${(i+j)%2?'#f7e9f2':'#fffafd'}"/>`;
@@ -1139,12 +1155,16 @@ FURN.u_sweets=()=>`<rect x="258" y="196" width="88" height="62" rx="4" fill="#ff
 
 /* ---------- くく・とけい の テストの ごほうび ---------- */
 Object.assign(ACC,{
+ a_dango:`<g transform="translate(150 176) rotate(-20)"><line x1="0" y1="24" x2="0" y2="-34" stroke="#c99a6c" stroke-width="3" stroke-linecap="round"/>${[['#ff9ec0',-22],['#fffaf0',-8],['#8ed08a',6]].map(([c,y])=>`<circle cy="${y}" r="8" fill="${c}" stroke="#c9a67a" stroke-width="2"/>`).join('')}</g>`,
+ a_pmflag:`<g transform="translate(150 176) rotate(-12)"><line x1="0" y1="22" x2="0" y2="-40" stroke="#c99a6c" stroke-width="3" stroke-linecap="round"/><path d="M1 -40 h30 v12 h-30z" fill="#ff8fb1" stroke="#e0719a" stroke-width="1.5"/><path d="M1 -28 h30 v12 h-30z" fill="#8fc8ff" stroke="#4a8fe0" stroke-width="1.5"/><path d="M16 -38 v8 M12 -34 h8" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M12 -22 h8" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></g>`,
  a_abacus:`<g transform="translate(150 176) rotate(-14)"><rect x="-20" y="-16" width="40" height="32" rx="3" fill="#c98f55" stroke="#8f5e33" stroke-width="2.5"/><rect x="-16" y="-12" width="32" height="24" fill="#fff6e6"/><line x1="-16" y1="-4" x2="16" y2="-4" stroke="#8f5e33" stroke-width="2"/>${[-11,-4,3,10].map(x=>`<line x1="${x}" y1="-12" x2="${x}" y2="12" stroke="#c9a67a" stroke-width="1"/><ellipse cx="${x}" cy="-8" rx="3.2" ry="2.2" fill="#e8605a"/><ellipse cx="${x}" cy="3" rx="3.2" ry="2.2" fill="#5a8fe0"/><ellipse cx="${x}" cy="8" rx="3.2" ry="2.2" fill="#5a8fe0"/>`).join('')}</g>`,
  a_medal:`<path d="M84 160 L100 186 L116 160" fill="none" stroke="#5a8fe0" stroke-width="6"/><circle cx="100" cy="194" r="13" fill="#ffd34f" stroke="#e5a91c" stroke-width="3"/><polygon points="${star(100,194,7,3)}" fill="#fff6a8"/>`,
  a_watch:`<rect x="134" y="176" width="16" height="10" rx="3" fill="#ff8fb1" transform="rotate(-25 142 181)"/><circle cx="142" cy="181" r="8" fill="#fff" stroke="#e0719a" stroke-width="2.5"/><path d="M142 181 v-4 M142 181 h3" stroke="#5a4646" stroke-width="1.6" stroke-linecap="round"/>`,
  a_hourglass:`<g transform="translate(156 168) rotate(10)"><rect x="-13" y="-22" width="26" height="5" rx="2" fill="#c98f55"/><rect x="-13" y="17" width="26" height="5" rx="2" fill="#c98f55"/><path d="M-10 -17 L10 -17 L2 0 L10 17 L-10 17 L-2 0 Z" fill="#e3f4ff" stroke="#9ec3e0" stroke-width="2"/><path d="M-6 -12 L6 -12 L1 -3 L-1 -3 Z" fill="#ffd34f"/><path d="M-7 15 L7 15 L0 7 Z" fill="#ffd34f"/></g>${sparkle(176,146,5)}`
 });
 Object.assign(HAT,{
+ h_threestar:`${[[122,52,8],[138,62,6.5],[108,46,5.5]].map(([x,y,R])=>`<polygon points="${star(x,y,R,R*.45)}" fill="#ffd34f" stroke="#e5a91c" stroke-width="1.8" stroke-linejoin="round"/>`).join('')}`,
+ h_pmpin:`<g><circle cx="60" cy="74" r="9" fill="#ff8fb1" stroke="#e0719a" stroke-width="2"/><path d="M60 69 v10 M55 74 h10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="74" cy="62" r="9" fill="#8fc8ff" stroke="#4a8fe0" stroke-width="2"/><path d="M69 62 h10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></g>`,
  h_hachimaki:`<path d="M44 92 Q100 70 156 92 L154 104 Q100 82 46 104 Z" fill="#fff" stroke="#e0719a" stroke-width="2.5"/><circle cx="100" cy="88" r="8" fill="#ff5c6c"/><path d="M152 96 q18 -6 26 4 M154 102 q16 4 20 16" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M152 96 q18 -6 26 4 M154 102 q16 4 20 16" stroke="#e0719a" stroke-width="2" fill="none"/>`,
  h_sunclip:`<g transform="translate(136 62)"><g stroke="#ffb73a" stroke-width="4" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(d=>{const a=d*Math.PI/180;return `<line x1="${(Math.cos(a)*13).toFixed(1)}" y1="${(Math.sin(a)*13).toFixed(1)}" x2="${(Math.cos(a)*19).toFixed(1)}" y2="${(Math.sin(a)*19).toFixed(1)}"/>`}).join('')}</g><circle r="11" fill="#ffd34f" stroke="#ffb73a" stroke-width="2.5"/><circle cx="-4" cy="-2" r="1.6" fill="#5a4646"/><circle cx="4" cy="-2" r="1.6" fill="#5a4646"/><path d="M-4 3 Q0 7 4 3" stroke="#5a4646" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>`
 });
@@ -1228,7 +1248,7 @@ function thumb(it){
 const tabs=(list,cur,act)=>`<div class="tabs">${list.map(([k,l])=>`<button class="${k===cur?'on':''}" data-act="${act}" data-arg="${k}">${l}</button>`).join('')}</div>`;
 
 /* ---------- さんすうの テスト（ていぎ）---------- */
-const TBASE={add1:4,add21:7,add22:12,sub1:4.5,sub21:8,sub22:14,mul1:4,mul2:4.5,clock1:7,clock2:10,k1yomi:5,k1kaki:5,k2yomi:6,k2kaki:6,kotoba:8,yomi:15,kata:6,bun:10,ealisten:5,eaname:5,ewlisten:6,ewpic:6,e3talk:7,e3count:7,e3sent:12,ephon:7,e4read:9,e4end:7}; // 1もん あたりの きほん びょうすう
+const TBASE={add1:4,add21:7,add22:12,sub1:4.5,add3:8,mix3:9,sub21:8,sub22:14,mul1:4,mul2:4.5,clock1:7,clock2:10,k1yomi:5,k1kaki:5,k2yomi:6,k2kaki:6,kotoba:8,yomi:15,kata:6,bun:10,ealisten:5,eaname:5,ewlisten:6,ewpic:6,e3talk:7,e3count:7,e3sent:12,ephon:7,e4read:9,e4end:7}; // 1もん あたりの きほん びょうすう
 const TLV=[{n:10,need:9,mul:1,medal:'🥉',name:'テスト1'},{n:15,need:14,mul:.8,medal:'🥈',name:'テスト2'},{n:20,need:20,mul:.65,medal:'🥇',name:'テスト3'}];
 const testLimit=(tid,lv)=>Math.round(TLV[lv].n*TBASE[tid]*TLV[lv].mul*S.settings.testScale);
 const testItem=key=>ITEMS.find(i=>i.test===key);
