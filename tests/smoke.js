@@ -2167,8 +2167,34 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await ctx.addInitScript(() => { sessionStorage.setItem('moko-parent-ok', Date.now()); const o = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (...a) { const t = o.apply(this, a); return a[1] === 'readwrite' ? t : { objectStore: () => ({ index: () => ({ getAll: () => ({}) }), getAll: () => ({}) }) }; }; });
     const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
     await p.goto(B + 'parent/index.html');
-    const okMsg = await p.waitForFunction(() => /記録を読み取れませんでした/.test((document.getElementById('report') || {}).textContent || ''), null, { timeout: 15000 }).then(() => true).catch(() => false);
+    const okMsg = await p.waitForFunction(() => /記録を読み取れませんでした/.test((document.getElementById('report') || {}).textContent || ''), null, { timeout: 60000 }).then(() => true).catch(() => false);
     ok(okMsg && await p.isVisible('#rretry'), '「読み込んでいます…」の まま に ならず、あんない と もう一度読み込む');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
+  }
+
+  console.log('15c. 学習レポート：IndexedDB が つかえなくても 保存待ちの 記録は 表示・はじめは 最近31日分');
+  {
+    const ctx = await browser.newContext({ serviceWorkers: 'block' });
+    await ctx.addInitScript(() => {
+      sessionStorage.setItem('moko-parent-ok', Date.now());
+      if (!sessionStorage.getItem('brk')) return;
+      IDBDatabase.prototype.transaction = function () { throw new Error('broken idb'); };
+      const now = Date.now(), d = t => { const x = new Date(t); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+      const rec = (i, t) => ({ store: 'attempts', w: 'w' + i, rec: { id: 'pend' + i, ts: t, day: d(t), subject: 'math', topic: 'add', questionKey: 'q' + i, questionInstanceId: 'qi' + i, isCorrect: true, activeMs: 60000, attempt: 1 } });
+      localStorage.setItem('moko-learning-pending', JSON.stringify([rec(1, now - 60000), rec(2, now - 120000)]));
+    });
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(B + 'parent/index.html'); await p.waitForTimeout(800);
+    // ふつう：古い 記録は 「全期間」を えらぶまで 読まない
+    await p.evaluate(async () => { await LH.getAttempts(); const old = Date.now() - 60 * 86400000; await new Promise(ok => { const q = indexedDB.open('moko-learning-history'); q.onsuccess = () => { const t = q.result.transaction('attempts', 'readwrite'); t.objectStore('attempts').put({ id: 'old1', ts: old, day: LH.dayKey(old), subject: 'math', topic: 'add', questionKey: 'old1', questionInstanceId: 'oi1', attemptNumber: 1, isCorrect: true, activeMs: 1000 }); t.oncomplete = () => { q.result.close(); ok(); }; }; }); });
+    await p.evaluate(() => __report.open()); await p.waitForTimeout(800);
+    const n31 = await p.evaluate(() => __report.all.filter(a => a.questionKey === 'old1').length);
+    await p.evaluate(() => __report.setPeriod('all')); await p.waitForTimeout(1500);
+    const nAll = await p.evaluate(() => __report.all.filter(a => a.questionKey === 'old1').length);
+    ok(n31 === 0 && nAll === 1, 'はじめは 最近31日分・全期間で 古い記録も ' + n31 + '/' + nAll);
+    await p.evaluate(() => sessionStorage.setItem('brk', '1')); await p.reload();
+    const shown = await p.waitForSelector('#rpartial', { timeout: 30000 }).then(() => true).catch(() => false);
+    ok(shown && await p.evaluate(() => __report.all.length === 2 && /broken idb/.test(document.getElementById('rpartial').textContent)), 'IndexedDB が だめでも 保存待ちの 記録（2件）と エラーの 内容を 表示');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
   }
 

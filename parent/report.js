@@ -55,7 +55,7 @@
 
   /* ---------- 集計 ---------- */
   let RKID = typeof LH !== 'undefined' && LH.profile ? LH.profile() : 'p1';   // レポートで みている こ
-  let ALL = [], period = '7', subjF = '', mistakeSubj = '', showAllMistakes = false;
+  let ALL = [], loadedAll = false, period = '7', subjF = '', mistakeSubj = '', showAllMistakes = false;
   let C = null; // ALL から つくる まとめ（ALL が かわったら つくりなおす）
   function cache() {
     if (C && C.src === ALL) return C;
@@ -113,17 +113,25 @@
   const hbar = (label, v, n, sub) => `<div class="bar"><span class="t" title="${esc(label)}">${esc(label)}</span><span class="track"><span class="fill ${n < MIN_N ? 'low' : ''}" style="width:${v ?? 0}%"></span></span><span class="v">${v == null ? '—' : v + '%'}（${n}問${sub ? '・' + sub : ''}）</span></div>`;
 
   /* ---------- 画面 ---------- */
+  // 2026-12：iPad で 記録が多いと 読み取りが まにあわない → はじめは 最近31日分だけ。「全期間」で ぜんぶ 読む
   async function open() {
-    $('#report').hidden = false; $('#report').innerHTML = '<p class="muted">読み込んでいます…</p>';
-    ALL = await LH.getAttempts(); C = null;
-    // iPad で 記録を 読めなかった とき（「まだ記録がありません」と まちがえない ように）
-    if (LH.readError && !ALL.length) {
+    $('#report').hidden = false; $('#report').innerHTML = '<p class="muted">読み込んでいます…（記録が多いと 少し時間がかかります）</p>';
+    const all = period === 'all';
+    ALL = await LH.getAttempts(all ? {} : { startDate: startOfDay(Date.now()) - 30 * DAY }); C = null; loadedAll = all;
+    const err = LH.readError, why = err ? String((err.name || '') + ' ' + (err.message || err)).replace(/[<&]/g, '').trim() : '';
+    if (err && !ALL.length) {
       $('#report').innerHTML = `<div class="card"><h2>記録を読み取れませんでした</h2><p>この端末の保存領域（IndexedDB）から返事がありませんでした。記録は消えていません。</p>
         <p class="muted">iPad では、アプリを完全に閉じて（ホーム画面の下から上にスワイプして、このアプリを上にはらう）開き直すと直ることがあります。</p>
+        <p class="muted">くわしい内容：${why}</p>
         <button class="big" id="rretry">もう一度読み込む</button></div>`;
       $('#rretry').onclick = open; return;
     }
-    try { draw(); } catch (e) { $('#report').innerHTML = `<div class="card"><h2>表示中にエラーが起きました</h2><p class="muted">${String(e && e.message || e).replace(/[<&]/g, '')}</p><button class="big" id="rretry">もう一度読み込む</button></div>`; $('#rretry').onclick = open; }
+    try { draw(); } catch (e) { $('#report').innerHTML = `<div class="card"><h2>表示中にエラーが起きました</h2><p class="muted">${String(e && e.message || e).replace(/[<&]/g, '')}</p><button class="big" id="rretry">もう一度読み込む</button></div>`; $('#rretry').onclick = open; return; }
+    if (err) {   // 保存待ちの記録だけ 表示できた
+      const n = document.createElement('div'); n.className = 'card'; n.id = 'rpartial';
+      n.innerHTML = `<b>一部の記録だけを表示しています</b><p class="muted">保存領域（IndexedDB）から読めなかったため、まだ保存待ちの記録（${ALL.length}件）だけを表示しています。記録は消えていません。（${why}）</p><button class="big" id="rretry">もう一度読み込む</button>`;
+      $('#report').prepend(n); $('#rretry').onclick = open;
+    }
   }
   function draw() {
     const R = rangeOf(period), atts = ALL.filter(a => inRange(a, R) && (!subjF || a.subject === subjF));
@@ -326,7 +334,7 @@
   }
   function bind() {
     { const kt = $('#ktabs'); if (kt) kt.onclick = e => { const b = e.target.closest('[data-k]'); if (b && b.dataset.k !== RKID) { RKID = b.dataset.k; LH.setProfile(RKID); open(); } }; }
-    $('#ptabs').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { period = b.dataset.p; draw(); } };
+    $('#ptabs').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { period = b.dataset.p; if (period === 'all' && !loadedAll) open(); else draw(); } };
     $('#stabs').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { subjF = b.dataset.s; draw(); } };
     const ms = $('#msub'); if (ms) ms.onchange = () => { mistakeSubj = ms.value; draw(); $('#mist').scrollIntoView(); };
     const mm = $('#mmore'); if (mm) mm.onclick = () => { showAllMistakes = true; draw(); $('#mist').scrollIntoView(); };
@@ -341,7 +349,7 @@
       let o; try { o = JSON.parse(await f.text()); } catch (err) { $('#bkmsg').textContent = 'JSONファイルとして読めませんでした'; return; }
       let pre; try { pre = await LH.importData(o, true); } catch (err) { $('#bkmsg').textContent = err.message === 'version' ? 'このアプリより新しい形式のファイルです（読み込めません）' : '学習データのファイルではありません'; return; }
       confirmDlg(`<h2>学習履歴を復元しますか？</h2><p>追加 ${pre.added}件・すでにある（同じID）${pre.skipped}件・不正なデータ ${pre.rejected}件<br>今ある記録は消えません。同じIDの記録は追加しません。</p>`, async () => {
-        try { const r = await LH.importData(o); ALL = await LH.getAttempts(); draw(); $('#bkmsg').textContent = `復元しました（追加 ${r.added}件）`; } catch (err) { $('#bkmsg').textContent = '復元に失敗しました'; }
+        try { const r = await LH.importData(o); ALL = await LH.getAttempts(); loadedAll = true; C = null; draw(); $('#bkmsg').textContent = `復元しました（追加 ${r.added}件）`; } catch (err) { $('#bkmsg').textContent = '復元に失敗しました'; }
       });
     };
     $('#del').onclick = () => confirmDlg('<h2>学習履歴を削除しますか？</h2><p>この端末の学習履歴（レポートの記録）をすべて削除します。星・持ち物・まち などのゲームのデータは消えません。<br><b>元に戻せません。</b>必要なら先に「学習データを保存」してください。</p>', () =>
@@ -349,5 +357,5 @@
   }
 
   if (hasToken()) { $('#gate').hidden = true; open(); } else showGate();
-  window.__report = { get all() { return ALL; }, draw, open, setPeriod: p => { period = p; draw(); }, setSubj: s => { subjF = s; draw(); } };
+  window.__report = { get all() { return ALL; }, draw, open, setPeriod: p => { period = p; if (p === 'all' && !loadedAll) return open(); draw(); }, setSubj: s => { subjF = s; draw(); } };
 })();
