@@ -228,6 +228,7 @@ let view=location.hash==='#tests'?'tests':location.hash==='#study'?'select':'hom
 function go(v){if(view==='test')stopTest();view=v;render();$('main').scrollTop=0}
 function render(){
  updPts();
+ document.body.classList.toggle('intest',view==='test'&&!!test); // テスト ちゅうは したの タブ・🏠 を かくす（さわって おうちに もどらない ように）
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.arg===view||(view==='quiz'||view==='result')&&b.dataset.arg==='select'||view==='test'&&b.dataset.arg==='tests'));
  $('#view').innerHTML={home,select,quiz:quizV,result,tests,test:testV}[view]();
  fillArt(); drawFox();
@@ -334,7 +335,7 @@ function testV(){
  if(t.phase==='count') return `<div class="card" style="text-align:center"><div class="medal">${t.prac?'✏️':TLV[t.lv].medal}</div><b>${ETYPE[t.tid].name} ${TLV[t.lv].name}${t.prac?' の れんしゅう':''}</b><div class="count">${t.count}</div><div class="muted">よーい…</div></div>`;
  const c=t.cur,left=tLeft(),pct=left/t.limit*100;
  return `<div class="tbarw"><div class="tbar ${pct<25?'low':''}" id="tbar" style="width:${pct}%"></div></div>
- <div class="tinfo"><span>⏱ <b id="tsec">${Math.ceil(left/1000)}</b>びょう</span><span>${t.prac?'✏️ ':''}${t.i+1} / ${t.n}もんめ</span><span>⭕ ${t.ok}</span></div>
+ <div class="tinfo"><button class="tquit" data-act="tquit">やめる</button><span>⏱ <b id="tsec">${Math.ceil(left/1000)}</b>びょう</span><span>${t.prac?'✏️ ':''}${t.i+1} / ${t.n}もんめ</span><span>⭕ ${t.ok}</span></div>
  <div class="card qcard" style="text-align:center">${qTop(c)}</div>
  <div class="msg">${t.msg||'&nbsp;'}</div>
  <div class="choices">${c.choicesId.map((x,i)=>chBtn(c,x,i,`${t.lock&&x===c.ans?'ok':''} ${t.lock&&i===t.pick&&x!==c.ans?'ng':''}`,'tpick')).join('')}</div>`}
@@ -387,6 +388,8 @@ Object.assign(ACT,{
  tready:a=>{sTap();testReady(a)},
  tlock:()=>{sNg();showPop(`<h3>🔒</h3><div>まえの テストに ごうかく すると ちょうせん できるよ！</div><div class="btns"><button class="big" data-act="close">OK</button></div>`)},
  tstart:a=>startTest(a),
+ tquit:()=>{if(!test)return;sTap();showPop(`<h3>テストを やめる？</h3><div>やめると この テストは さいしょから に なるよ</div><div class="btns"><button class="big" data-act="close">つづける</button><button class="big gray" data-act="tquitok">やめる</button></div>`)},
+ tquitok:()=>{stopTest();try{LH.endSession()}catch(e){}test=null;closePop();view='tests';render();$('main').scrollTop=0},
  tpick:a=>testPick(Number(a)),
  twear:a=>{closePop();const it=ITEM[a];if(it.cat!=='furn')equipItem(a);save();location.href=it.cat==='furn'?'../index.html':['outfit','hat','acc'].includes(it.cat)?'../index.html#dress':'../index.html#dress-room'},
  close:a=>{closePop();if(a)go(a)},

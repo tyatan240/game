@@ -2282,6 +2282,21 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 
+  console.log('30. テスト ちゅうは したの タブ・🏠 を かくす（さわって おうちに もどらない）');
+  for (const [room, key] of [['sansu', 'add1-1'], ['kokugo', 'k1yomi-1']]) {
+    const p = await page({ width: 820, height: 1100 });
+    await p.goto(B + room + '/index.html'); await p.waitForTimeout(1200); await p.evaluate(() => closePop());
+    ok(await p.isVisible('nav') && await p.isVisible('#tohub'), room + '：ふだんは タブ と 🏠 が みえる');
+    await p.evaluate(k => startTest(k), key); await p.waitForTimeout(300);
+    ok(!(await p.isVisible('nav')) && !(await p.isVisible('#tohub')), room + '：テスト ちゅうは かくれる');
+    await p.waitForFunction(() => test && test.phase === 'run', null, { timeout: 8000 });
+    await p.click('.tinfo .tquit'); ok(await p.isVisible('#ov [data-act=tquitok]'), room + '：「やめる」→ かくにん');
+    await p.click('#ov [data-act=close]'); ok(await p.evaluate(() => !!test && view === 'test'), room + '：「つづける」で テストに もどる');
+    await p.click('.tinfo .tquit'); await p.click('#ov [data-act=tquitok]'); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => !test && view === 'tests') && await p.isVisible('nav'), room + '：やめると テストの いちらん・タブが もどる');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
   console.log('12b. ABCぼうけん：「はじめから」でも これまでに おぼえた もじは へらない');
   {
     const p = await page({ width: 1024, height: 768 });
