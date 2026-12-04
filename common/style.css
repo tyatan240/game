@@ -240,3 +240,7 @@ h2{font-size:18px;margin:4px 0 10px;color:#c8577f}
 .hm-days button.sun small{color:#e0587a}.hm-days button.sat small{color:#4a8fe0}
 .hm-days button.on{background:#7c6cf0;border-color:#7c6cf0;color:#fff}.hm-days button.on small{color:#fff}
 .hm-daysel{font-size:13px;font-weight:800;color:#7c6cf0;margin-top:4px}
+
+/* テスト ちゅう：したの タブ と 🏠 を かくす（さわって おうちに もどらない ように。やめる は テストの なかの ボタン）*/
+body.intest nav,body.intest #tohub{display:none}
+.tinfo .tquit{border:0;background:#f4ece8;color:#8a7a7a;border-radius:999px;padding:4px 10px;font:inherit;font-weight:800;font-size:13px;cursor:pointer}

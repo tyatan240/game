@@ -41,10 +41,10 @@
   // TX_LIMIT で あきらめて つながりを ひらきなおす（つぎに やりなおす）
   const TX_LIMIT = 5000;
   function reset() { if (dbP) { const p = dbP; dbP = null; p.then(db => { try { db.close(); } catch (e) { } }, () => { }); } }
-  function tx(store, mode, fn) {
+  function tx(store, mode, fn, limit = TX_LIMIT) {
     return open().then(db => new Promise((ok, ng) => {
       let done = false; const fin = (f, v) => { if (done) return; done = true; clearTimeout(tm); f(v); };
-      const tm = setTimeout(() => { reset(); fin(ng, new Error('idb tx timeout')); }, TX_LIMIT);
+      const tm = setTimeout(() => { reset(); fin(ng, new Error('idb tx timeout')); }, limit);
       let t, out;
       try { t = db.transaction(store, mode); out = fn(t.objectStore(store)); } catch (e) { reset(); fin(ng, e); return; }
       t.oncomplete = () => fin(ok, out && 'result' in out ? out.result : out); t.onerror = () => fin(ng, t.error); t.onabort = () => fin(ng, t.error);
@@ -138,15 +138,22 @@
     flushed: () => new Promise(ok => { const w = () => (!queue.length && !busy) ? ok() : setTimeout(w, 50); w(); }),
 
     /* ---------- 読み出し（保護者画面用）---------- */
+    // 2026-12：iPad で「記録を読み取れませんでした」→ よみとりは ながめに まつ（20びょう）・
+    //  IndexedDB が だめでも まだ かきこみまちの きろく（localStorage）は かえす
     async getAttempts(o = {}) {
+      const from = o.startDate ? +new Date(o.startDate) : 0, to = o.endDate ? +new Date(o.endDate) : Infinity;
+      const ok = a => a && a.ts >= from && a.ts <= to && (!o.subject || a.subject === o.subject) && (!o.topic || a.topic === o.topic) && (!o.incorrectOnly || !a.isCorrect);
+      const pend = () => { try { return JSON.parse(localStorage.getItem(PENDING) || '[]').filter(j => j && j.store === 'attempts' && j.rec).map(j => j.rec).filter(ok); } catch (e) { return []; } };
+      LH.readError = null;
+      let all;
       try {
         await Promise.race([LH.flushed(), new Promise(ok => setTimeout(ok, 3000))]);   // まだ かいていない きろく を さきに
-        const from = o.startDate ? +new Date(o.startDate) : 0, to = o.endDate ? +new Date(o.endDate) : Infinity;
-        const get = () => tx('attempts', 'readonly', st => st.index('ts').getAll(IDBKeyRange.bound(from, Math.min(to, 8.64e15))));
-        let all; LH.readError = null;
+        const get = () => tx('attempts', 'readonly', st => st.index('ts').getAll(IDBKeyRange.bound(from, Math.min(to, 8.64e15))), o.limit || 20000);
         try { all = await get(); } catch (e) { all = await get(); }   // だめなら つながりを ひらきなおして もう1かい
-        return (all || []).filter(a => (!o.subject || a.subject === o.subject) && (!o.topic || a.topic === o.topic) && (!o.incorrectOnly || !a.isCorrect));
-      } catch (e) { LH.readError = e; return []; }
+      } catch (e) { LH.readError = e; all = []; }
+      const out = (all || []).filter(ok), ids = new Set(out.map(a => a.id));
+      for (const a of pend()) if (!ids.has(a.id)) { ids.add(a.id); out.push(a); }
+      return out.sort((a, b) => a.ts - b.ts);
     },
     async getSessions() { try { return (await tx('sessions', 'readonly', st => st.getAll())) || []; } catch (e) { return []; } },
     async getSummary(o = {}) { return LH.summarize(await LH.getAttempts(o)); },

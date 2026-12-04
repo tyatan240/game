@@ -2167,9 +2167,61 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await ctx.addInitScript(() => { sessionStorage.setItem('moko-parent-ok', Date.now()); const o = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (...a) { const t = o.apply(this, a); return a[1] === 'readwrite' ? t : { objectStore: () => ({ index: () => ({ getAll: () => ({}) }), getAll: () => ({}) }) }; }; });
     const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
     await p.goto(B + 'parent/index.html');
-    const okMsg = await p.waitForFunction(() => /記録を読み取れませんでした/.test((document.getElementById('report') || {}).textContent || ''), null, { timeout: 15000 }).then(() => true).catch(() => false);
+    const okMsg = await p.waitForFunction(() => /記録を読み取れませんでした/.test((document.getElementById('report') || {}).textContent || ''), null, { timeout: 60000 }).then(() => true).catch(() => false);
     ok(okMsg && await p.isVisible('#rretry'), '「読み込んでいます…」の まま に ならず、あんない と もう一度読み込む');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
+  }
+
+  console.log('15c. 学習レポート：IndexedDB が つかえなくても 保存待ちの 記録は 表示・はじめは 最近31日分');
+  {
+    const ctx = await browser.newContext({ serviceWorkers: 'block' });
+    await ctx.addInitScript(() => {
+      sessionStorage.setItem('moko-parent-ok', Date.now());
+      if (!sessionStorage.getItem('brk')) return;
+      IDBDatabase.prototype.transaction = function () { throw new Error('broken idb'); };
+      const now = Date.now(), d = t => { const x = new Date(t); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+      const rec = (i, t) => ({ store: 'attempts', w: 'w' + i, rec: { id: 'pend' + i, ts: t, day: d(t), subject: 'math', topic: 'add', questionKey: 'q' + i, questionInstanceId: 'qi' + i, isCorrect: true, activeMs: 60000, attempt: 1 } });
+      localStorage.setItem('moko-learning-pending', JSON.stringify([rec(1, now - 60000), rec(2, now - 120000)]));
+    });
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(B + 'parent/index.html'); await p.waitForTimeout(800);
+    // ふつう：古い 記録は 「全期間」を えらぶまで 読まない
+    await p.evaluate(async () => { await LH.getAttempts(); const old = Date.now() - 60 * 86400000; await new Promise(ok => { const q = indexedDB.open('moko-learning-history'); q.onsuccess = () => { const t = q.result.transaction('attempts', 'readwrite'); t.objectStore('attempts').put({ id: 'old1', ts: old, day: LH.dayKey(old), subject: 'math', topic: 'add', questionKey: 'old1', questionInstanceId: 'oi1', attemptNumber: 1, isCorrect: true, activeMs: 1000 }); t.oncomplete = () => { q.result.close(); ok(); }; }; }); });
+    await p.evaluate(() => __report.open()); await p.waitForTimeout(800);
+    const n31 = await p.evaluate(() => __report.all.filter(a => a.questionKey === 'old1').length);
+    await p.evaluate(() => __report.setPeriod('all')); await p.waitForTimeout(1500);
+    const nAll = await p.evaluate(() => __report.all.filter(a => a.questionKey === 'old1').length);
+    ok(n31 === 0 && nAll === 1, 'はじめは 最近31日分・全期間で 古い記録も ' + n31 + '/' + nAll);
+    await p.evaluate(() => sessionStorage.setItem('brk', '1')); await p.reload();
+    const shown = await p.waitForSelector('#rpartial', { timeout: 30000 }).then(() => true).catch(() => false);
+    ok(shown && await p.evaluate(() => __report.all.length === 2 && /broken idb/.test(document.getElementById('rpartial').textContent)), 'IndexedDB が だめでも 保存待ちの 記録（2件）と エラーの 内容を 表示');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
+  }
+
+  console.log('15d. テスト：えいごで おなじ もんだいを くりかえさない・ふごうかくでも せいかいぶんの ⭐');
+  {
+    const p = await page();
+    await p.goto(B + 'index.html'); await p.waitForTimeout(400);
+    await p.evaluate(() => { closePop(); localStorage.setItem('abc-adventure-v1', JSON.stringify({ v: 1, t: 1, started: true, learned: ['A', 'B', 'C', 'D', 'E'], words: {}, stars: 0, starsSent: 0, records: { 'L:A': { asked: 9, correct: 1, due: 0 } } })); });
+    await p.goto(B + 'eigo/index.html#tests'); await p.waitForTimeout(500);
+    await p.click('[data-act=tready][data-arg="eaname-1|p"]'); await p.click('#ov [data-act=tstart]');
+    await p.waitForFunction(() => __eigo.test && __eigo.test.phase === 'run', null, { timeout: 8000 });
+    const keys = [];
+    for (let i = 0; i < 5; i++) { keys.push(await p.evaluate(() => __eigo.test.cur.key)); await p.evaluate(() => { const t = __eigo.test; t.lock = false; t.i = 0; document.querySelector('[data-act=tpick]').click(); }); await p.waitForFunction(k => __eigo.test && __eigo.test.cur.key !== k && !__eigo.test.lock, keys[i], { timeout: 4000 }).catch(() => {}); }
+    ok(new Set(keys).size === 5, 'もじ 5つ → 5もんは ぜんぶ ちがう もんだい ' + keys.join(','));
+    await p.evaluate(() => { __eigo.test.t0 = performance.now() - __eigo.test.limit; }); await p.waitForSelector('#ov .pop'); await p.click('#ov [data-act=close] >> nth=0');
+    for (const [room, key, g] of [['sansu', 'add1-1', 0], ['eigo', 'eaname-1', 1]]) {
+      await p.goto(B + room + '/index.html#tests'); await p.waitForTimeout(400);
+      const before = await p.evaluate(() => S.points);
+      await p.click(`[data-act=tready][data-arg="${key}"]`); await p.click('#ov [data-act=tstart]');
+      await p.waitForFunction(g => { const t = g ? __eigo.test : test; return t && t.phase === 'run'; }, g, { timeout: 8000 });
+      const base = await p.evaluate(g => { const t = g ? __eigo.test : test; t.ok = 2; t.i = 3; t.t0 = performance.now() - t.limit; return S.settings[{ sansu: 'types', eigo: 'etypes' }[location.pathname.split('/').slice(-2)[0]]][t.tid].pts; }, g);
+      await p.waitForSelector('#ov .pop');
+      const after = await p.evaluate(() => S.points), txt = await p.textContent('#ov .pop');
+      ok(after - before === 2 * base && txt.includes('⭐＋' + 2 * base), room + '：ふごうかくでも せいかい 2もんぶん ⭐＋' + (after - before));
+      await p.click('#ov [data-act=close] >> nth=0');
+    }
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 
   console.log('26. こどもごとに あそぶ（docs/kids-profiles-spec.md 第1段階）');
@@ -2279,6 +2331,21 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     for (let k = 0; k < 400; k++) { const st = await p.evaluate(() => test && test.phase); if (!st || st === 'done') break; if (st === 'run' && !(await p.evaluate(() => test.lock))) { const a = await p.evaluate(() => String(ansOf(test.cur.p))); for (const d of a) await p.click(`[data-act=key][data-arg="${d}"]`); await p.click('[data-act=answer]'); } await p.waitForTimeout(120); }
     await p.waitForTimeout(600);
     ok(await p.evaluate(() => S.tests['add3-1'] && S.tests['add3-1'].pass && S.owned.includes('a_dango')), 'テスト1 ごうかく → さんしょく だんご');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
+  console.log('30. テスト ちゅうは したの タブ・🏠 を かくす（さわって おうちに もどらない）');
+  for (const [room, key] of [['sansu', 'add1-1'], ['kokugo', 'k1yomi-1']]) {
+    const p = await page({ width: 820, height: 1100 });
+    await p.goto(B + room + '/index.html'); await p.waitForTimeout(1200); await p.evaluate(() => closePop());
+    ok(await p.isVisible('nav') && await p.isVisible('#tohub'), room + '：ふだんは タブ と 🏠 が みえる');
+    await p.evaluate(k => startTest(k), key); await p.waitForTimeout(300);
+    ok(!(await p.isVisible('nav')) && !(await p.isVisible('#tohub')), room + '：テスト ちゅうは かくれる');
+    await p.waitForFunction(() => test && test.phase === 'run', null, { timeout: 8000 });
+    await p.click('.tinfo .tquit'); ok(await p.isVisible('#ov [data-act=tquitok]'), room + '：「やめる」→ かくにん');
+    await p.click('#ov [data-act=close]'); ok(await p.evaluate(() => !!test && view === 'test'), room + '：「つづける」で テストに もどる');
+    await p.click('.tinfo .tquit'); await p.click('#ov [data-act=tquitok]'); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => !test && view === 'tests') && await p.isVisible('nav'), room + '：やめると テストの いちらん・タブが もどる');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 
