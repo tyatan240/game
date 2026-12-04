@@ -32,8 +32,12 @@ export function defaultState() {
     sounds: [],           // ワールド4：おぼえた もじの おと（こもじ 'a' など）
     w4clears: 0,          // ワールド4（おとの とう）を クリアした かいすう
     ever: { learned: [], lower: [], words: [], sentences: [], sounds: [] }, // これまでに おぼえた もの（はじめから でも きえない。knownOf() で つくる）
-    settings: { bgm: true, se: true, voice: true },
+    settings: { bgm: true, se: true, voice: true, jaVoice: youngKid() }, // jaVoice：にほんごの よみあげ（ねんちょうは はじめから オン）
   };
+}
+// いま あそんでいる こが ねんちょう か（moko-profiles-v1。docs/kids-profiles-spec.md）
+function youngKid() {
+  try { const P = JSON.parse(localStorage.getItem('moko-profiles-v1') || 'null'); const m = P && Array.isArray(P.list) && P.list.find(x => x.id === (P.cur || 'p1')); return !!(m && m.grade === 'nencho'); } catch (e) { return false; }
 }
 
 export function load() {

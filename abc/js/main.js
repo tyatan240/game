@@ -4,7 +4,8 @@ import { TS, groundTile, drawWater, drawBridge, drawPlank, treeSprite, bushSprit
 import { drawLetterGate, drawCastle, drawSunstone, drawMound, drawShed, drawKeyboard, drawBasketStand, drawBowl, drawBigTree, drawPaint,
   drawSunbedTile, drawPondTile, drawColorBedTile } from './engine/art2.js';
 import * as input from './engine/input.js';
-import { unlockAudio, setAudioSettings, sfx } from './engine/audio.js';
+import { unlockAudio, setAudioSettings as setAudio0, sfx, sayJa, jaOn } from './engine/audio.js';
+const setAudioSettings = st => { setAudio0(st); document.body.classList.toggle('yomi', !!st.jaVoice); };
 import { LETTERS } from './data/letters.js';
 import { WORD, WORDS } from './data/words.js';
 import { SPELLS } from './data/combos.js';
@@ -287,7 +288,11 @@ function bubble(x, y, label, col, s) {
 }
 
 /* ---------- HUD ---------- */
-let lastGoal = '';
+let lastGoal = '', lastSaidGoal = '';
+// 「つぎは」を タップすると もういちど よむ
+document.getElementById('goal').addEventListener('pointerdown', e => { if (lastGoal && jaOn()) { e.stopPropagation(); lastSaidGoal = lastGoal; sayJa('つぎは、' + lastGoal); } });
+// ねんちょう むけ：「つぎは」が かわったら、かいわなどが おわって あそべる ときに よむ
+setInterval(() => { if (jaOn() && lastGoal && lastGoal !== lastSaidGoal && mode === 'play' && !ui.busy() && !document.body.classList.contains('intitle')) { lastSaidGoal = lastGoal; sayJa('つぎは、' + lastGoal); } }, 800);
 function hud() {
   document.getElementById('starN').textContent = S.stars;
   const ch = CHAPTER[area().id] || CHAPTER.island, lw = S.lower || [];

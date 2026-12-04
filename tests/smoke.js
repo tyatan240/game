@@ -169,6 +169,36 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 
+  console.log('8e. ABCぼうけん：ねんちょうは にほんごの よみあげ（かいわ・クイズ・つぎは）');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.addInitScript(() => {
+      window.__said = [];
+      if (window.speechSynthesis) { speechSynthesis.speak = u => { window.__said.push((u.lang || '') + '|' + u.text); setTimeout(() => u.onend && u.onend(), 30); }; speechSynthesis.cancel = () => {}; }
+      if (!sessionStorage.getItem('g1')) localStorage.setItem('moko-profiles-v1', JSON.stringify({ v: 1, t: 1, cur: 'p2', list: [{ id: 'p1', name: 'はな', grade: 'g1', color: '#ff8fb1' }, { id: 'p2', name: 'さくら', grade: 'nencho', color: '#7cc6ff' }] }));
+    });
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(B + 'abc/index.html'); await p.waitForTimeout(500);
+    ok(await p.evaluate(() => __abc.S.settings.jaVoice === true), 'ねんちょうは はじめから よみあげ オン');
+    await p.evaluate(() => localStorage.setItem('abc-adventure-v1@p2', JSON.stringify({ v: 1, t: 1, started: true, hero: { x: 8.5, y: 12.8, dir: 'down', area: 'island' }, stars: 0, learned: ['A'], flags: { intro: true } })));
+    await p.reload(); await p.waitForTimeout(400); await p.click('#cont'); await p.waitForTimeout(800);
+    await p.evaluate(() => { __said.length = 0; __abc.approach('bear'); }); await p.keyboard.press('Enter'); await p.waitForTimeout(400);
+    const dlg = await p.evaluate(() => __said.filter(x => x.startsWith('ja')).length);
+    for (let k = 0; k < 10 && await p.$('.dlg'); k++) { await p.keyboard.press('Enter'); await p.waitForTimeout(80); }
+    await p.click('.teach .go'); await p.waitForTimeout(900);
+    const said = await p.evaluate(() => __said.slice());
+    const qi = said.findIndex(x => x.startsWith('ja') && /さがして|どれ/.test(x));
+    ok(dlg > 0 && qi >= 0 && said.slice(qi + 1).some(x => x.startsWith('en')), 'かいわを よむ・クイズの もんだいぶんを よんでから えいごの こえ ' + said.join(' / ').slice(0, 200));
+    await p.click(`.ch[data-v="${await p.evaluate(() => __abcQ.answer)}"]`); await p.waitForTimeout(1700);
+    for (let k = 0; k < 30 && await p.$('.dlg, .notice, .flystar, .quiz'); k++) { if (await p.$('.dlg')) await p.keyboard.press('Enter'); if (await p.$('.notice .go')) await p.click('.notice .go').catch(() => {}); await p.waitForTimeout(150); }
+    await p.waitForTimeout(1200);
+    ok(await p.evaluate(() => __said.some(x => /^ja.*\|つぎは/.test(x))), '「つぎは」も よむ');
+    await p.evaluate(() => sessionStorage.setItem('g1', '1')); await p.evaluate(() => { localStorage.setItem('moko-profiles-v1', JSON.stringify({ v: 1, t: 1, cur: 'p1', list: [{ id: 'p1', name: 'はな', grade: 'g1' }, { id: 'p2', name: 'さくら', grade: 'nencho' }] })); });
+    await p.reload(); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => __abc.S.settings.jaVoice === false), '1ねんせいは よみあげ オフ（せっていで オンに できる）');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
+  }
+
   console.log('9. ABCぼうけん：クリアしたら もういちど さいしょから あそべる');
   {
     const p = await page({ width: 844, height: 390 }); await p.goto(B + 'abc/index.html');
