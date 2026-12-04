@@ -124,11 +124,14 @@ const MIN = 3;
 
 /* ========== もんだいを つくる ========== */
 const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = r(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// テストでは おなじ もんだいを くりかえさない（にがてな ものが なんども でていた）。ぜんぶ でたら また さいしょから
+let EXCL = null;
+const pick1 = (pool, keyed) => { const f = EXCL ? pool.filter(id => !EXCL.has(id)) : pool; return pickTargets(f.length ? f : pool, keyed, 1)[0]; };
 function makeQ(tid, forced) {
   if (tid === 'e3talk' || tid === 'e3count' || tid === 'e3sent' || tid === 'ephon' || tid === 'e4read' || tid === 'e4end') return makeQ3(tid, forced);
   const isL = tid.startsWith('ea'), pool = isL ? learnedLetters() : learnedWords();
   const recs = abcSave().records || {}, keyed = Object.fromEntries(pool.map(id => [id, recs[recKey(tid, id)]]));
-  const target = forced || pickTargets(pool, keyed, 1)[0];
+  const target = forced || pick1(pool, keyed);
   const n = levelOf(keyed[target]) >= 2 ? 4 : 3;
   const all = isL ? LETTERS.map(l => l.id) : WORDS.filter(w => !w.future).map(w => w.id);
   const dist = shuf(pool.filter(x => x !== target)).concat(shuf(all.filter(x => x !== target && !pool.includes(x)))).slice(0, n - 1);
@@ -157,7 +160,7 @@ function makeQ3(tid, forced) {
   }
   if (tid === 'e4read' || tid === 'e4end') { // ワールド4：つなげて よむ（ことばを よんで えを えらぶ）／おわりの おと（ことばを きいて おわりの もじ）
     const pool = w4Reads(), keyed = Object.fromEntries(pool.map(id => [id, recs[recKey(tid, id)]]));
-    const id = forced || pickTargets(pool, keyed, 1)[0], W = WORD[id], w = W.word.toLowerCase();
+    const id = forced || pick1(pool, keyed), W = WORD[id], w = W.word.toLowerCase();
     if (tid === 'e4end') {
       const last = w[w.length - 1], others = shuf('abcdefghijklmnopqrstuvwxyz'.split('').filter(c => c !== last && !(last === 'c' && c === 'k') && !(last === 'k' && c === 'c'))).slice(0, 2);
       return { tid, key: id, id, rec: 'end:' + id, choicesId: shuf([last, ...others]), ans: last, label: 'ことばを きいて、おわりの おとの もじを えらぼう', main: '', art: W.art, voice: W, listen: true, render: 'text phon', disp: x => x, name: x => `${x}（${w}）` };
@@ -168,13 +171,13 @@ function makeQ3(tid, forced) {
   }
   if (tid === 'ephon') { // ことばを きいて、はじめの もじを えらぶ
     const pool = phonWords(), keyed = Object.fromEntries(pool.map(id => [id, recs['ph:' + id]]));
-    const id = forced || pickTargets(pool, keyed, 1)[0], W = WORD[id], first = W.word[0].toLowerCase();
+    const id = forced || pick1(pool, keyed), W = WORD[id], first = W.word[0].toLowerCase();
     const others = shuf('abcdefghijklmnopqrstuvwxyz'.split('').filter(c => c !== first)).slice(0, 2);
     return { tid, key: id, id, rec: 'ph:' + id, choicesId: shuf([first, ...others]), ans: first, label: `「${W.word.toLowerCase()}」の はじめの おとは どの もじ？`, main: '', art: W.art, voice: W, listen: true, render: 'text phon', disp: x => x, name: x => `${x}（${W.word}）` };
   }
   const kinds = tid === 'e3talk' ? ['greet', 'feel'] : ['number', 'color', 'shape'];
   const pool = W3(kinds), keyed = Object.fromEntries(pool.map(id => [id, recs['w:' + id]]));
-  const id = forced || pickTargets(pool, keyed, 1)[0], W = WORD[id], n = levelOf(keyed[id]) >= 2 ? 4 : 3;
+  const id = forced || pick1(pool, keyed), W = WORD[id], n = levelOf(keyed[id]) >= 2 ? 4 : 3;
   const kin = WORDS.filter(w => w.world === 3 && w.kind === W.kind && w.id !== id).map(w => w.id);
   const dist = shuf(kin.filter(x => learned.has(x))).concat(shuf(kin.filter(x => !learned.has(x)))).slice(0, n - 1);
   const label = W.kind === 'number' ? 'ふうせんは いくつ？ えいごで えらぼう' : W.kind === 'color' ? 'この いろは えいごで どれ？' : W.kind === 'shape' ? 'この かたちは えいごで どれ？' : `「${W.ja}」は えいごで どれ？`;
@@ -322,7 +325,7 @@ function startTest(arg){
   if(!test){stopTest();return}
   if(test.phase==='count'){test.count--;if(test.count<=0){test.phase='run';test.t0=performance.now();stopTest();beep(990,.2);render();tTimer=setInterval(tTick,100);if(test.cur.listen)setTimeout(sayQ,300)}else{beep(660,.1);render()}}
  },800)}
-function tNext(){let q,g=0;do{q=makeQ(test.tid)}while((q.key===test.lastKey)&&g++<30);test.lastKey=q.key;q.iid=LH.newInstance();LH.begin(q.iid);test.cur=q;test.pick=-1;test.msg='';if(q.listen&&test.phase==='run')setTimeout(sayQ,250)}
+function tNext(){let q,g=0;EXCL=test.used;try{do{q=makeQ(test.tid)}while((q.key===test.lastKey||test.used.has(q.key))&&g++<30)}finally{EXCL=null}if(test.used.has(q.key))test.used.clear();test.used.add(q.key);test.lastKey=q.key;q.iid=LH.newInstance();LH.begin(q.iid);test.cur=q;test.pick=-1;test.msg='';if(q.listen&&test.phase==='run')setTimeout(sayQ,250)}
 function tLeft(){return Math.max(0,test.limit-(performance.now()-test.t0))}
 function tTick(){
  if(!test||test.phase!=='run')return;
@@ -373,6 +376,8 @@ function finishTest(timeout){
  // 2かいめ からの ごうかくは ⭐：おなじ せいかい かずの れんしゅうで もらえる ⭐（1もんずつ＋ごうかくライン ボーナス）＋ テストボーナス（＋ぜんもん せいかい）。れんしゅうより かならず テストボーナスぶん おおい
  const agBase=pass&&!first?t.ok*pracPts(t.tid)+(S.settings.practiceBonus||0):0,agTb=pass&&!first?(S.settings.retestPts||0):0,agPf=pass&&!first&&t.ok===t.n?(S.settings.perfect||0):0,again=agBase+agTb+agPf;
  if(first)grantItem(it.id);if(again)S.points+=again
+ // ふごうかく（とちゅうで おわり・じかん ぎれ）でも それまでの せいかいぶんの ⭐（ふだんの 1もんぶん × せいかい かず）
+ const failPts=pass?0:t.ok*Math.max(1,Math.round(pracPts(t.tid)/(S.settings.practiceMul||1)));if(failPts)S.points+=failPts
  save();view='tests';render();
  if(pass){sBuy();
   showPop(`<div class="medal">${L.medal}</div><h3>ごうかく！</h3><div>${t.n}もん ちゅう ${t.ok}もん せいかい</div>
@@ -380,7 +385,7 @@ function finishTest(timeout){
   <div class="btns"><button class="big gray" data-act="close">あとで</button><button class="big" data-act="twear" data-arg="${it.id}">${it.cat==='furn'||it.cat==='wall'||it.cat==='floor'?'おへやを みる':'つけてみる'}</button></div>`
   :`${again?`<div class="stars" style="margin:8px 0">⭐＋${again}</div><div class="muted">${t.ok===t.n?'ぜんもん せいかい！':'また ごうかく できたね！'}<br>れんしゅうぶん ⭐${agBase} ＋ テストボーナス ⭐${agTb}${agPf?` ＋ ぜんもん ⭐${agPf}`:''}</div>`:''}<div class="btns"><button class="big" data-act="close">OK</button></div>`}`)}
  else{sNg();
-  showPop(`${charSVG(S.equip,'oops')}<h3>${timeout?'じかん ぎれ！':'ざんねん！'}</h3><div>${timeout?`${t.n}もん ちゅう ${t.i}もん まで こたえて `:''}${t.ok}もん せいかい（ごうかくは ${t.need}もん）</div><div class="muted">れんしゅう して また ちょうせん しよう！</div>
+  showPop(`${charSVG(S.equip,'oops')}<h3>${timeout?'じかん ぎれ！':'ざんねん！'}</h3><div>${timeout?`${t.n}もん ちゅう ${t.i}もん まで こたえて `:''}${t.ok}もん せいかい（ごうかくは ${t.need}もん）</div>${failPts?`<div class="stars" style="margin:8px 0">⭐＋${failPts}</div><div class="muted">せいかい した ぶんの ⭐だよ</div>`:''}<div class="muted">れんしゅう して また ちょうせん しよう！</div>
   <div class="btns"><button class="big gray" data-act="close">とじる</button><button class="big" data-act="tstart" data-arg="${t.key}">もういちど</button></div>`)}
  test=null}
 

@@ -2198,6 +2198,32 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
   }
 
+  console.log('15d. テスト：えいごで おなじ もんだいを くりかえさない・ふごうかくでも せいかいぶんの ⭐');
+  {
+    const p = await page();
+    await p.goto(B + 'index.html'); await p.waitForTimeout(400);
+    await p.evaluate(() => { closePop(); localStorage.setItem('abc-adventure-v1', JSON.stringify({ v: 1, t: 1, started: true, learned: ['A', 'B', 'C', 'D', 'E'], words: {}, stars: 0, starsSent: 0, records: { 'L:A': { asked: 9, correct: 1, due: 0 } } })); });
+    await p.goto(B + 'eigo/index.html#tests'); await p.waitForTimeout(500);
+    await p.click('[data-act=tready][data-arg="eaname-1|p"]'); await p.click('#ov [data-act=tstart]');
+    await p.waitForFunction(() => __eigo.test && __eigo.test.phase === 'run', null, { timeout: 8000 });
+    const keys = [];
+    for (let i = 0; i < 5; i++) { keys.push(await p.evaluate(() => __eigo.test.cur.key)); await p.evaluate(() => { const t = __eigo.test; t.lock = false; t.i = 0; document.querySelector('[data-act=tpick]').click(); }); await p.waitForFunction(k => __eigo.test && __eigo.test.cur.key !== k && !__eigo.test.lock, keys[i], { timeout: 4000 }).catch(() => {}); }
+    ok(new Set(keys).size === 5, 'もじ 5つ → 5もんは ぜんぶ ちがう もんだい ' + keys.join(','));
+    await p.evaluate(() => { __eigo.test.t0 = performance.now() - __eigo.test.limit; }); await p.waitForSelector('#ov .pop'); await p.click('#ov [data-act=close] >> nth=0');
+    for (const [room, key, g] of [['sansu', 'add1-1', 0], ['eigo', 'eaname-1', 1]]) {
+      await p.goto(B + room + '/index.html#tests'); await p.waitForTimeout(400);
+      const before = await p.evaluate(() => S.points);
+      await p.click(`[data-act=tready][data-arg="${key}"]`); await p.click('#ov [data-act=tstart]');
+      await p.waitForFunction(g => { const t = g ? __eigo.test : test; return t && t.phase === 'run'; }, g, { timeout: 8000 });
+      const base = await p.evaluate(g => { const t = g ? __eigo.test : test; t.ok = 2; t.i = 3; t.t0 = performance.now() - t.limit; return S.settings[{ sansu: 'types', eigo: 'etypes' }[location.pathname.split('/').slice(-2)[0]]][t.tid].pts; }, g);
+      await p.waitForSelector('#ov .pop');
+      const after = await p.evaluate(() => S.points), txt = await p.textContent('#ov .pop');
+      ok(after - before === 2 * base && txt.includes('⭐＋' + 2 * base), room + '：ふごうかくでも せいかい 2もんぶん ⭐＋' + (after - before));
+      await p.click('#ov [data-act=close] >> nth=0');
+    }
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
   console.log('26. こどもごとに あそぶ（docs/kids-profiles-spec.md 第1段階）');
   {
     const p = await page({ width: 820, height: 1100 });
