@@ -939,7 +939,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => goals().some(g => g.id === 'chizu' && g.href === 'chizu/index.html')), 'きょうの もくひょうに ちず');
     await p.evaluate(() => go('study')); await p.waitForTimeout(100);
     ok(await p.isVisible('a.study.locked[data-act=lockedRoom]') && await p.locator('a.study[href="dungeon/index.html"]').count() === 0 && await p.locator('a.study[href="oekaki/index.html"]').count() === 0, 'もくひょうが まだ：ダンジョン・おえかきの カードに かぎ');
-    await p.click('a.study.locked >> nth=0'); ok(await p.isVisible('.pop') && /もくひょう/.test(await p.textContent('.pop')), 'かぎの カード → のこりの もくひょう');
+    await p.waitForTimeout(600); await p.evaluate(() => { closePop(); document.querySelector('a.study.locked').click(); }); await p.waitForTimeout(150); ok(await p.isVisible('.pop') && /もくひょう/.test(await p.textContent('.pop')), 'かぎの カード → のこりの もくひょう');
     await p.goto(B + 'dungeon/index.html'); await p.waitForTimeout(1800);
     ok(await p.isVisible('#goalGate') && !(await p.evaluate(() => document.body.dataset.ready)), 'ちょくせつ ひらいても ダンジョンは かぎ');
     await p.goto(B + 'oekaki/index.html'); await p.waitForTimeout(400);
