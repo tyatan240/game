@@ -2234,6 +2234,24 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 
+  console.log('15g. タブを えらんでも よこの スクロールが ひだりはしに もどらない（まちの おみせ）');
+  {
+    const p = await page({ width: 390, height: 844 });
+    await p.goto(B + 'machi/index.html'); await p.waitForTimeout(1200);
+    await p.evaluate(() => { try { closePop(); } catch (e) { } });
+    await p.click('#bShop'); await p.waitForTimeout(200);
+    const sw = await p.evaluate(() => { const t = document.querySelector('#ov .tabs'); return [t.scrollWidth, t.clientWidth]; });
+    ok(sw[0] > sw[1], 'おみせの タブは スマホでは よこに スクロール ' + sw);
+    await p.evaluate(() => { const t = document.querySelector('#ov .tabs'); t.scrollLeft = t.scrollWidth; t.dispatchEvent(new Event('scroll')); });
+    await p.waitForTimeout(100);
+    const before = await p.evaluate(() => document.querySelector('#ov .tabs').scrollLeft);
+    const last = await p.evaluate(() => { const bs = [...document.querySelectorAll('#ov .tabs button')]; return bs[bs.length - 2].dataset.arg; });
+    await p.click(`#ov .tabs [data-arg="${last}"]`); await p.waitForTimeout(150);
+    const r = await p.evaluate(a => { const t = document.querySelector('#ov .tabs'), b = t.querySelector('button.on'), tr = t.getBoundingClientRect(), br = b.getBoundingClientRect(); return { x: t.scrollLeft, on: b.dataset.arg === a, vis: br.left >= tr.left - 1 && br.right <= tr.right + 1 }; }, last);
+    ok(r.on && r.x > 0 && Math.abs(r.x - before) < 40 && r.vis, `えらんだ タブが みえた まま（scrollLeft ${before} → ${r.x}）`);
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
   console.log('15b. 学習レポート：iPad で IndexedDB の へんじが こない ときも とまらない');
   {
     const ctx = await browser.newContext({ serviceWorkers: 'block' });

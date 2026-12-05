@@ -1246,6 +1246,19 @@ function thumb(it){
  if(it.cat==='floor') return `<svg viewBox="0 200 360 100" preserveAspectRatio="xMidYMid slice">${floorSVG(it.id)}</svg>`;
  return `<svg viewBox="${it.box}">${FURN[it.id]()}</svg>`}
 const tabs=(list,cur,act)=>`<div class="tabs">${list.map(([k,l])=>`<button class="${k===cur?'on':''}" data-act="${act}" data-arg="${k}">${l}</button>`).join('')}</div>`;
+// タブを えらぶと がめんを かきなおすので、よこに スクロールした タブが ひだりはしに もどっていた（まちの おみせ など）。
+// タブの ならび（さいしょの ボタンの data-act ごと）の スクロール いちを おぼえて もどし、えらんだ タブが かくれる ときは みえる ところへ
+const TABX={},tabKeyOf=t=>{const b=t.querySelector('[data-act]');return b?b.dataset.act:''};
+document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('tabs')){const k=tabKeyOf(t);if(k)TABX[k]=t.scrollLeft}},true);
+function fixTabs(t){
+ const k=tabKeyOf(t);if(!k||t.scrollWidth<=t.clientWidth+1)return;
+ if(TABX[k]!=null)t.scrollLeft=TABX[k];
+ const b=t.querySelector('button.on');if(!b)return;
+ const l=b.getBoundingClientRect().left-t.getBoundingClientRect().left+t.scrollLeft,r=l+b.offsetWidth;
+ if(l<t.scrollLeft||r>t.scrollLeft+t.clientWidth)t.scrollLeft=Math.max(0,l-(t.clientWidth-b.offsetWidth)/2);
+ TABX[k]=t.scrollLeft;
+}
+if(typeof MutationObserver!=='undefined')new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;if(n.classList.contains('tabs'))fixTabs(n);n.querySelectorAll&&n.querySelectorAll('.tabs').forEach(fixTabs)}}).observe(document.documentElement,{childList:true,subtree:true});
 
 /* ---------- さんすうの テスト（ていぎ）---------- */
 const TBASE={add1:4,add21:7,add22:12,sub1:4.5,add3:8,mix3:9,sub21:8,sub22:14,mul1:4,mul2:4.5,clock1:7,clock2:10,k1yomi:5,k1kaki:5,k2yomi:6,k2kaki:6,kotoba:8,yomi:15,kata:6,bun:10,ealisten:5,eaname:5,ewlisten:6,ewpic:6,e3talk:7,e3count:7,e3sent:12,ephon:7,e4read:9,e4end:7}; // 1もん あたりの きほん びょうすう
