@@ -1274,6 +1274,26 @@ const passRule=L=>L.need===L.n?'ぜんもん せいかい':`${L.need}もん い�
 function showPop(html){const o=$('#ov');o.innerHTML=`<div class="pop">${html}</div>`;o.classList.remove('hide')}
 function closePop(){$('#ov').classList.add('hide');$('#ov').innerHTML=''}
 const ACT={};
+/* ---------- もんだい・テストを なかまごとの タブで わける（ながい スクロールを へらす）---------- */
+// えらんだ タブは へやごとに おぼえる（moko-cattab-へや。みための べんり だけ・こどもの データでは ない）
+const QCATS={
+ sansu:[['add','➕たしざん',['add1','add21','add22','add3']],['sub','➖ひきざん',['sub1','sub21','sub22','mix3']],['mul','✖️くく',['mul1','mul2']],['clock','🕐とけい',['clock1','clock2']]],
+ kokugo:[['kanji','かんじ',['k1yomi','k1kaki','k2yomi','k2kaki']],['kotoba','ことば',['kotoba','bun','kata']],['yomi','よみとり',['yomi']]],
+ eigo:[['abc','もじ',['ealisten','eaname']],['word','ことば',['ewlisten','ewpic']],['w3','あいさつ・ぶん',['e3talk','e3count','e3sent']],['oto','おと',['ephon','e4read','e4end']]],
+};
+const catKey=room=>'moko-cattab-'+room;
+function catGet(room){try{return localStorage.getItem(catKey(room))||''}catch(e){return ''}}
+function catSet(room,k){try{localStorage.setItem(catKey(room),k)}catch(e){}}
+// しゅくだい（HW）で きた ときは その もんだいの タブに する
+function catFor(room,id){const c=(QCATS[room]||[]).find(c=>c[2].includes(id));if(c)catSet(room,c[0])}
+// ids の なかから いまの タブの ぶん だけ。タブが 1つ しか ない ときは バーを ださない
+function catPick(room,ids){
+ const cs=(QCATS[room]||[]).map(([k,l,list])=>({k,l,ids:list.filter(x=>ids.includes(x))})).filter(c=>c.ids.length);
+ const known=new Set(cs.flatMap(c=>c.ids)),rest=ids.filter(x=>!known.has(x));if(rest.length)cs.push({k:'etc',l:'そのほか',ids:rest});
+ if(cs.length<=1)return{bar:'',ids,cur:cs[0]?cs[0].k:''};
+ const c=cs.find(c=>c.k===catGet(room))||cs[0];
+ return{bar:tabs(cs.map(c=>[c.k,c.l]),c.k,'ctab').replace('class="tabs"','class="tabs ctabs"'),ids:c.ids,cur:c.k};
+}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f)f(b.dataset.arg,b)});
 /* ---------- まちの じゅうにんの「しゅくだい」（machi/ から #hw=だれ|テスト で くる）---------- */
 // れんしゅうを さいごまで やると S.hw[だれ]＝じこく。まちに もどると おれいを してくれる

@@ -40,6 +40,8 @@ h2{font-size:18px;margin:4px 0 10px;color:#c8577f}
 .key.del{background:#ffe9d6;font-size:18px}.key.ok{background:#ff8fb1;color:#fff;font-size:20px;box-shadow:0 4px 0 #e0688f}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
 .tabs button{flex:none;border:0;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;background:#fff;color:#a88f8f;box-shadow:0 2px 0 #ecd2d2}
+.ctabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;overflow:visible}
+.ctabs button{padding:9px 2px;font-size:15px;white-space:nowrap;min-width:0}
 .tabs button.on{background:#ff8fb1;color:#fff;box-shadow:0 2px 0 #e0688f}
 .items{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .item{border:0;background:#fff;border-radius:16px;padding:6px;font:inherit;box-shadow:0 3px 0 #ecd2d2;color:#5a4646}

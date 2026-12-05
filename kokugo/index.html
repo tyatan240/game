@@ -228,8 +228,9 @@ const enabled=()=>KTYPES.filter(t=>S.settings.ktypes[t.id].on);
 function select(){
  const en=enabled();
  if(!en.length) return `<div class="card"><p class="muted">もんだいが えらばれていません。<br>おうちのひとに おうちの ⚙️ せってい で えらんでもらってね</p></div>`;
- return `<h2>どの もんだいに する？</h2><div class="tgrid">
- ${en.map(t=>`<button class="tbtn" data-act="start" data-arg="${t.id}"><b>${t.name}</b>れい：${t.ex}<small>せいかいで ⭐${S.settings.ktypes[t.id].pts}</small></button>`).join('')}
+ const C=catPick('kokugo',en.map(t=>t.id));
+ return `<h2>どの もんだいに する？</h2>${C.bar}<div class="tgrid">
+ ${en.filter(t=>C.ids.includes(t.id)).sort((a,b)=>C.ids.indexOf(a.id)-C.ids.indexOf(b.id)).map(t=>`<button class="tbtn" data-act="start" data-arg="${t.id}"><b>${t.name}</b>れい：${t.ex}<small>せいかいで ⭐${S.settings.ktypes[t.id].pts}</small></button>`).join('')}
  ${en.length>1?`<button class="tbtn mix" data-act="start" data-arg="mix"><b>🎲 まぜまぜ</b>いろんな もんだいが でるよ</button>`:''}
  </div><p class="muted">${S.settings.perRound}もん ぜんぶ せいかいで ボーナス ⭐${S.settings.perfect}！</p>`}
 // 学習履歴（保護者レポート用）。けっかが きまったら きろく だけ する
@@ -287,8 +288,9 @@ let test=null,tTimer=null;
 function tests(){
  const en=enabled();
  if(!en.length) return `<div class="card"><p class="muted">もんだいが えらばれていません</p></div>`;
- return `<h2>🏆 テスト</h2><p class="muted" style="text-align:left">じかん ないに ごうかく すると、ここでしか もらえない とくべつな アイテムが もらえるよ！</p>`+
- en.map(t=>`<div class="card"><b>${t.name}</b>${TLV.map((L,lv)=>{const key=t.id+'-'+(lv+1),st=S.tests[key]||{},it=testItem(key),open=testUnlocked(key);
+ const C=catPick('kokugo',en.map(t=>t.id));
+ return `<h2>🏆 テスト</h2>${C.bar}<p class="muted" style="text-align:left">じかん ないに ごうかく すると、ここでしか もらえない とくべつな アイテムが もらえるよ！</p>`+
+ en.filter(t=>C.ids.includes(t.id)).sort((a,b)=>C.ids.indexOf(a.id)-C.ids.indexOf(b.id)).map(t=>`<div class="card"><b>${t.name}</b>${TLV.map((L,lv)=>{const key=t.id+'-'+(lv+1),st=S.tests[key]||{},it=testItem(key),open=testUnlocked(key);
   return `<div class="trow ${st.pass?'pass':''}"><div class="tth">${thumb(it)}</div><div class="lbl"><b>${L.medal} ${L.name}　<span style="color:#e0719a">${it.name}</span></b><small>${L.n}もん ／ ⏱${testLimit(t.id,lv)}びょう ／ ${passRule(L)}で ごうかく</small><small>${st.pass?'✔ ごうかく ずみ！':open?(st.best!=null?'さいこう：'+st.best+'もん':'ちょうせん できるよ！'):'🔒 まえの テストに ごうかく すると ひらくよ'}</small>
    <div class="tbtns"><button class="prac" data-act="tready" data-arg="${key}|p">✏️ れんしゅう <span>⭐×${S.settings.practiceMul}</span></button><button class="${open?'':'off'}" data-act="${open?'tready':'tlock'}" data-arg="${key}">🏆 テスト</button></div></div></div>`}).join('')}</div>`).join('')}
 const pracPts=tid=>S.settings.ktypes[tid].pts*S.settings.practiceMul;
@@ -376,6 +378,7 @@ Object.assign(ACT,{
  tready:a=>{sTap();testReady(a)},
  tlock:()=>{sNg();showPop(`<h3>🔒</h3><div>まえの テストに ごうかく すると ちょうせん できるよ！</div><div class="btns"><button class="big" data-act="close">OK</button></div>`)},
  tstart:a=>startTest(a),
+ ctab:a=>{sTap();catSet('kokugo',a);render();$('main').scrollTop=0},
  tquit:()=>{if(!test)return;sTap();showPop(`<h3>テストを やめる？</h3><div>やめると この テストは さいしょから に なるよ</div><div class="btns"><button class="big" data-act="close">つづける</button><button class="big gray" data-act="tquitok">やめる</button></div>`)},
  tquitok:()=>{stopTest();try{LH.endSession()}catch(e){}test=null;closePop();view='tests';render();$('main').scrollTop=0},
  tpick:a=>testPick(Number(a)),
@@ -389,7 +392,7 @@ render();
 // 学習レポートの「練習へ」：#start=しゅるい で その れんしゅうを はじめる
 {const m=/^#start=(\w+)/.exec(location.hash);if(m&&enabled().some(t=>t.id===m[1]))ready.then(()=>startQuiz(m[1]))}
 // まちの じゅうにんの しゅくだい：その テストの れんしゅうを ひらく
-if(HW)ready.then(()=>{if(!(KTYPE)[parseKey(HW.key).tid])return;view='tests';render();testReady(HW.key+'|p')});
+if(HW)ready.then(()=>{if(!(KTYPE)[parseKey(HW.key).tid])return;catFor('kokugo',parseKey(HW.key).tid);view='tests';render();testReady(HW.key+'|p')});
 </script>
 </body>
 </html>
