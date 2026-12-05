@@ -241,8 +241,9 @@ const enabled=()=>onTypes().filter(t=>avail(t)>=MIN);
 function select(){
  const on=onTypes(),en=enabled();
  if(!on.length) return `<div class="card"><p class="muted">もんだいが えらばれていません。<br>おうちのひとに おうちの ⚙️ せってい で えらんでもらってね</p></div>`;
- return `<h2>どの もんだいに する？</h2><div class="tgrid">
- ${on.map(t=>{const a=avail(t);return a>=MIN?`<button class="tbtn" data-act="start" data-arg="${t.id}"><b>${t.name}</b>れい：${t.ex}<small>せいかいで ⭐${S.settings.etypes[t.id].pts}（${a}こ から でるよ）</small></button>`:`<button class="tbtn off" data-act="go" data-arg="home"><b>${t.name}</b>れい：${t.ex}<small>ぼうけんで ${t.need==='letters'?'もじ':'ことば'}を あと ${MIN-a}こ おぼえると できるよ</small></button>`}).join('')}
+ const C=catPick('eigo',on.map(t=>t.id),en.map(t=>t.id));
+ return `<h2>どの もんだいに する？</h2>${C.bar}<div class="tgrid">
+ ${on.filter(t=>C.ids.includes(t.id)).sort((a,b)=>C.ids.indexOf(a.id)-C.ids.indexOf(b.id)).map(t=>{const a=avail(t);return a>=MIN?`<button class="tbtn" data-act="start" data-arg="${t.id}"><b>${t.name}</b>れい：${t.ex}<small>せいかいで ⭐${S.settings.etypes[t.id].pts}（${a}こ から でるよ）</small></button>`:`<button class="tbtn off" data-act="go" data-arg="home"><b>${t.name}</b>れい：${t.ex}<small>ぼうけんで ${t.need==='letters'?'もじ':'ことば'}を あと ${MIN-a}こ おぼえると できるよ</small></button>`}).join('')}
  ${en.length>1?`<button class="tbtn mix" data-act="start" data-arg="mix"><b>🎲 まぜまぜ</b>いろんな もんだいが でるよ</button>`:''}
  </div><p class="muted">${S.settings.perRound}もん ぜんぶ せいかいで ボーナス ⭐${S.settings.perfect}！</p>`}
 // 学習履歴（保護者レポート用）。けっかが きまったら きろく だけ する
@@ -303,8 +304,9 @@ let test=null,tTimer=null;
 function tests(){
  const en=enabled();
  if(!en.length) return `<div class="card"><p class="muted">ぼうけんで もじを 3つ おぼえると テストに ちょうせん できるよ！</p></div>`;
- return `<h2>🏆 テスト</h2><p class="muted" style="text-align:left">じかん ないに ごうかく すると、ここでしか もらえない とくべつな アイテムが もらえるよ！</p>`+
- en.map(t=>`<div class="card"><b>${t.name}</b>${TLV.map((L,lv)=>{const key=t.id+'-'+(lv+1),st=S.tests[key]||{},it=testItem(key),open=testUnlocked(key);
+ const C=catPick('eigo',en.map(t=>t.id));
+ return `<h2>🏆 テスト</h2>${C.bar}<p class="muted" style="text-align:left">じかん ないに ごうかく すると、ここでしか もらえない とくべつな アイテムが もらえるよ！</p>`+
+ en.filter(t=>C.ids.includes(t.id)).sort((a,b)=>C.ids.indexOf(a.id)-C.ids.indexOf(b.id)).map(t=>`<div class="card"><b>${t.name}</b>${TLV.map((L,lv)=>{const key=t.id+'-'+(lv+1),st=S.tests[key]||{},it=testItem(key),open=testUnlocked(key);
   return `<div class="trow ${st.pass?'pass':''}"><div class="tth">${thumb(it)}</div><div class="lbl"><b>${L.medal} ${L.name}　<span style="color:#e0719a">${it.name}</span></b><small>${L.n}もん ／ ⏱${testLimit(t.id,lv)}びょう ／ ${passRule(L)}で ごうかく</small><small>${st.pass?'✔ ごうかく ずみ！':open?(st.best!=null?'さいこう：'+st.best+'もん':'ちょうせん できるよ！'):'🔒 まえの テストに ごうかく すると ひらくよ'}</small>
    <div class="tbtns"><button class="prac" data-act="tready" data-arg="${key}|p">✏️ れんしゅう <span>⭐×${S.settings.practiceMul}</span></button><button class="${open?'':'off'}" data-act="${open?'tready':'tlock'}" data-arg="${key}">🏆 テスト</button></div></div></div>`}).join('')}</div>`).join('')}
 const pracPts=tid=>S.settings.etypes[tid].pts*S.settings.practiceMul;
@@ -393,6 +395,7 @@ Object.assign(ACT,{
  tready:a=>{sTap();testReady(a)},
  tlock:()=>{sNg();showPop(`<h3>🔒</h3><div>まえの テストに ごうかく すると ちょうせん できるよ！</div><div class="btns"><button class="big" data-act="close">OK</button></div>`)},
  tstart:a=>startTest(a),
+ ctab:a=>{sTap();catSet('eigo',a);render();$('main').scrollTop=0},
  tquit:()=>{if(!test)return;sTap();showPop(`<h3>テストを やめる？</h3><div>やめると この テストは さいしょから に なるよ</div><div class="btns"><button class="big" data-act="close">つづける</button><button class="big gray" data-act="tquitok">やめる</button></div>`)},
  tquitok:()=>{stopTest();try{LH.endSession()}catch(e){}test=null;closePop();view='tests';render();$('main').scrollTop=0},
  tpick:a=>testPick(Number(a)),
@@ -413,7 +416,7 @@ if (HW) ready.then(() => {
   const en = enabled(); if (!en.length) return;
   let key = HW.key; const { tid, lv } = parseKey(key);
   if (!en.some(t => t.id === tid)) key = en[(Math.random() * en.length) | 0].id + '-' + (lv + 1);
-  view = 'tests'; render(); testReady(key + '|p');
+  catFor('eigo', parseKey(key).tid); view = 'tests'; render(); testReady(key + '|p');
 });
 </script>
 </body>

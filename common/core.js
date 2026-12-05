@@ -1246,6 +1246,19 @@ function thumb(it){
  if(it.cat==='floor') return `<svg viewBox="0 200 360 100" preserveAspectRatio="xMidYMid slice">${floorSVG(it.id)}</svg>`;
  return `<svg viewBox="${it.box}">${FURN[it.id]()}</svg>`}
 const tabs=(list,cur,act)=>`<div class="tabs">${list.map(([k,l])=>`<button class="${k===cur?'on':''}" data-act="${act}" data-arg="${k}">${l}</button>`).join('')}</div>`;
+// タブを えらぶと がめんを かきなおすので、よこに スクロールした タブが ひだりはしに もどっていた（まちの おみせ など）。
+// タブの ならび（さいしょの ボタンの data-act ごと）の スクロール いちを おぼえて もどし、えらんだ タブが かくれる ときは みえる ところへ
+const TABX={},tabKeyOf=t=>{const b=t.querySelector('[data-act]');return b?b.dataset.act:''};
+document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('tabs')){const k=tabKeyOf(t);if(k)TABX[k]=t.scrollLeft}},true);
+function fixTabs(t){
+ const k=tabKeyOf(t);if(!k||t.scrollWidth<=t.clientWidth+1)return;
+ if(TABX[k]!=null)t.scrollLeft=TABX[k];
+ const b=t.querySelector('button.on');if(!b)return;
+ const l=b.getBoundingClientRect().left-t.getBoundingClientRect().left+t.scrollLeft,r=l+b.offsetWidth;
+ if(l<t.scrollLeft||r>t.scrollLeft+t.clientWidth)t.scrollLeft=Math.max(0,l-(t.clientWidth-b.offsetWidth)/2);
+ TABX[k]=t.scrollLeft;
+}
+if(typeof MutationObserver!=='undefined')new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;if(n.classList.contains('tabs'))fixTabs(n);n.querySelectorAll&&n.querySelectorAll('.tabs').forEach(fixTabs)}}).observe(document.documentElement,{childList:true,subtree:true});
 
 /* ---------- さんすうの テスト（ていぎ）---------- */
 const TBASE={add1:4,add21:7,add22:12,sub1:4.5,add3:8,mix3:9,sub21:8,sub22:14,mul1:4,mul2:4.5,clock1:7,clock2:10,k1yomi:5,k1kaki:5,k2yomi:6,k2kaki:6,kotoba:8,yomi:15,kata:6,bun:10,ealisten:5,eaname:5,ewlisten:6,ewpic:6,e3talk:7,e3count:7,e3sent:12,ephon:7,e4read:9,e4end:7}; // 1もん あたりの きほん びょうすう
@@ -1274,6 +1287,27 @@ const passRule=L=>L.need===L.n?'ぜんもん せいかい':`${L.need}もん い�
 function showPop(html){const o=$('#ov');o.innerHTML=`<div class="pop">${html}</div>`;o.classList.remove('hide')}
 function closePop(){$('#ov').classList.add('hide');$('#ov').innerHTML=''}
 const ACT={};
+/* ---------- もんだい・テストを なかまごとの タブで わける（ながい スクロールを へらす）---------- */
+// えらんだ タブは へやごとに おぼえる（moko-cattab-へや。みための べんり だけ・こどもの データでは ない）
+const QCATS={
+ sansu:[['add','➕たしざん',['add1','add21','add22','add3']],['sub','➖ひきざん',['sub1','sub21','sub22','mix3']],['mul','✖️くく',['mul1','mul2']],['clock','🕐とけい',['clock1','clock2']]],
+ kokugo:[['kanji','かんじ',['k1yomi','k1kaki','k2yomi','k2kaki']],['kotoba','ことば',['kotoba','bun','kata']],['yomi','よみとり',['yomi']]],
+ eigo:[['abc','もじ',['ealisten','eaname']],['word','ことば',['ewlisten','ewpic']],['w3','あいさつ・ぶん',['e3talk','e3count','e3sent']],['oto','おと',['ephon','e4read','e4end']]],
+};
+const catKey=room=>'moko-cattab-'+room;
+function catGet(room){try{return localStorage.getItem(catKey(room))||''}catch(e){return ''}}
+function catSet(room,k){try{localStorage.setItem(catKey(room),k)}catch(e){}}
+// しゅくだい（HW）で きた ときは その もんだいの タブに する
+function catFor(room,id){const c=(QCATS[room]||[]).find(c=>c[2].includes(id));if(c)catSet(room,c[0])}
+// ids の なかから いまの タブの ぶん だけ。タブが 1つ しか ない ときは バーを ださない
+function catPick(room,ids,ready){   // ready：いま できる もの（えいご：まだ ひらいていない もんだいの タブを さいしょに ださない）
+ if(window.__allTabs)return{bar:'',ids,cur:''};   // じどうテスト よう（ぜんぶ ならべる）
+ const cs=(QCATS[room]||[]).map(([k,l,list])=>({k,l,ids:list.filter(x=>ids.includes(x))})).filter(c=>c.ids.length);
+ const known=new Set(cs.flatMap(c=>c.ids)),rest=ids.filter(x=>!known.has(x));if(rest.length)cs.push({k:'etc',l:'そのほか',ids:rest});
+ if(cs.length<=1)return{bar:'',ids,cur:cs[0]?cs[0].k:''};
+ const c=cs.find(c=>c.k===catGet(room))||(ready&&cs.find(c=>c.ids.some(x=>ready.includes(x))))||cs[0];
+ return{bar:tabs(cs.map(c=>[c.k,c.l]),c.k,'ctab').replace('class="tabs"','class="tabs ctabs"'),ids:c.ids,cur:c.k};
+}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f)f(b.dataset.arg,b)});
 /* ---------- まちの じゅうにんの「しゅくだい」（machi/ から #hw=だれ|テスト で くる）---------- */
 // れんしゅうを さいごまで やると S.hw[だれ]＝じこく。まちに もどると おれいを してくれる
