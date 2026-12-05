@@ -22,6 +22,15 @@ nav a span{font-size:24px}
 a.big{text-align:center;text-decoration:none}
 .clockq{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:30px}
 .clockq svg{width:150px;height:150px}
+.tbtn.kuku{grid-column:1/-1;background:#e6f4ff;box-shadow:0 4px 0 #a9d3f5}
+.kord{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kord button{border:3px solid transparent;border-radius:16px;padding:10px 6px;font:inherit;font-weight:800;font-size:18px;background:#fff;box-shadow:0 4px 0 #f1cfd8;color:#5a4646}
+.kord button small{display:block;font-size:12px;color:#8a7a7a;font-weight:500}
+.kord button.on{border-color:#e0719a;background:#ffe3ec}
+.kdans{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.kdan{border:0;border-radius:18px;padding:12px 4px;font:inherit;font-weight:800;background:#fff;box-shadow:0 4px 0 #a9d3f5;color:#3f6f99}
+.kdan b{display:block;font-size:34px;line-height:1.1}
+.tbtn.kall{width:100%}
 </style>
 </head>
 <body>
@@ -48,8 +57,8 @@ function go(v){if(view==='test')stopTest();view=v;render();$('main').scrollTop=0
 function render(){
  updPts();
  document.body.classList.toggle('intest',view==='test'&&!!test); // テスト ちゅうは したの タブ・🏠 を かくす（さわって おうちに もどらない ように）
- document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.arg===view||(view==='quiz'||view==='result')&&b.dataset.arg==='select'||view==='test'&&b.dataset.arg==='tests'));
- const V={select,quizV,result,tests,test:testV}[view==='quiz'?'quizV':view];
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.arg===view||(view==='quiz'||view==='result'||view==='kuku')&&b.dataset.arg==='select'||view==='test'&&b.dataset.arg==='tests'));
+ const V={select,quizV,result,tests,test:testV,kuku}[view==='quiz'?'quizV':view];
  $('#view').innerHTML=V();
 }
 const enabled=()=>TYPES.filter(t=>S.settings.types[t.id].on);
@@ -57,18 +66,38 @@ function select(){
  const en=enabled();
  if(!en.length) return `<div class="card"><p class="muted">もんだいが えらばれていません。<br>おうちのひとに おうちの ⚙️ せってい で えらんでもらってね</p></div>`;
  return `<h2>どの もんだいに する？</h2><div class="tgrid">
+ ${kukuDans().length?`<button class="tbtn kuku" data-act="go" data-arg="kuku"><b>🔢 くくの だんを えらぶ</b>じゅんばん・バラバラ を じぶんで えらべるよ</button>`:''}
  ${en.map(t=>`<button class="tbtn" data-act="start" data-arg="${t.id}"><b>${t.name}</b>れい：${t.ex}<small>せいかいで ⭐${S.settings.types[t.id].pts}</small></button>`).join('')}
  ${en.length>1?`<button class="tbtn mix" data-act="start" data-arg="mix"><b>🎲 まぜまぜ</b>いろんな もんだいが でるよ</button>`:''}
  </div><p class="muted">${S.settings.perRound}もん ぜんぶ せいかいで ボーナス ⭐${S.settings.perfect}！</p>`}
 // 学習履歴（保護者レポート用）。せいかい・ほし の しょりは そのまま、けっかが きまったら きろく だけ する
 const lhRec=(c,tid,inp,ok,n,mode,stars,lv)=>{LH.recordAttempt({questionInstanceId:c.iid,questionKey:`sansu:${tid}:${c.p.join('')}`,subject:'sansu',topic:tid,skill:tid,difficulty:lv||0,mode,questionText:probText(c.p),correctAnswer:String(c.ans),userAnswer:String(inp),isCorrect:ok,attemptNumber:n,earnedStars:stars,params:{p:c.p}})};
+/* ---------- くくの だんを えらぶ（じぶんで えらぶ と やる きが でる）---------- */
+// sel：k3o＝3のだん じゅんばん、k3r＝3のだん バラバラ、kall＝ぜんぶの だん バラバラ。てんすう・きろくは mul1（2〜5のだん）／mul2（1・6〜9のだん）
+let kukuOrder='o';
+const danTid=d=>d>=2&&d<=5?'mul1':'mul2';
+const kukuDans=()=>[1,2,3,4,5,6,7,8,9].filter(d=>S.settings.types[danTid(d)]&&S.settings.types[danTid(d)].on);
+function kuku(){
+ const ds=kukuDans();
+ return `<h2>🔢 なんの だんに する？</h2>
+ <div class="kord"><button class="${kukuOrder==='o'?'on':''}" data-act="kord" data-arg="o">➡️ じゅんばん<small>×1 から ×9 まで</small></button><button class="${kukuOrder==='r'?'on':''}" data-act="kord" data-arg="r">🎲 バラバラ<small>いろんな じゅんばん</small></button></div>
+ <div class="kdans">${ds.map(d=>`<button class="kdan" data-act="start" data-arg="k${d}${kukuOrder}"><b>${d}</b>の だん</button>`).join('')}</div>
+ ${ds.length>1?`<button class="tbtn mix kall" data-act="start" data-arg="kall"><b>🎲 ぜんぶの だん バラバラ</b>${ds.length===9?'1〜9':ds.join('・')}の だんが まざって でるよ</button>`:''}
+ <button class="big gray" data-act="go" data-arg="select" style="margin-top:12px">もどる</button>`}
+function kukuSeq(sel,n){
+ if(sel==='kall'){const ds=kukuDans(),out=[];let last='';for(let i=0;i<n;i++){let p,g=0;do{p=[ds[r(0,ds.length-1)],'×',r(1,9)]}while(p.join()===last&&g++<10);last=p.join();out.push(p)}return out}
+ const d=Number(sel[1]),ms=[1,2,3,4,5,6,7,8,9];
+ if(sel[2]==='r')for(let i=ms.length-1;i>0;i--){const j=r(0,i);[ms[i],ms[j]]=[ms[j],ms[i]]}
+ return ms.map(m=>[d,'×',m])}
 function startQuiz(sel){
- const pool=sel==='mix'?enabled().map(t=>t.id):[sel];
- quiz={pool,sel,i:0,n:S.settings.perRound,ok:0,earned:0,res:[],cur:null,input:'',tries:0,mood:'normal',msg:'',lock:false,last:''};LH.startSession({subject:'sansu',mode:'practice'});
+ const isK=/^k(all|\d[or])$/.test(sel),n=isK&&sel!=='kall'?9:S.settings.perRound;
+ const pool=isK?['mul1']:sel==='mix'?enabled().map(t=>t.id):[sel];
+ quiz={pool,sel,seq:isK?kukuSeq(sel,n):null,i:0,n,ok:0,earned:0,res:[],cur:null,input:'',tries:0,mood:'normal',msg:'',lock:false,last:''};LH.startSession({subject:'sansu',mode:'practice'});
  nextQ();view='quiz';render();$('main').scrollTop=0}
 function nextQ(){
  let p,tid,g=0;
- do{tid=quiz.pool[r(0,quiz.pool.length-1)];p=TYPE[tid].gen()}while(p.join()===quiz.last&&g++<10);
+ if(quiz.seq){p=quiz.seq[quiz.i];tid=danTid(p[0])}
+ else do{tid=quiz.pool[r(0,quiz.pool.length-1)];p=TYPE[tid].gen()}while(p.join()===quiz.last&&g++<10);
  quiz.last=p.join();quiz.cur={tid,p,ans:ansOf(p),iid:LH.newInstance()};quiz.input='';quiz.tries=0;quiz.mood='normal';quiz.msg='';LH.begin(quiz.cur.iid)}
 function quizV(){
  const q=quiz,[a,op,b]=q.cur.p;
@@ -203,6 +232,7 @@ function finishTest(timeout){
 Object.assign(ACT,{
  go:a=>{sTap();go(a)},
  start:a=>{sTap();startQuiz(a)},
+ kord:a=>{sTap();kukuOrder=a;render()},
  key:a=>{const q=view==='test'?test:quiz;if(!q||q.lock||(view==='test'&&q.phase!=='run'))return;if(q.input.length<3){q.input=(q.input==='0'?'':q.input)+a;sTap();render()}},
  del:()=>{const q=view==='test'?test:quiz;if(!q||q.lock)return;q.input=q.input.slice(0,-1);sTap();render()},
  answer:()=>view==='test'?testAnswer():answer(),
