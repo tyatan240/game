@@ -2191,6 +2191,26 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 
+  console.log('15e. さんすう：くくの だんを じぶんで えらぶ（じゅんばん・バラバラ・ぜんぶの だん）');
+  {
+    const p = await page();
+    await p.goto(B + 'sansu/index.html'); await p.waitForTimeout(400);
+    await p.evaluate(() => { S.settings.types.mul1.on = true; S.settings.types.mul2.on = true; save(); go('select'); });
+    await p.click('[data-act=go][data-arg=kuku]');
+    ok((await p.$$('.kdan')).length === 9 && await p.isVisible('.kall'), 'だんが 9つ と ぜんぶの だん バラバラ');
+    const run = async () => { const out = []; for (let i = 0; i < 30 && await p.evaluate(() => view === 'quiz'); i++) { const q = await p.evaluate(() => ({ p: quiz.cur.p.join(''), a: quiz.cur.ans, tid: quiz.cur.tid })); out.push(q); await p.evaluate(a => { quiz.input = String(a); answer(); quiz.lock = false; advance(); }, q.a); } return out; };
+    await p.click('.kdan >> text=3'); let qs = await run();
+    ok(qs.map(q => q.p).join(',') === [1,2,3,4,5,6,7,8,9].map(m => '3×' + m).join(',') && qs.every(q => q.tid === 'mul1'), '3の だん じゅんばん：3×1 → 3×9 ' + qs.map(q => q.p).join(','));
+    await p.evaluate(() => go('kuku')); await p.click('[data-act=kord][data-arg=r]'); await p.click('.kdan >> text=7'); qs = await run();
+    const ms = qs.map(q => q.p);
+    ok(qs.length === 9 && new Set(ms).size === 9 && ms.every(x => x.startsWith('7×')) && qs.every(q => q.tid === 'mul2'), '7の だん バラバラ：×1〜×9 が 1かいずつ ' + ms.join(','));
+    await p.evaluate(() => go('kuku')); await p.click('.kall'); qs = await run();
+    ok(qs.length === await p.evaluate(() => S.settings.perRound) && await p.evaluate(() => view === 'result'), 'ぜんぶの だん バラバラ → けっか');
+    await p.evaluate(() => { S.settings.types.mul2.on = false; save(); go('kuku'); });
+    ok((await p.$$('.kdan')).length === 4, 'せっていで オフの だんは でない');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
   console.log('15b. 学習レポート：iPad で IndexedDB の へんじが こない ときも とまらない');
   {
     const ctx = await browser.newContext({ serviceWorkers: 'block' });
