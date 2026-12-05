@@ -241,7 +241,7 @@ const enabled=()=>onTypes().filter(t=>avail(t)>=MIN);
 function select(){
  const on=onTypes(),en=enabled();
  if(!on.length) return `<div class="card"><p class="muted">もんだいが えらばれていません。<br>おうちのひとに おうちの ⚙️ せってい で えらんでもらってね</p></div>`;
- const C=catPick('eigo',on.map(t=>t.id));
+ const C=catPick('eigo',on.map(t=>t.id),en.map(t=>t.id));
  return `<h2>どの もんだいに する？</h2>${C.bar}<div class="tgrid">
  ${on.filter(t=>C.ids.includes(t.id)).sort((a,b)=>C.ids.indexOf(a.id)-C.ids.indexOf(b.id)).map(t=>{const a=avail(t);return a>=MIN?`<button class="tbtn" data-act="start" data-arg="${t.id}"><b>${t.name}</b>れい：${t.ex}<small>せいかいで ⭐${S.settings.etypes[t.id].pts}（${a}こ から でるよ）</small></button>`:`<button class="tbtn off" data-act="go" data-arg="home"><b>${t.name}</b>れい：${t.ex}<small>ぼうけんで ${t.need==='letters'?'もじ':'ことば'}を あと ${MIN-a}こ おぼえると できるよ</small></button>`}).join('')}
  ${en.length>1?`<button class="tbtn mix" data-act="start" data-arg="mix"><b>🎲 まぜまぜ</b>いろんな もんだいが でるよ</button>`:''}
