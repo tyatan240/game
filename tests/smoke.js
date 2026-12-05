@@ -25,7 +25,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
   const browser = await chromium.launch();
   // イングリッシュダンジョン・おえかきは「きょうの もくひょう」が ぜんぶ おわるまで かぎ。ふだんの テストでは かぎを とばす（かぎの テストは 14f）
   const newCtxRaw = browser.newContext.bind(browser);
-  browser.newContext = async o => { const c = await newCtxRaw(o); await c.addInitScript(() => { window.__noGate = true; }); return c; };
+  browser.newContext = async o => { const c = await newCtxRaw(o); await c.addInitScript(() => { window.__noGate = true; window.__allTabs = true; }); return c; };
   const page = async (vp = { width: 390, height: 844 }) => {
     const ctx = await browser.newContext({ viewport: vp, serviceWorkers: 'block' });
     const p = await ctx.newPage(); p.errs = [];
@@ -2215,7 +2215,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
   {
     const p = await page({ width: 390, height: 844 });
     await p.goto(B + 'sansu/index.html'); await p.waitForTimeout(400);
-    await p.evaluate(() => { for (const t of TYPES) S.settings.types[t.id].on = true; save(); go('select'); });
+    await p.evaluate(() => { window.__allTabs = false; for (const t of TYPES) S.settings.types[t.id].on = true; save(); go('select'); });
     ok((await p.$$('.ctabs button')).length === 4 && await p.locator('.tbtn[data-arg=add1]').count() === 1 && await p.locator('.tbtn[data-arg=mul1]').count() === 0, 'さんすう：4つの タブ・はじめは たしざん だけ');
     await p.click('.ctabs [data-arg=mul]');
     ok(await p.locator('.tbtn[data-arg=mul1]').count() === 1 && await p.locator('.tbtn.kuku').count() === 1 && await p.locator('.tbtn[data-arg=add1]').count() === 0, 'くくの タブ：くく と だんを えらぶ');
@@ -2223,12 +2223,12 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.locator('[data-arg="mul1-1"]').count() > 0 && await p.locator('[data-arg="add1-1"]').count() === 0, 'テストも おなじ タブ（えらんだ タブを おぼえる）');
     const w = await p.evaluate(() => [document.querySelector('.ctabs').scrollWidth, document.querySelector('.ctabs').clientWidth]);
     ok(w[0] <= w[1] + 1, 'スマホの はばでも タブが はみださない ' + w);
-    await p.reload(); await p.waitForTimeout(400); await p.evaluate(() => go('select'));
+    await p.reload(); await p.waitForTimeout(400); await p.evaluate(() => { window.__allTabs = false; go('select'); });
     ok(await p.locator('.tbtn[data-arg=mul1]').count() === 1, 'ひらきなおしても タブを おぼえている');
     await p.evaluate(() => { for (const t of TYPES) S.settings.types[t.id].on = ['add1', 'add21'].includes(t.id); save(); go('select'); });
     ok(await p.locator('.ctabs').count() === 0 && await p.locator('.tbtn[data-arg=add1]').count() === 1, 'なかまが 1つ だけなら タブは ださない');
     await p.goto(B + 'kokugo/index.html'); await p.waitForTimeout(400);
-    await p.evaluate(() => { for (const t of KTYPES) S.settings.ktypes[t.id].on = true; save(); go('select'); });
+    await p.evaluate(() => { window.__allTabs = false; for (const t of KTYPES) S.settings.ktypes[t.id].on = true; save(); go('select'); });
     await p.click('.ctabs [data-arg=yomi]');
     ok(await p.locator('.tbtn[data-arg=yomi]').count() === 1 && await p.locator('.tbtn[data-arg=k1yomi]').count() === 0, 'こくご：よみとりの タブ');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();

@@ -1288,6 +1288,7 @@ function catSet(room,k){try{localStorage.setItem(catKey(room),k)}catch(e){}}
 function catFor(room,id){const c=(QCATS[room]||[]).find(c=>c[2].includes(id));if(c)catSet(room,c[0])}
 // ids の なかから いまの タブの ぶん だけ。タブが 1つ しか ない ときは バーを ださない
 function catPick(room,ids,ready){   // ready：いま できる もの（えいご：まだ ひらいていない もんだいの タブを さいしょに ださない）
+ if(window.__allTabs)return{bar:'',ids,cur:''};   // じどうテスト よう（ぜんぶ ならべる）
  const cs=(QCATS[room]||[]).map(([k,l,list])=>({k,l,ids:list.filter(x=>ids.includes(x))})).filter(c=>c.ids.length);
  const known=new Set(cs.flatMap(c=>c.ids)),rest=ids.filter(x=>!known.has(x));if(rest.length)cs.push({k:'etc',l:'そのほか',ids:rest});
  if(cs.length<=1)return{bar:'',ids,cur:cs[0]?cs[0].k:''};
