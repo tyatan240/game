@@ -1,6 +1,6 @@
 // がめんの パーツ（かいわ・もじカード・クイズ・メニュー など）。DOM で つくり、Promise で けっかを かえす
 import { portrait, drawCritter, starPath, wordArt } from '../engine/art.js';
-import { sfx, sayLetter } from '../engine/audio.js';
+import { sfx, sayLetter, sayJa, stopJa } from '../engine/audio.js';
 import { LETTER } from '../data/letters.js';
 import { WORD, WORDS } from '../data/words.js';
 import { SOUND } from '../data/phonics.js';
@@ -40,13 +40,14 @@ export function say(lines, heroOpts = {}) {
       if (kind) el.querySelector('.pic').appendChild(portrait(kind, 64, kind === 'fox' ? heroOpts : {}));
       el.querySelector('.name').textContent = who;
       full = text; let n = 0; const t = el.querySelector('.txt'); t.textContent = '';
+      sayJa(text);   // ねんちょう むけ：よみあげ
       clearInterval(typing);
       typing = setInterval(() => { n += 2; t.textContent = full.slice(0, n); if (n % 6 === 0) sfx.talk(); if (n >= full.length) { clearInterval(typing); typing = null; } }, 30);
     };
     const advance = () => {
       if (typing) { clearInterval(typing); typing = null; el.querySelector('.txt').textContent = full; return; }
       sfx.tap(); i++;
-      if (i >= lines.length) { close(); resolve(); } else show();
+      if (i >= lines.length) { stopJa(); close(); resolve(); } else show();
     };
     el.addEventListener('pointerdown', e => { e.preventDefault(); advance(); });
     show();
@@ -116,7 +117,9 @@ export function quiz(qs, { title = 'クイズ', onAnswer = () => {} } = {}) {
         if (o) { if (o.art) b.appendChild(wordArt(o.art, 64)); if (o.text) b.appendChild(h(`<span class="otext">${o.text}</span>`)); }
         b.onclick = () => pick(c, b); box.appendChild(b);
       });
-      setTimeout(play, 300);
+      // ねんちょう むけ：もんだいぶんを よんでから えいごの こえ（「cat」など えいごの ぶぶんは こたえに なるので よまない）
+      const qi = i, jt = q.prompt ? String(q.prompt).replace(/「[^」]*[A-Za-z][^」]*」/g, 'この ことば') : '';
+      setTimeout(() => sayJa(jt, () => { if (i === qi && !locked) setTimeout(play, 150); }), 300);
     };
     const pick = (c, b) => {
       if (locked || b.disabled) return;
@@ -157,8 +160,9 @@ export function notice(title, text, pic) {
   return new Promise(resolve => {
     const el = open(h(`<div class="modal"><div class="card notice"><div class="pic"></div><h2>${title}</h2><p>${text}</p><button class="go">OK</button></div></div>`), () => done());
     if (pic) el.querySelector('.pic').appendChild(pic);
-    const done = () => { sfx.tap(); close(); resolve(); };
+    const done = () => { sfx.tap(); stopJa(); close(); resolve(); };
     el.querySelector('.go').onclick = done;
+    sayJa(title + '。' + text);
   });
 }
 export function heroPic(opts, size = 110) { return portrait('fox', size, opts); }
@@ -197,7 +201,7 @@ export function menu(st, { ids, levelOf, onSettings, onTitle, itemsInfo, onWear,
         pane.querySelectorAll('.wi').forEach(b => b.onclick = () => { onWear(b.dataset.k); sfx.tap(); draw(); });
       } else {
         const sw = (k, label) => `<div class="setrow"><span>${label}</span><button class="sw ${st.settings[k] ? 'on' : ''}" data-k="${k}"><i></i></button></div>`;
-        pane.innerHTML = sw('bgm', 'BGM（おんがく）') + sw('se', 'こうかおん') + sw('voice', 'えいごの こえ') + `<div class="setrow"><span>こえの テスト</span><button class="mini" data-test>A B C</button></div><p class="muted">えいごの こえが きこえない ときは、たんまつの おとの おおきさと マナーモードを たしかめてね。</p>`;
+        pane.innerHTML = sw('bgm', 'BGM（おんがく）') + sw('se', 'こうかおん') + sw('voice', 'えいごの こえ') + sw('jaVoice', 'にほんごの よみあげ') + `<div class="setrow"><span>こえの テスト</span><button class="mini" data-test>A B C</button></div><p class="muted">えいごの こえが きこえない ときは、たんまつの おとの おおきさと マナーモードを たしかめてね。</p>`;
         pane.querySelectorAll('.sw').forEach(b => b.onclick = () => { st.settings[b.dataset.k] = !st.settings[b.dataset.k]; onSettings(); sfx.tap(); draw(); });
         pane.querySelector('[data-test]').onclick = () => { ['A', 'B', 'C'].forEach((id, k) => setTimeout(() => sayLetter(LETTER[id]), k * 900)); };
       }
@@ -232,6 +236,7 @@ export function confirm(text, yes = 'はい', no = 'いいえ') {
     const el = open(h(`<div class="modal"><div class="card notice"><p>${text}</p><div class="row2"><button class="go gray" data-a="no">${no}</button><button class="go" data-a="yes">${yes}</button></div></div></div>`), null);
     el.querySelector('[data-a=no]').onclick = () => { sfx.tap(); close(); resolve(false); };
     el.querySelector('[data-a=yes]').onclick = () => { sfx.tap(); close(); resolve(true); };
+    sayJa(text);
   });
 }
 

@@ -1,6 +1,6 @@
 // おと：えいごの こえ（おんせいごうせい／ろくおん）・こうかおん・BGM
 // こうかおん と BGM は オリジナル（WebAudio で その ばで つくる）
-let ac = null, settings = { bgm: true, se: true, voice: true }, voice = null, bgmTimer = null, bgmOn = false;
+let ac = null, settings = { bgm: true, se: true, voice: true, jaVoice: false }, voice = null, bgmTimer = null, bgmOn = false;
 
 export function setAudioSettings(s) {
   settings = s;
@@ -52,6 +52,27 @@ export function sayLetter(L) {
   if (L.audio) { try { new Audio(L.audio).play(); return; } catch (e) { /* ごうせいに きりかえ */ } }
   speak(L.speak);
 }
+
+/* ---------- にほんごの よみあげ（ねんちょう むけ。せっていの jaVoice）---------- */
+// かいわ・おしらせ・クイズの もんだいぶん・「つぎは」を よむ。done は よみおわったら（よまない ときは すぐ）
+let jaVoiceObj = null;
+const pickJa = () => { try { const vs = speechSynthesis.getVoices(); jaVoiceObj = vs.find(v => /^ja[-_]JP/i.test(v.lang) && v.localService) || vs.find(v => /^ja/i.test(v.lang)) || null; } catch (e) { } };
+if ('speechSynthesis' in window) { pickJa(); speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', pickJa); }
+export const jaOn = () => !!settings.jaVoice && canSpeak();
+export function sayJa(text, done) {
+  let fired = false; const fin = () => { if (fired) return; fired = true; if (done) done(); };
+  text = String(text || '').replace(/<[^>]*>/g, ' ').replace(/[▼☆★⭐]/g, '').trim();
+  if (!jaOn() || !text) { fin(); return; }
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ja-JP'; if (jaVoiceObj) u.voice = jaVoiceObj; u.rate = 0.9; u.pitch = 1.1;
+    u.onend = fin; u.onerror = fin;
+    setTimeout(fin, 1200 + text.length * 250);   // iPad で onend が こない ときの ために
+    speechSynthesis.speak(u);
+  } catch (e) { fin(); }
+}
+export function stopJa() { try { if (jaOn()) speechSynthesis.cancel(); } catch (e) { } }
 
 /* ---------- こうかおん ---------- */
 function tone(f, d = 0.12, type = 'triangle', v = 0.15, when = 0) {

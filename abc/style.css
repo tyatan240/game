@@ -125,6 +125,7 @@ body.portrait:not(.intitle) #rotate{display:block;animation:fadeout 5s forwards}
 #goal{position:fixed;top:max(64px,calc(env(safe-area-inset-top) + 58px));left:max(10px,env(safe-area-inset-left));max-width:min(70vw,520px);background:rgba(255,253,245,.95);border:3px solid #ffb020;border-radius:16px;padding:5px 12px;font-weight:800;font-size:min(4.4vh,18px);box-shadow:0 3px 0 rgba(0,0,0,.15);pointer-events:none}
 #goal span{display:inline-block;background:#ffb020;color:#fff;border-radius:999px;padding:0 8px;margin-right:6px;font-size:.8em}
 #goal.hide,body.intitle #goal{display:none}
+body.yomi #goal{pointer-events:auto;cursor:pointer}
 #goal.new{animation:goalnew .8s}
 @keyframes goalnew{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1)}}
 body.portrait #goal{top:max(96px,calc(env(safe-area-inset-top) + 90px))}
