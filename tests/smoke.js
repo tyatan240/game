@@ -2340,7 +2340,16 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => !__cz.st.quiz && !document.body.classList.contains('intest') && !!document.querySelector('[data-act=ctready]')), 'やめる → テストの いちらん');
     // もんだいの つくりかた
     ok(await p.evaluate(() => { const a = __cz.makeCT('jgoods', 2), b = __cz.makeCT('jplace', 2); return a.length === 20 && new Set(a.map(q => q.id)).size === 20 && a.every(q => q.t === 'goodfind' ? !!q.good : q.t === 'goodpick' && q.choices.length === 4 && q.choices.every(k => q.items[k])) && b.every(q => q.t === 'find'); }), 'テスト3：おなじ けんを ださない・めいぶつの え つき');
-    ok(await p.evaluate(() => ['a_compass', 'h_mappin', 'u_jpmap', 'a_ekiben', 'o_happi', 'w_meibutsu'].every(id => ITEM[id] && ITEM[id].test && thumb(ITEM[id]).includes('<svg'))), 'ごほうび アイテム 6こ');
+    ok(await p.evaluate(() => ['a_compass', 'h_mappin', 'u_jpmap', 'a_ekiben', 'o_happi', 'w_meibutsu', 'a_passport', 'h_pilot', 'w_worldmap', 'a_handflag', 'u_flagline', 'o_flagcape', 'a_suitcase', 'o_travel', 'f_worldtile'].every(id => ITEM[id] && ITEM[id].test && testItem(ITEM[id].test) === ITEM[id] && thumb(ITEM[id]).includes('<svg'))), 'ごほうび アイテム 15こ（にほん 6・せかい 9）');
+    // せかい
+    await p.evaluate(() => closePop()); await p.click('[data-act=czMenu]'); await p.click('#worldTabs [data-world=w]'); await p.click('[data-act=czTests]'); await p.waitForTimeout(100);
+    ok(await p.evaluate(() => ['wplace', 'wflag', 'wgoods'].every(t => !!document.querySelector(`[data-act=ctready][data-arg="${t}-1"]`)) && !document.querySelector('[data-arg="jplace-1"]')), 'せかいの テスト（ばしょ・こっき・めいぶつ）');
+    ok(await p.evaluate(() => { const a = __cz.makeCTW('wflag', 2), b = __cz.makeCTW('wgoods', 2), c = __cz.makeCTW('wplace', 1);
+      return a.length === 20 && new Set(a.map(q => q.id)).size === 20 && a.every(q => q.t === 'flagfind' || (q.t === 'flagpick' && q.choices.length === 4))
+        && b.every(q => q.t === 'goodfind' ? q.full && q.good.art : q.choices.every(k => q.items[k] && q.items[k][0])) && c.length === 15 && c.some(q => q.t === 'find') && c.some(q => q.t === 'name'); }), 'せかいの もんだい（20もん・こっき 4たく・めいぶつの え・ちずは ぜんたい）');
+    before = await p.evaluate(() => S.points);
+    const rw = await run('wflag-1', false, ok1);
+    ok(/ごうかく/.test(rw.txt) && await p.evaluate(() => S.owned.includes('a_handflag') && __rec.some(x => x.topic === 'wflag' && x.mode === 'test')), 'こっき テスト1 ごうかく → はたふり');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 

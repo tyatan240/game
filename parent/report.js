@@ -7,7 +7,7 @@
   const DAY = 86400000;
   const SUBJ = { sansu: '算数', kokugo: '国語', eigo: '英語', shakai: '社会（ちず）', prog: 'プログラミング' };
   const PAGE = { sansu: '../sansu/index.html', kokugo: '../kokugo/index.html', eigo: '../eigo/index.html', shakai: '../chizu/index.html', prog: '../program/index.html' };
-  const SHAKAI_TOPIC = { 'jp-region': '日本の地方', 'jp-pref': '都道府県の名前と場所', 'jp-goods': '都道府県の名産品', 'w-cont': '世界の大陸', 'w-country': '世界の国の名前と場所', 'w-flag': '国旗', 'w-goods': '世界の国の名産品', 'w-learn': '世界の国（ステップの練習）', 'w-learn-test': '世界の国（ステップのテスト）', 'j-learn': '都道府県（ステップの練習）', 'j-learn-test': '都道府県（ステップのテスト）', jplace: '都道府県の場所（テスト）', jgoods: '都道府県の名産品（テスト）' };
+  const SHAKAI_TOPIC = { 'jp-region': '日本の地方', 'jp-pref': '都道府県の名前と場所', 'jp-goods': '都道府県の名産品', 'w-cont': '世界の大陸', 'w-country': '世界の国の名前と場所', 'w-flag': '国旗', 'w-goods': '世界の国の名産品', 'w-learn': '世界の国（ステップの練習）', 'w-learn-test': '世界の国（ステップのテスト）', 'j-learn': '都道府県（ステップの練習）', 'j-learn-test': '都道府県（ステップのテスト）', jplace: '都道府県の場所（テスト）', jgoods: '都道府県の名産品（テスト）', wplace: '世界の国の場所（テスト）', wflag: '国旗（テスト）', wgoods: '世界の国の名産品（テスト）' };
   const PROG_TOPIC = { seq: 'ならべて うごかす（1〜6）', loop: 'くりかえし（7〜12）', seq2: 'もっと ならべて（13〜20）', loop2: 'もっと くりかえし（21〜30）' };
   const MODE = { practice: '練習', test: 'テスト', testprac: 'テスト練習', stage: 'ステージ' };
   const MIN_N = 5;          // これより少ない回答では 評価を断定しない

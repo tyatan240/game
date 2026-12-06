@@ -166,6 +166,7 @@
           <button class="wide learn" data-act="czLearn">📚 くにを おぼえよう <small>${STEPS.filter(x => P.steps[x.id] && P.steps[x.id].passed).length} / ${STEPS.length} ステップ</small></button>
           <button class="wide look" data-act="czLook" data-arg="all">📖 ちずを みる <small>くにの なまえ・ゆうめいな もの</small></button>
           <button class="wide pass" data-act="czPass">🛂 パスポート <small>おぼえた くに・スタンプ</small></button>
+          <button class="wide ctest" data-act="czTests">🏆 テスト <small>ばしょ・こっき・めいぶつ（れんしゅう も）</small></button>
           <div class="sub">チャレンジ</div>
           <button class="wide" data-act="czStart" data-arg="cont">🌏 たいりくを おぼえよう <small>6もん</small></button>
           <button data-act="czStart" data-arg="country">📍 くにの なまえ<small>10もん</small></button>
@@ -244,6 +245,7 @@
     show();
   }
   function qView(q) {
+    if (q.full) return fullBox();   // テスト：こたえの たいりくを みせない（ゆびや ＋で ひろげて こたえる）
     if (st.world === 'jp') {
       if (q.t === 'region' || q.t === 'good') return fullBox();
       const ids = q.id === 'JP-47' ? ['JP-47'] : (q.view || [q.id]);
@@ -370,6 +372,7 @@
   }
   // もんだいを つくる（lv：0〜2）
   function makeCT(tid, lv) {
+    if (tid[0] === 'w') return makeCTW(tid, lv);
     const n = TLV[lv].n, ids = PREFS.map(p => p.id), qs = [];
     const rg = id => PREFS.filter(p => p.region === PREF[id].region).map(p => p.id);
     pick(ids, n).forEach((id, i) => {
@@ -388,6 +391,21 @@
         q.items = { [id]: it };
         for (const k of q.choices) if (k !== id) q.items[k] = pick(uniqItems(k).filter(a => !ARTN[a[0]].has(id)), 1)[0] || pick(PREF_INFO[k].filter(a => !ARTN[a[0]].has(id)), 1)[0] || pick(PREF_INFO[k], 1)[0];
       }
+      qs.push(q);
+    });
+    return qs;
+  }
+  // せかい：ばしょ（wplace）・こっき（wflag）・めいぶつ（wgoods）
+  function makeCTW(tid, lv) {
+    const n = TLV[lv].n, ids = COUNTRIES.map(c => c.id), qs = [];
+    pick(ids, n).forEach((id, i) => {
+      const nc = lv === 2 && tid !== 'wplace' ? 4 : 3;
+      const t = tid === 'wplace' ? (lv === 0 ? 'name' : lv === 1 ? (i % 2 ? 'find' : 'name') : 'find')
+        : tid === 'wflag' ? (lv === 0 ? 'flag' : lv === 1 ? (i % 2 ? 'flagpick' : 'flag') : (i % 2 ? 'flagpick' : 'flagfind'))
+        : (lv === 0 ? 'wgood' : lv === 1 ? (i % 2 ? 'goodpick' : 'good') : (i % 2 ? 'goodpick' : 'goodfind'));
+      const q = { t, id, full: !['name', 'flagpick', 'goodpick'].includes(t), choices: shuffle([id, ...pick(ids.filter(x => x !== id), nc - 1)]) };
+      if (t === 'good' || t === 'goodfind') { const it = pick(placeItems(id), 1)[0]; q.good = { art: it[0], name: it[1], q: `「${it[1]}」で ゆうめいな くには？` }; }
+      if (t === 'goodpick') { q.items = {}; for (const k of q.choices) q.items[k] = k === id ? pick(placeItems(k), 1)[0] : placeItems(k)[0]; }
       qs.push(q);
     });
     return qs;
@@ -422,8 +440,9 @@
     lhRec(q, k, ok);
     // こたえを みせる
     paint({ focus: null }); const el = feat[st.world][q.id].el; el.style.fill = ok ? (colOf(q.id) || '#7fd6a0') : '#ffb3b3';
-    if (q.t === 'good') setView(qView({ t: 'name', id: q.id, view: q.view }));
-    later(() => label(q.id, nameOf(q.id)), q.t === 'good' ? 460 : 0);
+    const zoom = q.t === 'good' || q.t === 'flag' || q.t === 'wgood';
+    if (zoom) setView(qView({ t: 'name', id: q.id, view: q.view }));
+    later(() => label(q.id, nameOf(q.id)), zoom ? 460 : 0);
     for (const b of side.querySelectorAll('.choices button')) { b.disabled = true; if (b.dataset.arg === q.id) b.classList.add('ok'); }
     const fb = $id('fb'); fb.className = 'fb' + (ok ? ' ok' : '');
     fb.innerHTML = ok ? `せいかい！${T.prac ? ` ⭐＋${q.es}` : ''} ${nameOf(q.id)}` : `ざんねん… こたえは <b>${nameOf(q.id)}</b>`;
@@ -1139,6 +1158,6 @@
   if (/[?&#]w(orld)?=w\b/.test(location.href)) st.world = 'w';
   if (typeof S !== 'undefined' && $id('pts')) $id('pts').textContent = S.points;
   home();
-  window.__cz = { st, P, feat, ctEnd, makeCT, answer: k => answer(k, side.querySelector(`.choices [data-arg="${k}"]`)), start, home, minLv, lvOf, destPool, roll, newBoard };
+  window.__cz = { st, P, feat, ctEnd, makeCT, makeCTW, answer: k => answer(k, side.querySelector(`.choices [data-arg="${k}"]`)), start, home, minLv, lvOf, destPool, roll, newBoard };
   document.body.dataset.ready = '1';
 })();
