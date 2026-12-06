@@ -133,7 +133,9 @@
 
   /* ---------- メニュー ---------- */
   const count = (ids, key) => ids.filter(id => (P[key][id] || 0) > 0).length;
+  const navOn = v => { for (const b of document.querySelectorAll('#cnav button')) b.classList.toggle('on', b.dataset.arg === v); };
   function home() {
+    navOn('study');
     st.quiz = null; st.q = null; st.look = null; st.meet = null; st.trip = null; st.pickHome = false; svg.classList.add('pz'); $id('zoomBtns').hidden = false; $id('worldTabs').classList.remove('lock');
     for (const b of document.querySelectorAll('#worldTabs button')) b.classList.toggle('on', b.dataset.world === st.world);
     if (!feat[st.world] || svg.dataset.world !== st.world) { buildMap(st.world); svg.dataset.world = st.world; st.view = null; }
@@ -362,7 +364,7 @@
   const ctTypes = () => (typeof CZTYPES === 'undefined' ? [] : CZTYPES.filter(t => t.world === st.world));
   const ctLeft = T => Math.max(0, 1 - (performance.now() - T.t0) / (T.limit * 1000));
   function testMenu(focus, quiet) {
-    if (!quiet) snd(sTap); st.quiz = null; st.q = null; st.look = null; clearLabels(); $id('worldTabs').classList.remove('lock'); document.body.classList.remove('intest');
+    if (!quiet) snd(sTap); navOn('tests'); st.quiz = null; st.q = null; st.look = null; clearLabels(); $id('worldTabs').classList.remove('lock'); document.body.classList.remove('intest');
     paint(); setView(fullBox());
     side.innerHTML = `<div class="qhead"><span>🏆 ${st.world === 'jp' ? 'にほんの' : 'せかいの'} テスト</span><button data-act="czMenu">もどる</button></div>
       <p class="tip" style="margin:0 0 6px">✏️ れんしゅうで ⭐を ためて、🏆 テストに ごうかくすると とくべつな アイテムが もらえるよ</p>
@@ -1126,6 +1128,13 @@
     czQuit: () => { snd(sTap); const z = st.quiz; if (z && z.ct) return showPop(`<h3>テストを やめる？</h3><div>ここまでの こたえは きろく されないよ</div><div class="btns"><button class="big gray" data-act="close">つづける</button><button class="big" data-act="czCtQuit">やめる</button></div>`); if (z && z.onDone) { st.quiz = null; st.q = null; return z.onDone(false); } try { if (st.quiz && typeof LH !== 'undefined') LH.endSession(); } catch (e) { } if (z && z.step != null) return stepMenu(z.step); home(); },
     czMenu: () => { closePop(); home(); },
     czTests: () => testMenu(),
+    // したの タブ：すごろくの とちゅうは のこして、クイズは おわりに する
+    czNav: v => {
+      closePop(); if (st.trip && st.trip.busy) return;
+      if (st.trip) { P.trip = st.trip; saveP(); }
+      try { if (st.quiz && typeof LH !== 'undefined') LH.endSession(); } catch (e) { }
+      if (v === 'tests') testMenu(); else { snd(sTap); home(); }
+    },
     czCtQuit: () => { closePop(); ctStop(); testMenu(); },
     ctready: a => { const [key, p] = String(a).split('|'); ctReadyPop(key, p === 'p'); },
     ctstart: a => { closePop(); const [key, p] = String(a).split('|'); ctStart(key, p === 'p'); },

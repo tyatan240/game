@@ -25,7 +25,7 @@ header{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-are
 header .ttl{flex:1;font-weight:800;font-size:17px;color:#2b7fa8;text-align:center}
 .hbtn{border:0;background:#fff;border-radius:999px;min-width:44px;height:40px;padding:0 12px;font:inherit;font-weight:800;font-size:15px;color:#2b7fa8;box-shadow:0 2px 0 #9fd9f2}
 .hbtn.pts{display:flex;align-items:center;color:#e0719a;white-space:nowrap}
-main{flex:1;padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+main{flex:1;padding:12px;display:flex;flex-direction:column;gap:12px}
 .card{background:#fff;border-radius:20px;box-shadow:0 3px 0 #d3e9f3;padding:12px}
 .muted{color:#7d95a5;font-size:13px;text-align:center;margin:6px 0}
 
@@ -79,6 +79,10 @@ main{flex:1;padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:f
 .pbtn:disabled{opacity:.4}
 .row{display:grid;grid-template-columns:1fr 2fr;gap:8px}
 .big{border:0;border-radius:18px;padding:14px;font:inherit;font-weight:800;font-size:20px;color:#fff;background:#3ccf8e;box-shadow:0 4px 0 #22a56b}
+.pnav{position:sticky;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-top:3px solid #cdeffd;padding-bottom:env(safe-area-inset-bottom)}
+.pnav button,.pnav a{border:0;background:none;padding:8px 0 10px;font:inherit;font-weight:800;font-size:12px;color:#9ab0bf;display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none}
+.pnav span{font-size:24px}
+.pnav .on{color:#2b7fa8}
 .ttry{text-align:center;font-weight:800;font-size:14px;color:#e0719a}
 .tcard .trow{display:flex;gap:10px;align-items:center;background:#f4fbff;border-radius:16px;padding:10px;margin-top:8px}
 .tcard .trow.pass{background:#eaf8ee}
@@ -339,7 +343,11 @@ const app=$('#app');
 let view='title',cur=0,T=null; // T：🏆テストの とちゅう（null なら ふつうの ステージ）
 const LV=()=>T?T.q:LEVELS[cur];
 
-function render(){app.innerHTML=view==='title'?titleV():playV();if(view==='play')drawRobot(true)}
+function render(){app.innerHTML=(view==='title'?titleV():view==='tests'?testsV():playV())+(T?'':navHTML());if(view==='play')drawRobot(true)}
+// したの タブ（さんすう・こくごと おなじ：べんきょう・テスト・おうち）。テスト ちゅうは かくす
+const navHTML=()=>`<nav class="pnav"><button class="${view==='tests'?'':'on'}" onclick="goTab('title')"><span>✏️</span>べんきょう</button><button class="${view==='tests'?'on':''}" onclick="goTab('tests')"><span>🏆</span>テスト</button><a href="../index.html"><span>🏠</span>おうち</a></nav>`;
+function goTab(v){if(T)return;if(view==='play'){resetRun();try{LH.endSession()}catch(e){}lhIid=null}sfx.tap();view=v;render();window.scrollTo(0,0)}
+function testsV(){return `<header><a class="hbtn" href="../index.html" style="text-decoration:none;display:flex;align-items:center">🏠</a><div class="ttl">🏆 プログラミングの テスト</div>${ptsChip()}</header><main>${testCard()}</main>`}
 
 function titleV(){
  const btn=(lv,i)=>{const lk=!unlocked(i),b=S.best[i]||0;
@@ -349,7 +357,6 @@ function titleV(){
  <main>
  <div class="card hero">${robotSVG(0)}<h1>ピコを うごかそう！</h1><div class="muted">めいれいブロックを ならべて ▶ を おすと、ピコが そのとおりに うごくよ<br>はじめて とった ★ 1つで ⭐${starPts()} ポイント！</div></div>
  <a class="card buildcard" href="build/index.html"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 40 L32 28 L56 40 L32 52 Z" fill="#a6dc78"/><path d="M8 40 L32 52 L32 58 L8 46 Z" fill="#8f6440"/><path d="M56 40 L32 52 L32 58 L56 46 Z" fill="#a5764a"/><path d="M20 30 L32 24 L44 30 L32 36 Z" fill="#e0957a"/><path d="M20 30 L32 36 L32 46 L20 40 Z" fill="#c9574b"/><path d="M44 30 L32 36 L32 46 L44 40 Z" fill="#d9675a"/><path d="M18 31 L32 14 L46 31 L32 24 Z" fill="#e0524f"/></svg><div><b>ロボモコの ブロックタウン</b><span>3Dの せかいで ブロックを つんで おうちを つくろう。ロボットに めいれいも できるよ！</span></div><span class="go">▶</span></a>
- ${testCard()}
  <div class="card"><div class="sec">➡️ ならべて うごかす</div><div class="stages">${a.filter(([l])=>!l.loop&&!l.set).map(([l,i])=>btn(l,i)).join('')}</div></div>
  <div class="card"><div class="sec">🔁 くりかえし</div><div class="stages">${a.filter(([l])=>l.loop&&!l.set).map(([l,i])=>btn(l,i)).join('')}</div></div>
  <div class="card"><div class="sec">🌟 もっと ならべて</div><div class="stages">${a.filter(([l])=>!l.loop&&l.set===2).map(([l,i])=>btn(l,i)).join('')}</div></div>
@@ -663,7 +670,7 @@ function tNext(){
  T.i++;tOpen();
 }
 function tFinish(){
- const t=T,h=hset(),pass=t.ok>=t.need;T=null;resetRun();view='title';try{LH.endSession()}catch(e){}
+ const t=T,h=hset(),pass=t.ok>=t.need;T=null;resetRun();view='tests';try{LH.endSession()}catch(e){}
  let msg='',gain=0,first=false;
  if(t.prac){const bonus=pass?repPts(h.bonus,t.rep):0;gain=bonus;if(h.pracGoal)houseDaily();houseAdd(bonus);render();
   pass?sfx.win():sfx.bonk();
@@ -684,7 +691,7 @@ function tFinish(){
  showPop(msg);
 }
 function tAskQuit(){showPop(`<h3>テストを やめる？</h3><div class="muted">ここまでの こたえは きろく されないよ</div><div class="btns"><button class="big gray" onclick="closePop()">つづける</button><button class="big" onclick="closePop();tQuit()">やめる</button></div>`)}
-function tQuit(){T=null;resetRun();view='title';try{LH.endSession()}catch(e){}render()}
+function tQuit(){T=null;resetRun();view='tests';try{LH.endSession()}catch(e){}render()}
 
 // ===== ポップアップ =====
 function showPop(h){closePop();const d=document.createElement('div');d.className='pop';d.id='pop';d.innerHTML=`<div class="card">${h}</div>`;document.body.appendChild(d)}
@@ -696,7 +703,7 @@ window.__pt={genTest,solve,simulate:(lv,t)=>simulate(parse(lv),parseProg(t)),get
 const HW=(()=>{const m=/[#&]hw=([a-z_]+)\|(\d+)/.exec(location.hash);return m?{mob:m[1],stage:Math.min(LEVELS.length-1,+m[2])}:null})();
 render();
 if(HW&&unlocked(HW.stage))openLv(HW.stage);
-if(/#tests\b/.test(location.hash)){const c=document.querySelector('.tcard');if(c)c.scrollIntoView({block:'start'})}
+if(/#tests\b/.test(location.hash)&&!HW){view='tests';render()}
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('../sw.js').catch(()=>{});
 </script>
 </body>

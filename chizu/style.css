@@ -1,6 +1,12 @@
 /* ちずの へや */
 html,body{margin:0;height:100%;background:#eef7ff;-webkit-user-select:none;user-select:none}
-#cz{display:flex;flex-direction:column;height:100%;padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 8px);box-sizing:border-box}
+body{display:flex;flex-direction:column}
+#cz{display:flex;flex-direction:column;flex:1;min-height:0;padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 8px) 8px calc(env(safe-area-inset-left) + 8px);box-sizing:border-box}
+/* したの タブ（さんすう・こくごと おなじ） */
+nav.cnav{flex:none;grid-template-columns:repeat(3,1fr);border-top-color:#c4dcf0}
+nav.cnav a{text-decoration:none;padding:8px 0 10px;font-weight:800;font-size:12px;color:#b89a9a;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.cnav a span{font-size:24px}
+nav.cnav button.on{color:#3a7ac8}
 .ctop{display:flex;align-items:center;gap:8px;margin-bottom:6px;padding:0;background:none;box-shadow:none}
 .ctitle{flex:1;color:#3a7ac8;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .cbtn{border:0;background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-weight:800;color:#4a6a8a;box-shadow:0 2px 0 #c4dcf0;text-decoration:none;cursor:pointer;white-space:nowrap}

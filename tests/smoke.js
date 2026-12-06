@@ -2297,6 +2297,10 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.goto(B + 'chizu/index.html'); await p.waitForSelector('body[data-ready="1"]');
     await p.evaluate(() => { window.__rec = []; const f = LH.recordAttempt; LH.recordAttempt = a => { __rec.push(a); return f.call(LH, a); }; });
     ok(await p.evaluate(() => !/🏆/.test([...document.querySelectorAll('[data-act=czStart]')].map(b => b.textContent).join(''))), 'まえの クイズには 🏆 を つけない');
+    await p.click('#cnav [data-arg=tests]'); await p.waitForTimeout(100);
+    ok(await p.evaluate(() => document.querySelector('#cnav [data-arg=tests]').classList.contains('on') && !!document.querySelector('#cnav a[href="../index.html"]')), 'したの タブ（べんきょう・テスト・おうち）で テストへ');
+    await p.click('#cnav [data-arg=study]'); await p.waitForTimeout(100);
+    ok(await p.evaluate(() => !!document.querySelector('[data-act=czTests]') && document.querySelector('#cnav [data-arg=study]').classList.contains('on')), 'べんきょう タブで メニューに もどる');
     await p.click('[data-act=czTests]'); await p.waitForTimeout(100);
     ok(await p.evaluate(() => document.querySelectorAll('[data-act=ctready]').length === 8 && !!document.querySelector('[data-act=tlock][data-arg="jplace-2"]')), 'テストの いちらん（ばしょ・めいぶつ × 3。2からは 🔒）');
     const run = async (key, prac, right) => {
@@ -2359,6 +2363,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.goto(B + 'program/index.html#tests'); await p.waitForTimeout(300);
     await p.evaluate(() => { window.__rec = []; const f = LH.recordAttempt; LH.recordAttempt = a => { __rec.push(a); return f.call(LH, a); }; });
     ok(await p.evaluate(() => document.querySelectorAll('.tcard .trow').length === 3 && document.querySelectorAll('.tcard .tbtns button.off').length === 2), 'テストの カード（テスト1〜3。2・3は 🔒）');
+    ok(await p.evaluate(() => { const n = document.querySelectorAll('.pnav button, .pnav a'); if (n.length !== 3 || !n[1].classList.contains('on')) return false; n[0].click(); const a = !document.querySelector('.tcard') && !!document.querySelector('.sbtn'); document.querySelectorAll('.pnav button')[1].click(); return a && !!document.querySelector('.tcard'); }), 'したの タブ（べんきょう・テスト・おうち）');
     ok(await p.evaluate(() => { for (let r = 0; r < 40; r++) for (const k of [0, 1, 2]) for (const q of __pt.genTest(k)) {
         if (!q) return false;
         if (q.kind === 'bug') { if (__pt.simulate(q, q.bug).win || !__pt.simulate(q, q.fix).win) return false; continue; }
@@ -2368,6 +2373,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     const solveNow = async () => { await p.evaluate(() => { const q = __pt.T.q; prog = parseProg(q.kind === 'bug' ? q.fix : q.sol); run(); }); await p.waitForSelector('#pop'); await p.waitForTimeout(80); };
     const h0 = await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('moko-math-v1') || '{}'); return { pts: d.points || 0, prog: (d.daily || {}).prog || 0 }; });
     await p.evaluate(() => tStart(0, 0)); await p.waitForTimeout(100);
+    ok(await p.evaluate(() => !document.querySelector('.pnav')), 'テスト ちゅうは したの タブを かくす');
     ok(await p.evaluate(() => /テスト1 1 \/ 3/.test(document.querySelector('.ttl').textContent) && /あと 2かい/.test(document.querySelector('.ttry').textContent) && /まで/.test(document.querySelector('.counter').textContent) && !/⭐3/.test(document.querySelector('.counter').textContent)), 'テストの がめん（もんだい 1/3・▶ のこり・ブロックの かず。⭐3 は ださない）');
     // 1もんめ：まちがえて 2かい → つぎへ
     for (let i = 0; i < 2; i++) { await p.evaluate(() => { prog = [{ t: 'L' }, { t: 'L' }, { t: 'L' }, { t: 'L' }, { t: 'L' }]; run(); }); await p.waitForSelector('#pop'); await p.waitForTimeout(60);

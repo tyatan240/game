@@ -37,7 +37,7 @@
 - プログラミング（`program/index.html`）は core.js を よまない へや なので、おなじ ルールを ページの なかに もつ（`testCard`・`tReady`・`tStart`・`tEnd`・`tFinish`。おうちの データ `moko-math-v1` の `tests['prog-1〜3']`・`trep.prog`・`points`・`owned`・`daily.prog` を `houseWrite` で かく）。
   - テスト1〜3（3もんの パズル。ごうかく 2・3・3もん）。もんだいは まいかい つくる（`genSeq`・`genLoop`・`genBug`・`genPaint`・`genKey`）。`solve()`（さいたんの うごき）と `simulate()` で とけるか・ブロックの かず（`max`）で できるかを たしかめる。
   - じかん せいげん なし。▶ じっこうは 1もん 2かい まで（2かい しっぱいで こたえの れいを みせて つぎへ）。テスト ちゅうは `T`、ばめんは `LV()`（ふだんは `LEVELS[cur]`）。
-  - ごほうび：ロボの スパナ（`a_wrench`）・ピコの アンテナ（`h_antenna`）・ロボット スーツ（`o_robosuit`）。学習きろく topic `ptest`。`#tests` で テストの カードへ。
+  - ごほうび：ロボの スパナ（`a_wrench`）・ピコの アンテナ（`h_antenna`）・ロボット スーツ（`o_robosuit`）。学習きろく topic `ptest`。`#tests` で テストの がめんへ。したの タブ（✏️ べんきょう＝ステージ・🏆 テスト・🏠 おうち。`navHTML`・`goTab`。view `title`／`tests`）。テスト ちゅうは タブを かくす。
 - おうちの おみせの「🏆 テストで ゲット」（`testInfo()`）：ちず・プログラミングの ごほうびは その へやの テストへ（`chizu/index.html#tests`・`?w=w#tests`・`program/index.html#tests`）。
 
 ### えいご（`eigo/`）
