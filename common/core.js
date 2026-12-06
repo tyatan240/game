@@ -367,7 +367,7 @@ function defState(){return{v:1,t:0,points:0,
   ktypes:Object.fromEntries(KTYPES.map(t=>[t.id,{on:true,pts:t.pts}])),
   etypes:Object.fromEntries(ETYPES.map(t=>[t.id,{on:true,pts:t.pts}])),
   perRound:5,perfect:3,daily:5,sound:true,testScale:1,practiceMul:2,practiceBonus:5,retestPts:10,progPts:3,gachaOn:true,pracGoal:false,gachaCost:100,gachaDaily:0,abcPts:10,goalPts:10,goalAll:50,admin:false,kidsVoice:true},
- lastDay:'',stats:{q:0,ok:0},kstats:{q:0,ok:0},estats:{q:0,ok:0},tests:{},daily:newDaily(''),gacha:{day:'',count:0,pulls:0},looks:{},hw:{},streakGot:[],adminBackup:null,notes:defNotes(),pet:defPet(),book:defBook(),baseRoom:null,roomOwner:null,baseRooms:[],baseRoomMax:2,roomAt:0,kids:{stk:{},maze:0,mz:{}}}}
+ lastDay:'',stats:{q:0,ok:0},kstats:{q:0,ok:0},estats:{q:0,ok:0},tests:{},trep:{},daily:newDaily(''),gacha:{day:'',count:0,pulls:0},looks:{},hw:{},streakGot:[],adminBackup:null,notes:defNotes(),pet:defPet(),book:defBook(),baseRoom:null,roomOwner:null,baseRooms:[],baseRoomMax:2,roomAt:0,kids:{stk:{},maze:0,mz:{}}}}
 // まいにちの えほん：story＝いま よんでいる はなしの ばんごう、open＝ひらいた ページの かず、last＝さいごに ページが ひらいた日、seen＝よんだ ページ、rewarded＝⭐を もらった はなし
 // ---------- へやを ふやす（docs/house-rooms-spec.md）----------
 // へやの しゅるい（2ばんめ から えらぶ）。wall・floor は はじめの かべ・ゆか（もっていなければ クリーム・きの ゆか）
@@ -412,6 +412,7 @@ function merge(d){
  if(d.estats) Object.assign(s.estats,d.estats);
  if(d.daily&&typeof d.daily==='object') s.daily={...s.daily,...d.daily,got:{...(d.daily.got||{})}};
  if(d.tests&&typeof d.tests==='object') s.tests=d.tests;
+ if(d.trep&&typeof d.trep==='object') for(const k in d.trep) if(Array.isArray(d.trep[k])) s.trep[k]=d.trep[k].filter(x=>typeof x==='number');
  if(d.baseRoom&&typeof d.baseRoom==='object'&&typeof d.baseRoom.wall==='string')s.baseRoom={wall:ITEM[d.baseRoom.wall]?d.baseRoom.wall:'w_cream',floor:ITEM[d.baseRoom.floor]?d.baseRoom.floor:'f_wood',furn:Array.isArray(d.baseRoom.furn)?d.baseRoom.furn.filter(i=>ITEM[i]):[]}; // いえの ない キャラの おへや（roomlink.js）
  if(typeof d.roomOwner==='string')s.roomOwner=d.roomOwner;
  if(Array.isArray(d.baseRooms))s.baseRooms=d.baseRooms.map(roomClean); // モコの おうちの 2ばんめ いこうの へや（docs/house-rooms-spec.md）
@@ -1309,6 +1310,24 @@ function catPick(room,ids,ready){   // ready：いま できる もの（えい�
  return{bar:tabs(cs.map(c=>[c.k,c.l]),c.k,'ctab').replace('class="tabs"','class="tabs ctabs"'),ids:c.ids,cur:c.k};
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f)f(b.dataset.arg,b)});
+/* ---------- おなじ テストばかり つづけない（2026-12：かんたんな テストを なんども やって ⭐を ためていた）---------- */
+// おなじ しゅるいの テスト（れんしゅうも）を 1じかんに なんども → 4・5かいめは ⭐ はんぶん、6かいめ からは 1/4。はじめての ごうかくの アイテムは そのまま
+// S.trep＝{ しゅるい: [はじめた じこく…] }（1じかんより まえの ものは けす）
+const REP_WIN=60*60*1000;
+const repList=tid=>((S.trep||{})[tid]||[]).filter(x=>Date.now()-x<REP_WIN);
+const repCount=tid=>repList(tid).length;
+function repMark(tid){if(!S.trep)S.trep={};const now=Date.now();for(const k in S.trep){S.trep[k]=S.trep[k].filter(x=>now-x<REP_WIN);if(!S.trep[k].length)delete S.trep[k]}S.trep[tid]=[...(S.trep[tid]||[]),now];return S.trep[tid].length}
+const repPts=(p,n)=>!n||n<=3?p:n<=5?Math.ceil(p/2):Math.floor(p/4);
+const repLabel=n=>n<=3?'':n<=5?'⭐ はんぶん':'⭐ 1/4';
+// ほかの テストを すすめる ボタン（まだ やっていない もの から）
+function repOthers(tid,types){return types.filter(x=>x.id!==tid).map(x=>({x,n:repCount(x.id),r:Math.random()})).sort((a,b)=>a.n-b.n||a.r-b.r).slice(0,2).map(o=>o.x)}
+function repNoteHTML(tid,n,types){
+ if(n<3)return'';
+ const os=repOthers(tid,types);
+ return `<div class="repnote"><b>🔁 おなじ テストを 1じかんで ${n}かい やったよ</b><div>${n===3?'つぎから ⭐が へっちゃうよ。':n<=5?'いまは ⭐が はんぶんに なっているよ。':'いまは ⭐が すこし しか もらえないよ。'}ほかの テストにも ちょうせん しよう！</div>${os.length?`<div class="repbtns">${os.map(o=>`<button data-act="tsug" data-arg="${o.id}">${o.name}</button>`).join('')}</div>`:''}</div>`}
+const popAdd=h=>{const p=document.querySelector('#ov .pop');if(!p||!h)return;const b=p.querySelectorAll('.btns');b.length?b[0].insertAdjacentHTML('beforebegin',h):p.insertAdjacentHTML('beforeend',h)};
+// テストの まえ：つぎが 4かいめ いじょう なら しらせる
+function repWarn(tid){const n=repCount(tid)+1;if(n<4)return;popAdd(`<div class="repnote"><b>🔁 おなじ テストが つづいているよ</b><div>この テストは 1じかんに ${n}かいめ。${n<=5?'⭐が はんぶんに なるよ':'⭐が 1/4 に なるよ'}。ほかの テストも やってみよう！</div></div>`)}
 /* ---------- まちの じゅうにんの「しゅくだい」（machi/ から #hw=だれ|テスト で くる）---------- */
 // れんしゅうを さいごまで やると S.hw[だれ]＝じこく。まちに もどると おれいを してくれる
 const HW=(()=>{const m=/[#&]hw=([a-z_]+)\|([\w-]+)/.exec(location.hash);return m?{mob:m[1],key:m[2]}:null})();

@@ -2252,6 +2252,45 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 
+  console.log('15h. おなじ テストを みじかい じかんに なんども → ⭐が へる・ほかの テストを すすめる');
+  {
+    const p = await page({ width: 390, height: 844 });
+    await p.goto(B + 'kokugo/index.html'); await p.waitForTimeout(400);
+    const play = async (prac, ok) => {
+      await p.evaluate(() => go('tests')); await p.waitForTimeout(100);
+      await p.click(`[data-act=tready][data-arg="k1yomi-1${prac ? '|p' : ''}"]`); await p.waitForTimeout(80);
+      const warn = await p.evaluate(() => !!document.querySelector('#ov .repnote'));
+      await p.click('#ov [data-act=tstart]');
+      await p.waitForFunction(() => test && test.phase === 'run', null, { timeout: 8000 });
+      const before = await p.evaluate(() => S.points);
+      await p.evaluate(ok => { test.ok = ok; test.i = test.n; test.t0 = performance.now() - test.limit; }, ok);
+      await p.waitForSelector('#ov .pop'); await p.waitForTimeout(80);
+      const r = await p.evaluate(() => ({ pts: S.points, note: !!document.querySelector('#ov .repnote'), btns: document.querySelectorAll('#ov [data-act=tsug]').length, rep: S.trep.k1yomi.length }));
+      return { ...r, gain: r.pts - before, warn };
+    };
+    // れんしゅうの ごうかくライン ボーナス（⭐5）で くらべる
+    const r1 = await play(true, 9); await p.click('#ov [data-act=close] >> nth=0');
+    const r2 = await play(true, 9); await p.click('#ov [data-act=close] >> nth=0');
+    const r3 = await play(true, 9);
+    ok(r1.gain === 5 && r2.gain === 5 && r3.gain === 5 && !r1.note && !r2.note && r3.note && r3.btns === 2, `3かいめ までは ⭐ そのまま、3かいめで おしらせ（${r1.gain},${r2.gain},${r3.gain}）`);
+    await p.click('#ov [data-act=close] >> nth=0');
+    const r4 = await play(true, 9);
+    ok(r4.warn && r4.gain === 3 && r4.note, `4かいめは まえに しらせて ⭐ はんぶん（${r4.gain}）`);
+    await p.click('#ov [data-act=close] >> nth=0');
+    await play(true, 9); await p.click('#ov [data-act=close] >> nth=0');
+    const r6 = await play(true, 9);
+    ok(r6.gain === 1 && r6.rep === 6, `6かいめ からは ⭐ 1/4（${r6.gain}）`);
+    const sug = await p.evaluate(() => document.querySelector('#ov [data-act=tsug]').dataset.arg);
+    await p.click('#ov [data-act=tsug] >> nth=0'); await p.waitForTimeout(150);
+    ok(await p.evaluate(s => view === 'tests' && document.getElementById('ov').classList.contains('hide') && !!document.querySelector(`[data-arg="${s}-1"]`) && s !== 'k1yomi', sug), 'すすめた テストの ボタンで その テストの いちらんへ ' + sug);
+    await p.reload(); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => S.trep.k1yomi.length === 6), 'ひらきなおしても かいすうを おぼえている');
+    await p.evaluate(() => { S.trep.k1yomi = S.trep.k1yomi.map(x => x - 2 * 3600e3); save(); });
+    const r7 = await play(true, 9);
+    ok(r7.gain === 5 && !r7.note, '1じかん たてば もとどおり');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
   console.log('15b. 学習レポート：iPad で IndexedDB の へんじが こない ときも とまらない');
   {
     const ctx = await browser.newContext({ serviceWorkers: 'block' });

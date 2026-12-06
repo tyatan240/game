@@ -246,3 +246,9 @@ h2{font-size:18px;margin:4px 0 10px;color:#c8577f}
 /* テスト ちゅう：したの タブ と 🏠 を かくす（さわって おうちに もどらない ように。やめる は テストの なかの ボタン）*/
 body.intest nav,body.intest #tohub{display:none}
 .tinfo .tquit{border:0;background:#f4ece8;color:#8a7a7a;border-radius:999px;padding:4px 10px;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+
+/* おなじ テストばかり の おしらせ */
+.repnote{background:#fff4d6;border:2px solid #ffc94a;border-radius:14px;padding:8px 10px;margin:8px 0;text-align:left;font-size:14px;line-height:1.6}
+.repnote b{display:block;color:#b77a00}
+.repbtns{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.repbtns button{flex:1 1 40%;border:0;border-radius:12px;padding:8px 6px;font:inherit;font-weight:800;background:#ffe08a;color:#6a4b00;box-shadow:0 3px 0 #e8b94a}

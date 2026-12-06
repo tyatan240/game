@@ -299,13 +299,13 @@ function testReady(arg){
  showPop(`<div class="medal">${prac?'✏️':L.medal}</div><h3>${KTYPE[tid].name}<br>${L.name}${prac?' の れんしゅう':''}</h3>
  <div style="text-align:left;line-height:1.8;margin:8px 0">・もんだい：${L.n}もん<br>・じかん：<b>${testLimit(tid,lv)}びょう</b><br>・まちがえても やりなおしは できないよ<br>${prac?`・せいかい 1もんで <b>⭐${pracPts(tid)}</b>（ふだんの ${S.settings.practiceMul}ばい！）<br>・${passRule(L)}で ボーナス ⭐${S.settings.practiceBonus}`:`・${passRule(L)}で ごうかく`}</div>
  ${prac?'':`<div style="width:90px;margin:0 auto">${thumb(it)}</div><div>ごほうび：<b>${it.name}</b></div>`}
- <div class="btns"><button class="big gray" data-act="close">やめる</button><button class="big ${prac?'sub':''}" data-act="tstart" data-arg="${arg}">スタート！</button></div>`)}
+ <div class="btns"><button class="big gray" data-act="close">やめる</button><button class="big ${prac?'sub':''}" data-act="tstart" data-arg="${arg}">スタート！</button></div>`);repWarn(tid)}
 function stopTest(){clearInterval(tTimer);tTimer=null}
 function startTest(arg){
  closePop();stopTest();
  const [key,p]=arg.split('|'),{tid,lv}=parseKey(key),L=TLV[lv];
  LH.startSession({subject:'kokugo',mode:p==='p'?'testprac':'test'});
- test={key,tid,lv,prac:p==='p',earned:0,n:L.n,need:L.need,limit:testLimit(tid,lv)*1000,i:0,ok:0,cur:null,used:new Set(),pick:-1,lock:false,phase:'count',count:3,msg:'',t0:0};
+ test={key,tid,lv,prac:p==='p',rep:repMark(tid),earned:0,n:L.n,need:L.need,limit:testLimit(tid,lv)*1000,i:0,ok:0,cur:null,used:new Set(),pick:-1,lock:false,phase:'count',count:3,msg:'',t0:0};
  view='test';tNext();render();$('main').scrollTop=0;beep(660,.1);
  tTimer=setInterval(()=>{
   if(!test){stopTest();return}
@@ -332,9 +332,9 @@ function testV(){
 function testPick(i){
  const t=test;if(!t||t.phase!=='run'||t.lock)return;
  const c=t.cur,right=c.choices[i]===c.ans;t.pick=i;
- S.kstats.q++;lhRec(c,i,right,1,t.prac?'testprac':'test',right&&t.prac?pracPts(t.tid):0,t.lv+1);
+ S.kstats.q++;lhRec(c,i,right,1,t.prac?'testprac':'test',right&&t.prac?repPts(pracPts(t.tid),t.rep):0,t.lv+1);
  if(right){t.ok++;S.kstats.ok++;
-  if(t.prac){const pts=pracPts(t.tid);t.earned+=pts;S.points+=pts;t.msg=`⭕ せいかい！ ⭐＋${pts}`}else t.msg='⭕ せいかい！';
+  if(t.prac){const pts=repPts(pracPts(t.tid),t.rep);t.earned+=pts;S.points+=pts;t.msg=`⭕ せいかい！ ⭐＋${pts}`}else t.msg='⭕ せいかい！';
   beep(1046,.08)}
  else{t.msg=`❌ こたえは「${c.ans}」`;sNg()}
  save();t.i++;
@@ -345,7 +345,7 @@ function finishTest(timeout){
  const t=test;if(!t||t.phase==='done')return;
  t.phase='done';stopTest();LH.endSession();
  if(t.prac){
-  const okLine=t.ok>=t.need,bonus=okLine?S.settings.practiceBonus:0;
+  const okLine=t.ok>=t.need,bonus=okLine?repPts(S.settings.practiceBonus,t.rep):0;
   if(S.settings.pracGoal)dailyOf(S).kokugo++; // きょうの もくひょう（⚙️で オンの ときだけ れんしゅうも かぞえる）
   if(bonus){S.points+=bonus}save();view='tests';render();
   okLine?sBuy():sNg();
@@ -354,30 +354,31 @@ function finishTest(timeout){
   <div class="muted">${okLine?'テストなら ごうかく できる ちょうし！🏆':`テストの ごうかくまで あと ${t.need-t.ok}もん！`}</div>
   <div class="btns"><button class="big sub" data-act="tstart" data-arg="${t.key}|p">もういちど</button>${testUnlocked(t.key)?`<button class="big" data-act="tready" data-arg="${t.key}">テストへ 🏆</button>`:''}</div>
   <div class="btns"><button class="big gray" data-act="close">とじる</button></div>${hwDone()?hwBack():''}`);
-  test=null;return}
+  popAdd(repNoteHTML(t.tid,t.rep,enabled()));test=null;return}
  const L=TLV[t.lv],it=testItem(t.key),pass=t.ok>=t.need,st=S.tests[t.key]||{},first=pass&&!st.pass;
  dailyOf(S).kokugo++; // きょうの もくひょう
  S.tests[t.key]={pass:!!(st.pass||pass),best:Math.max(st.best||0,t.ok)};
  // 2かいめ からの ごうかくは ⭐：おなじ せいかい かずの れんしゅうで もらえる ⭐（1もんずつ＋ごうかくライン ボーナス）＋ テストボーナス（＋ぜんもん せいかい）。れんしゅうより かならず テストボーナスぶん おおい
- const agBase=pass&&!first?t.ok*pracPts(t.tid)+(S.settings.practiceBonus||0):0,agTb=pass&&!first?(S.settings.retestPts||0):0,agPf=pass&&!first&&t.ok===t.n?(S.settings.perfect||0):0,again=agBase+agTb+agPf;
+ const agBase=pass&&!first?t.ok*pracPts(t.tid)+(S.settings.practiceBonus||0):0,agTb=pass&&!first?(S.settings.retestPts||0):0,agPf=pass&&!first&&t.ok===t.n?(S.settings.perfect||0):0,again=repPts(agBase+agTb+agPf,t.rep);
  if(first)grantItem(it.id);if(again)S.points+=again
  // ふごうかく（とちゅうで おわり・じかん ぎれ）でも それまでの せいかいぶんの ⭐（ふだんの 1もんぶん × せいかい かず）
- const failPts=pass?0:t.ok*Math.max(1,Math.round(pracPts(t.tid)/(S.settings.practiceMul||1)));if(failPts)S.points+=failPts
+ const failPts=pass?0:repPts(t.ok*Math.max(1,Math.round(pracPts(t.tid)/(S.settings.practiceMul||1))),t.rep);if(failPts)S.points+=failPts
  save();view='tests';render();
  if(pass){sBuy();
   showPop(`<div class="medal">${L.medal}</div><h3>ごうかく！</h3><div>${t.n}もん ちゅう ${t.ok}もん せいかい</div>
   ${first?`<div style="width:110px;margin:8px auto">${it.cat==='furn'||it.cat==='wall'||it.cat==='floor'?thumb(it):charSVG({...S.equip,[it.cat]:it.id},'happy','hop')}</div><div><b>${it.name}</b> を ゲット！</div>
   <div class="btns"><button class="big gray" data-act="close">あとで</button><button class="big" data-act="twear" data-arg="${it.id}">${it.cat==='furn'||it.cat==='wall'||it.cat==='floor'?'おへやを みる':'つけてみる'}</button></div>`
-  :`${again?`<div class="stars" style="margin:8px 0">⭐＋${again}</div><div class="muted">${t.ok===t.n?'ぜんもん せいかい！':'また ごうかく できたね！'}<br>れんしゅうぶん ⭐${agBase} ＋ テストボーナス ⭐${agTb}${agPf?` ＋ ぜんもん ⭐${agPf}`:''}</div>`:''}<div class="btns"><button class="big" data-act="close">OK</button></div>`}`)}
+  :`${again?`<div class="stars" style="margin:8px 0">⭐＋${again}</div><div class="muted">${t.ok===t.n?'ぜんもん せいかい！':'また ごうかく できたね！'}<br>${t.rep>3?'（おなじ テストが つづいたので '+repLabel(t.rep)+'）':`れんしゅうぶん ⭐${agBase} ＋ テストボーナス ⭐${agTb}${agPf?` ＋ ぜんもん ⭐${agPf}`:''}`}</div>`:''}<div class="btns"><button class="big" data-act="close">OK</button></div>`}`)}
  else{sNg();
   showPop(`${charSVG(S.equip,'oops')}<h3>${timeout?'じかん ぎれ！':'ざんねん！'}</h3><div>${timeout?`${t.n}もん ちゅう ${t.i}もん まで こたえて `:''}${t.ok}もん せいかい（ごうかくは ${t.need}もん）</div>${failPts?`<div class="stars" style="margin:8px 0">⭐＋${failPts}</div><div class="muted">せいかい した ぶんの ⭐だよ</div>`:''}<div class="muted">れんしゅう して また ちょうせん しよう！</div>
   <div class="btns"><button class="big gray" data-act="close">とじる</button><button class="big" data-act="tstart" data-arg="${t.key}">もういちど</button></div>`)}
- test=null}
+ popAdd(repNoteHTML(t.tid,t.rep,enabled()));test=null}
 
 Object.assign(ACT,{
  tready:a=>{sTap();testReady(a)},
  tlock:()=>{sNg();showPop(`<h3>🔒</h3><div>まえの テストに ごうかく すると ちょうせん できるよ！</div><div class="btns"><button class="big" data-act="close">OK</button></div>`)},
  tstart:a=>startTest(a),
+ tsug:a=>{sTap();closePop();catFor('kokugo',a);go('tests')},
  ctab:a=>{sTap();catSet('kokugo',a);render();$('main').scrollTop=0},
  tquit:()=>{if(!test)return;sTap();showPop(`<h3>テストを やめる？</h3><div>やめると この テストは さいしょから に なるよ</div><div class="btns"><button class="big" data-act="close">つづける</button><button class="big gray" data-act="tquitok">やめる</button></div>`)},
  tquitok:()=>{stopTest();try{LH.endSession()}catch(e){}test=null;closePop();view='tests';render();$('main').scrollTop=0},

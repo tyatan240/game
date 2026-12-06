@@ -26,6 +26,7 @@
   lastDay:'YYYY-M-D'（ログインボーナス）,
   stats:{q,ok}（さんすう）, kstats:{q,ok}（こくご）, estats:{q,ok}（えいご）,
   tests:{'add1-1':{pass,best}, 'k1yomi-2':{…}, …},
+  trep:{k1yomi:[はじめた時刻…], …},   // 同じ種類のテストを1時間に何回やったか（⭐を減らす・ほかのテストをすすめる。1時間より前は消す）
   gacha:{day,count,pulls},
   daily:{day,sansu,kokugo,eigo,abc,prog,chizu（2026-11 ついか。ない日は 0 と みなす）,got:{sansu,kokugo,eigo,prog,chizu},all}（きょうの もくひょう。day が変わるとリセット）,
   streakGot:[3,7,…]（がんばり カレンダーで もらった れんぞく日数）,
