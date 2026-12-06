@@ -15,7 +15,7 @@ program/build/  ロボモコの ブロックタウン：3Dでブロックを置�
 machi/          モコの まち：2Dの まちづくり（ES Modules＋core.js。まちの そとに すんでいる ところ（ちずの へや）の けしき。まちの おみせ は おへやの おみせと別。machi/README.md）
 eigo/           えいご：「ぼうけん（abc/）」か「べんきょう（練習＋🏆テスト・きょうの ふくしゅう）」を選ぶ部屋。ワールド3・はじめの おと の問題も。core.js ＋ abc のデータ・絵・音声を module で使う
 hajime/         はじめての おべんきょう：ねんちょう むけ（かず・ひらがな・かんがえる 15しゅるい × ★1〜★3・ゆびで たどる めいろ。よみあげ つき。2人目が ねんちょう の とき おべんきょう に でる。docs/kids-profiles-spec.md §7・§9）
-chizu/          ちずの へや：にほん（47都道府県・めいぶつ）と せかい（くに・こっき）の ちずクイズ（地図は Natural Earth から chizu/tools/make-maps.py で生成。おべんきょうの カードから入る。⭐・学習レポート「社会」。docs/chizu-spec.md）
+chizu/          ちずの へや：にほん（47都道府県・めいぶつ）と せかい（くに・こっき）の ちずクイズ＋🏆テスト（にほんの ばしょ・めいぶつ）（地図は Natural Earth から chizu/tools/make-maps.py で生成。おべんきょうの カードから入る。⭐・学習レポート「社会」。docs/chizu-spec.md）
 oekaki/         モコの おえかき：かいた キャラが「おえかきの たまご」→ ペット（core.js＋pet.js。スタンプ stamps.js。docs/oekaki-spec.md）
 dungeon/        モコの イングリッシュダンジョン：英語の名前の ターン制ダンジョン（ES Modules＋core.js。おべんきょうの カードから入る。dungeon/README.md）
 abc/            ABCぼうけん：英語の2Dアドベンチャー（独立モジュール、ES Modules。eigo/ の「ぼうけん」から入る）
