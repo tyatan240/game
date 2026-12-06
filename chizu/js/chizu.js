@@ -1158,6 +1158,7 @@
   if (/[?&#]w(orld)?=w\b/.test(location.href)) st.world = 'w';
   if (typeof S !== 'undefined' && $id('pts')) $id('pts').textContent = S.points;
   home();
+  if (/#tests\b/.test(location.href)) testMenu(null, true);
   window.__cz = { st, P, feat, ctEnd, makeCT, makeCTW, answer: k => answer(k, side.querySelector(`.choices [data-arg="${k}"]`)), start, home, minLv, lvOf, destPool, roll, newBoard };
   document.body.dataset.ready = '1';
 })();

@@ -322,7 +322,11 @@ function shop(){
 const expandPrice=()=>S.baseRoomMax<3?1500:S.baseRoomMax<4?3000:0;
 function expandCard(){const p=expandPrice();return `<div class="items"><button class="item sp ${p?'':'own'}" data-act="${p?'expand':'go'}" data-arg="home"><svg viewBox="0 0 100 100"><path d="M14 50 L50 18 L86 50 Z" fill="#ff8fb1" stroke="#c84a7a" stroke-width="4" stroke-linejoin="round"/><rect x="22" y="48" width="56" height="40" fill="#fff4e0" stroke="#c8a27a" stroke-width="4"/><rect x="30" y="58" width="14" height="14" fill="#bfe6ff"/><rect x="56" y="58" width="14" height="14" fill="#bfe6ff"/><path d="M76 22 v20 M66 32 h20" stroke="#4ab070" stroke-width="7" stroke-linecap="round"/></svg><div class="n">おうちを ひろげる（${S.baseRoomMax}へや）</div><div class="p">${p?'⭐'+p:'✔ 4へや'}</div></button></div>`}
 function testInfo(key){
- const {tid,lv}=parseKey(key),it=testItem(key),sub=KTYPE[tid]?'k':ETYPE[tid]?'e':'t';
+ const {tid,lv}=parseKey(key),it=testItem(key);
+ if(typeof CZTYPE!=='undefined'&&CZTYPE[tid]){const C=CZTYPE[tid],href=C.room==='chizu'?'chizu/index.html'+(C.world==='w'?'?w=w#tests':'#tests'):'program/index.html#tests';
+  return showPop(`<div style="width:110px;margin:0 auto">${thumb(it)}</div><h3>${it.name}</h3><div>「${C.name}」（${C.room==='chizu'?'ちずの へや':'プログラミング'}）の<br>${TLV[lv].medal} ${TLV[lv].name}に ごうかく すると もらえるよ！</div>
+  <div class="btns"><button class="big gray" data-act="close">とじる</button><a class="big" href="${href}">テストへ 🏆</a></div>`)}
+ const sub=KTYPE[tid]?'k':ETYPE[tid]?'e':'t';
  const T={t:[TYPE,'types','さんすう','sansu'],k:[KTYPE,'ktypes','こくご','kokugo'],e:[ETYPE,'etypes','えいご','eigo']}[sub],on=S.settings[T[1]][tid].on;
  showPop(`<div style="width:110px;margin:0 auto">${thumb(it)}</div><h3>${it.name}</h3><div>「${T[0][tid].name}」（${T[2]}）の<br>${TLV[lv].medal} ${TLV[lv].name}に ごうかく すると もらえるよ！</div>${on?'':'<div class="muted">（いまは この もんだいが オフに なっています）</div>'}
  <div class="btns"><button class="big gray" data-act="close">とじる</button>${on?`<a class="big" href="${T[3]}/index.html#tests">テストへ 🏆</a>`:''}</div>`)}

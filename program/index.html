@@ -79,6 +79,18 @@ main{flex:1;padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:f
 .pbtn:disabled{opacity:.4}
 .row{display:grid;grid-template-columns:1fr 2fr;gap:8px}
 .big{border:0;border-radius:18px;padding:14px;font:inherit;font-weight:800;font-size:20px;color:#fff;background:#3ccf8e;box-shadow:0 4px 0 #22a56b}
+.ttry{text-align:center;font-weight:800;font-size:14px;color:#e0719a}
+.tcard .trow{display:flex;gap:10px;align-items:center;background:#f4fbff;border-radius:16px;padding:10px;margin-top:8px}
+.tcard .trow.pass{background:#eaf8ee}
+.tcard .trow .lbl{flex:1}.tcard .trow small{display:block;color:#7d95a5;font-size:12px;margin-top:2px}
+.tcard .medal{font-size:30px}
+.tbtns{display:flex;gap:6px;margin-top:6px}
+.tbtns button{flex:1;border:0;border-radius:12px;padding:9px 4px;font:inherit;font-weight:800;font-size:14px;background:#ff8fb1;color:#fff;box-shadow:0 3px 0 #e0688f}
+.tbtns button.prac{background:#8fd3a8;box-shadow:0 3px 0 #5fb37f}
+.tbtns button.off{background:#d3dde3;box-shadow:0 3px 0 #b5c2cb}
+.tbtns button:active{transform:translateY(2px);box-shadow:none}
+.trule{text-align:left;line-height:1.8;margin:8px 0;font-size:15px}
+.repnote{background:#fff4e0;border-radius:12px;padding:8px;color:#a8701a;font-size:14px;margin:8px 0}
 .big.gray{background:#b8c7d1;box-shadow:0 4px 0 #94a6b2}
 .big.blue{background:#5bbbe6;box-shadow:0 4px 0 #3c98c2}
 .big:disabled{opacity:.5}
@@ -324,7 +336,8 @@ function robotSVG(face=1){
 // ===== がめん =====
 const $=s=>document.querySelector(s);
 const app=$('#app');
-let view='title',cur=0;
+let view='title',cur=0,T=null; // T：🏆テストの とちゅう（null なら ふつうの ステージ）
+const LV=()=>T?T.q:LEVELS[cur];
 
 function render(){app.innerHTML=view==='title'?titleV():playV();if(view==='play')drawRobot(true)}
 
@@ -336,6 +349,7 @@ function titleV(){
  <main>
  <div class="card hero">${robotSVG(0)}<h1>ピコを うごかそう！</h1><div class="muted">めいれいブロックを ならべて ▶ を おすと、ピコが そのとおりに うごくよ<br>はじめて とった ★ 1つで ⭐${starPts()} ポイント！</div></div>
  <a class="card buildcard" href="build/index.html"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 40 L32 28 L56 40 L32 52 Z" fill="#a6dc78"/><path d="M8 40 L32 52 L32 58 L8 46 Z" fill="#8f6440"/><path d="M56 40 L32 52 L32 58 L56 46 Z" fill="#a5764a"/><path d="M20 30 L32 24 L44 30 L32 36 Z" fill="#e0957a"/><path d="M20 30 L32 36 L32 46 L20 40 Z" fill="#c9574b"/><path d="M44 30 L32 36 L32 46 L44 40 Z" fill="#d9675a"/><path d="M18 31 L32 14 L46 31 L32 24 Z" fill="#e0524f"/></svg><div><b>ロボモコの ブロックタウン</b><span>3Dの せかいで ブロックを つんで おうちを つくろう。ロボットに めいれいも できるよ！</span></div><span class="go">▶</span></a>
+ ${testCard()}
  <div class="card"><div class="sec">➡️ ならべて うごかす</div><div class="stages">${a.filter(([l])=>!l.loop&&!l.set).map(([l,i])=>btn(l,i)).join('')}</div></div>
  <div class="card"><div class="sec">🔁 くりかえし</div><div class="stages">${a.filter(([l])=>l.loop&&!l.set).map(([l,i])=>btn(l,i)).join('')}</div></div>
  <div class="card"><div class="sec">🌟 もっと ならべて</div><div class="stages">${a.filter(([l])=>!l.loop&&l.set===2).map(([l,i])=>btn(l,i)).join('')}</div></div>
@@ -353,32 +367,32 @@ let P,prog,target,running=false,pos,face,got,vis,sel=null,timer=null;
 let lhIid=null,lhTry=0;
 const progTopic=i=>LEVELS[i].kind||(i<6?'seq':i<12?'loop':i<20?'seq2':'loop2');
 const progText=()=>prog.map(b=>b.t==='loop'?`🔁${b.n}[${b.body.map(c=>labT(c.t)).join('')}]`:labT(b.t)).join(' ');
-function lhRun(win,stars,earn){if(!lhIid)return;lhTry++;LH.recordAttempt({questionInstanceId:lhIid,questionKey:'prog:stage-'+(cur+1),subject:'prog',topic:progTopic(cur),skill:LEVELS[cur].kind||(LEVELS[cur].loop?'loop':'sequence'),difficulty:cur+1,mode:'stage',questionText:`ステージ ${cur+1}（${LEVELS[cur].hint}）`,correctAnswer:isBug()?'まちがいを 1かいで なおす':`ゴール（⭐3は ${LEVELS[cur].par}こ）`,userAnswer:isBug()?`${changes()}かい なおした：${progText()}`:`${count()}こ：${progText()}`,isCorrect:!!win,attemptNumber:lhTry,earnedStars:earn||0,params:{stage:cur,stars:stars||0}})}
+function lhRun(win,stars,earn){if(!lhIid||T)return;lhTry++;LH.recordAttempt({questionInstanceId:lhIid,questionKey:'prog:stage-'+(cur+1),subject:'prog',topic:progTopic(cur),skill:LV().kind||(LV().loop?'loop':'sequence'),difficulty:cur+1,mode:'stage',questionText:`ステージ ${cur+1}（${LV().hint}）`,correctAnswer:isBug()?'まちがいを 1かいで なおす':`ゴール（⭐3は ${LV().par}こ）`,userAnswer:isBug()?`${changes()}かい なおした：${progText()}`:`${count()}こ：${progText()}`,isCorrect:!!win,attemptNumber:lhTry,earnedStars:earn||0,params:{stage:cur,stars:stars||0}})}
 function openLv(i){cur=i;P=parse(LEVELS[i]);prog=LEVELS[i].kind==='bug'?clone(LEVELS[i].bugProg):[];target=null;sel=null;view='play';resetRun();render();sfx.tap();LH.startSession({subject:'prog',mode:'stage'});lhIid=LH.newInstance();lhTry=0;LH.begin(lhIid)}
 function resetRun(){clearTimeout(timer);running=false;pos=[...P.s];face=1;got=new Set();vis=newSt(P)}
-const isBug=()=>LEVELS[cur].kind==='bug';
+const isBug=()=>LV().kind==='bug';
 // むしとり：もとの プログラムから いくつ かえたか
-function changes(){const o=LEVELS[cur].bugProg;let n=0;o.forEach((b,i)=>{const c=prog[i];
+function changes(){const o=LV().bugProg;let n=0;o.forEach((b,i)=>{const c=prog[i];
  if(b.t==='loop'){if(c.n!==b.n)n++;b.body.forEach((x,j)=>{if(c.body[j].t!==x.t)n++})}else if(c.t!==b.t)n++});return n}
-const isFixed=(i,j)=>{const o=LEVELS[cur].bugProg[i];return j===undefined?o.t!=='loop'&&o.t!==prog[i].t:o.body[j].t!==prog[i].body[j].t};
+const isFixed=(i,j)=>{const o=LV().bugProg[i];return j===undefined?o.t!=='loop'&&o.t!==prog[i].t:o.body[j].t!==prog[i].body[j].t};
 function count(){return prog.reduce((n,b)=>n+(b.t==='loop'?1+b.body.length:1),0)}
 
 function playV(){
- const lv=LEVELS[cur],cs=[];
+ const lv=LV(),cs=[];
  for(let y=0;y<P.H;y++)for(let x=0;x<P.W;x++){const c=P.g[y][x];
   cs.push(cellHTML(x,y))}
  const n=count(),bug=isBug(),paint=isPaint(P),kinds=new Set(lv.map.join(''));
  const leg=[kinds.has('k')&&`<span>${TILE.key} かぎ</span>`,kinds.has('D')&&`<span>${TILE.door} とびら</span>`,kinds.has('o')&&`<span>${TILE.sw} スイッチ</span>`,kinds.has('=')&&`<span>${TILE.bridge} はし</span>`].filter(Boolean).join('');
- return `<header><button class="hbtn" onclick="back()">◀</button><div class="ttl">${lv.kind?`${KN[lv.kind]} ${LEVELS.filter((l,i)=>l.kind===lv.kind&&i<=cur).length}`:`ステージ ${cur+1}`}</div>${ptsChip()}</header>
+ return `<header><button class="hbtn" onclick="back()">◀</button><div class="ttl">${T?`${T.prac?'✏️ れんしゅう':TLVP[T.lvi].medal+' '+TLVP[T.lvi].name} ${T.i+1} / ${T.n}`:lv.kind?`${KN[lv.kind]} ${LEVELS.filter((l,i)=>l.kind===lv.kind&&i<=cur).length}`:`ステージ ${cur+1}`}</div>${ptsChip()}</header>
  <main class="play"><div class="colL">
- <div class="hint">${lv.hint}</div>${paint?`<div class="muted" style="margin:0">おてほん：<b style="color:${lv.color}">${lv.name}</b>（てんてんの マスを ぬってね）</div>`:''}
+ ${T?`<div class="ttry">▶ じっこうは あと <b>${2-T.tries}かい</b>　⭕ ${T.ok}</div>`:''}<div class="hint">${lv.hint}</div>${paint?`<div class="muted" style="margin:0">おてほん：<b style="color:${lv.color}">${lv.name}</b>（てんてんの マスを ぬってね）</div>`:''}
  <div class="boardwrap" id="bw" style="max-width:${P.H>P.W?Math.round(P.W/P.H*100)+'%':'100%'};--ar:${(P.W/P.H).toFixed(3)}">
   <div class="board" id="board" style="grid-template-columns:repeat(${P.W},1fr)${lv.color?`;--pc:${lv.color};--pcl:${lv.color}55`:''}">${cs.join('')}</div>
   <div class="robot" id="robot"></div>
  </div>${leg?`<div class="legend">${leg}</div>`:''}
 </div><div class="colR">
  <div class="card">
-  <div class="counter"><span>プログラム</span>${bug?`<span>なおした かず <b>${changes()}</b>　⭐3 は 1かい で</span>`:`<span>ブロック <b class="${n>lv.max?'over':''}">${n}</b> / ${lv.max}　⭐3 は ${lv.par} こ</span>`}</div>
+  <div class="counter"><span>プログラム</span>${bug?`<span>なおした かず <b>${changes()}</b>${T?'':'　⭐3 は 1かい で'}</span>`:`<span>ブロック <b class="${n>lv.max?'over':''}">${n}</b> / ${lv.max}${T?' まで':`　⭐3 は ${lv.par} こ`}</span>`}</div>
   ${bug?`<div class="bugtip">${sel?'ただしい やじるしを したの ボタンで えらんでね':'まちがって いる ブロックを タップしてね'}</div>`:''}
   <div class="prog ${target===null&&lv.loop&&!bug?'target':''}" onclick="setTarget(event,-1)" id="prog">${progHTML()}</div>
  </div>
@@ -403,13 +417,13 @@ function progHTML(){
   const bug=isBug(),cls=(t,i,j)=>`blk${t==='P'?' paint':''}${bug&&isFixed(i,j)?' fixed':''}${bug&&sel&&sel[0]===i&&sel[1]===j?' sel':''}`;
   if(b.t!=='loop')return `<button class="${cls(b.t,i)}" id="b${i}" onclick="del(event,${i})">${lab(b.t)}</button>`;
   return `<div class="loopbox ${target===i&&!bug?'target':''}" id="b${i}" onclick="setTarget(event,${i})">
-   <button class="loophd ${bug&&b.n!==LEVELS[cur].bugProg[i].n?'fixed':''}" onclick="cycle(event,${i})">🔁 ${b.n}かい</button>
+   <button class="loophd ${bug&&b.n!==LV().bugProg[i].n?'fixed':''}" onclick="cycle(event,${i})">🔁 ${b.n}かい</button>
    ${b.body.map((c,j)=>`<button class="${cls(c.t,i,j)}" id="b${i}_${j}" onclick="del(event,${i},${j})">${lab(c.t)}</button>`).join('')}
    ${b.body.length?'':`<span class="slot">${target===i?'ここに はいるよ':'タップで えらぶ'}</span>`}
    ${bug?'':`<button class="loopx" onclick="del(event,${i})">✕</button>`}</div>`}).join('');
 }
 function refresh(){if(!running){const sc=window.scrollY;render();window.scrollTo(0,sc)}}
-function full(){if(count()>=LEVELS[cur].max){sfx.bonk();flash('これいじょう おけないよ');return true}return false}
+function full(){if(count()>=LV().max){sfx.bonk();flash('これいじょう おけないよ');return true}return false}
 function add(k){if(running)return;
  if(isBug()){if(!sel){sfx.bonk();flash('なおす ブロックを さきに タップしてね');return}
   sfx.tap();stopIfMoved();const b=sel[1]===undefined?prog[sel[0]]:prog[sel[0]].body[sel[1]];b.t=k;sel=null;refresh();return}
@@ -426,10 +440,10 @@ function undo(){if(running)return;stopIfMoved();
  if(target!==null&&prog[target]&&prog[target].body.length){prog[target].body.pop()}
  else if(prog.length){prog.pop();if(target!==null&&target>=prog.length)target=null}
  sfx.tap();refresh()}
-function bugReset(){if(running)return;prog=clone(LEVELS[cur].bugProg);sel=null;stopIfMoved();sfx.tap();refresh()}
+function bugReset(){if(running)return;prog=clone(LV().bugProg);sel=null;stopIfMoved();sfx.tap();refresh()}
 function clearAll(){if(running)return;prog=[];target=null;stopIfMoved();sfx.tap();refresh()}
 function stopIfMoved(){if(pos[0]!==P.s[0]||pos[1]!==P.s[1]||got.size||vis.paint.size||vis.sw||vis.keyGot.size){resetRun()}}
-function back(){resetRun();view='title';render();LH.endSession();lhIid=null}
+function back(){if(T)return tAskQuit();resetRun();view='title';render();LH.endSession();lhIid=null}
 function stop(){resetRun();render()}
 
 function drawRobot(instant){
@@ -465,7 +479,7 @@ function updCell(x,y,extra){const el=$('#c'+x+'_'+y);if(!el)return;el.outerHTML=
 
 function run(){
  if(running||!prog.length)return;
- if(!isBug()&&count()>LEVELS[cur].max){flash('ブロックが おおすぎるよ');return}
+ if(!isBug()&&count()>LV().max){flash('ブロックが おおすぎるよ');return}
  resetRun();target=null;sel=null;render();running=true;
  document.querySelectorAll('.pal button,.big').forEach(b=>{if(!b.classList.contains('gray'))b.disabled=true});
  const r=simulate(P,prog);let k=0;
@@ -487,7 +501,8 @@ function run(){
 function end(win,msg,r){
  running=false;document.querySelectorAll('.run').forEach(e=>e.classList.remove('run'));
  document.querySelectorAll('.pal button,.big').forEach(b=>b.disabled=false);
- const lv=LEVELS[cur];
+ const lv=LV();
+ if(T)return tEnd(win,msg,r);
  if(!win){lhRun(false);
   const left=P.stars.length-got.size,bug=isBug();
   showPop(`<div style="font-size:48px">${bug?'🐞':'🤔'}</div><h3>${msg}</h3><div class="muted">${isPaint(P)&&r&&r.left&&!msg.includes('ない ところ')?`あと ${r.left}マス ぬろう。`:''}${!isPaint(P)&&left&&msg.includes('とどか')?`⭐ が あと ${left}こ のこってるよ。`:''}${bug?(changes()?'まだ まちがいが あるかも。':'どの ブロックが まちがいかな？')+'ブロックを タップして なおそう':'ブロックを なおして もういちど！'}</div>
@@ -509,15 +524,179 @@ function end(win,msg,r){
   <button class="big gray" onclick="closePop();back()">ステージ いちらん</button></div>`),700);
 }
 
+// ===== 🏆テスト（3もんの パズル。さんすう・こくご・えいご・ちず と おなじ ルール。じかん せいげん なし）=====
+// もんだいは まいかい ランダムに つくり、とけるか（ブロックの かずで できるか）を たしかめてから だす。
+// テスト1：ならべる 3もん／テスト2：ならべる・くりかえし・むしとり／テスト3：くりかえし・いろぬり・かぎと とびら
+// ▶ じっこうは 1もん 2かい まで。ごうかくで ごほうび（ITEMS の test:'prog-1〜3'）。きろくは おうちの データ（moko-math-v1 の tests・trep・points）
+const TLVP=[{medal:'🥉',name:'テスト1',need:2,what:'ならべて うごかす'},{medal:'🥈',name:'テスト2',need:3,what:'ならべる・くりかえし・むしとり'},{medal:'🥇',name:'テスト3',need:3,what:'くりかえし・いろぬり・かぎと とびら'}];
+const PITEM=['ロボの スパナ','ピコの アンテナ','ロボット スーツ'];
+const PPTS=4; // れんしゅうで 1もん とけた ときの ⭐ の もと（× れんしゅう ばいりつ）
+const hset=()=>{const s=houseGet().settings||{};const n=(k,d)=>typeof s[k]==='number'?s[k]:d;return {mul:n('practiceMul',2),bonus:n('practiceBonus',5),retest:n('retestPts',10),perfect:n('perfect',3),pracGoal:!!s.pracGoal,admin:!!s.admin}};
+const tState=k=>((houseGet().tests||{})['prog-'+(k+1)])||{};
+const tOpenLv=k=>k===0||!!tState(k-1).pass||hset().admin;
+// おなじ テストを みじかい じかんに なんども（core.js の repMark・repPts と おなじ）
+const REP_WIN=3600e3;
+const repPts=(p,n)=>!n||n<=3?p:n<=5?Math.ceil(p/2):Math.floor(p/4);
+const repNow=()=>{const now=Date.now();return ((houseGet().trep||{}).prog||[]).filter(x=>now-x<REP_WIN).length};
+function repMark(){let n=0;houseWrite(d=>{const now=Date.now();d.trep=d.trep||{};for(const k in d.trep){d.trep[k]=(d.trep[k]||[]).filter(x=>now-x<REP_WIN);if(!d.trep[k].length)delete d.trep[k]}d.trep.prog=[...(d.trep.prog||[]),now];n=d.trep.prog.length});return n}
+const repLabel=n=>n<=3?'':n<=5?'⭐は はんぶん':'⭐は 1/4';
+
+function testCard(){
+ return `<div class="card tcard"><div class="sec">🏆 テスト（3もんの パズル）</div><div class="muted" style="text-align:left;margin:0">✏️ れんしゅうで ⭐を ためて、🏆 テストに ごうかくすると とくべつな アイテム！ じかんは きにしなくて いいよ</div>
+ ${TLVP.map((L,k)=>{const st=tState(k),open=tOpenLv(k);return `<div class="trow ${st.pass?'pass':''}"><div class="medal">${L.medal}</div><div class="lbl"><b>${L.name}　<span style="color:#e0719a">${PITEM[k]}</span></b>
+  <small>${L.what}　3もん ／ ${L.need===3?'ぜんもん':L.need+'もん いじょう'} できたら ごうかく</small><small>${st.pass?'✔ ごうかく ずみ！':open?(st.best!=null?'さいこう：'+st.best+'もん':'ちょうせん できるよ！'):'🔒 まえの テストに ごうかく すると ひらくよ'}</small>
+  <div class="tbtns"><button class="prac" onclick="tReady(${k},1)">✏️ れんしゅう ⭐×${hset().mul}</button><button class="${open?'':'off'}" onclick="${open?`tReady(${k},0)`:'tLock()'}">🏆 テスト</button></div></div></div>`}).join('')}</div>`;
+}
+function tLock(){sfx.bonk();showPop(`<h3>🔒</h3><div>まえの テストに ごうかく すると ちょうせん できるよ！</div><div class="btns"><button class="big" onclick="closePop()">OK</button></div>`)}
+function tReady(k,prac){
+ sfx.tap();const L=TLVP[k],h=hset(),n=repNow()+1;
+ showPop(`<div style="font-size:44px">${prac?'✏️':L.medal}</div><h3>${L.name}${prac?' の れんしゅう':''}</h3>
+ <div class="trule">・パズル：3もん（${L.what}）<br>・ブロックの かずに きまりが あるよ<br>・▶ じっこうは 1もん 2かい まで<br>・じかんは きにしなくて いいよ<br>${prac?`・1もん とけたら <b>⭐${PPTS*h.mul}</b><br>・${L.need===3?'ぜんもん':L.need+'もん いじょう'}で ボーナス ⭐${h.bonus}`:`・${L.need===3?'ぜんもん':L.need+'もん いじょう'} できたら ごうかく<br>・ごほうび：<b>${PITEM[k]}</b>`}</div>
+ ${n>3?`<div class="repnote">🔁 1じかんに ${n}かいめ だよ。${repLabel(n)}。ほかの へやの テストも やってみよう！</div>`:''}
+ <div class="btns"><button class="big gray" onclick="closePop()">やめる</button><button class="big ${prac?'blue':''}" onclick="closePop();tStart(${k},${prac?1:0})">スタート！</button></div>`);
+}
+
+// --- もんだいを つくる ---
+const rnd=n=>Math.random()*n|0, rpick=a=>a[rnd(a.length)];
+// プログラムに なおせる さいたんの うごき（'RRDP' など。とけなければ null）
+function solve(lv){
+ const P=parse(lv),paint=isPaint(P),acts=paint?[...Object.keys(DIR),'P']:Object.keys(DIR);
+ const sk=st=>[st.pos,[...st.got].sort(),[...st.keyGot].sort(),[...st.open].sort(),st.sw,[...st.paint].sort()].join('|');
+ const done=st=>paint?P.tg.every(k=>st.paint.has(k)):st.pos[0]===P.goal[0]&&st.pos[1]===P.goal[1]&&st.got.size===P.stars.length;
+ const cp=st=>({pos:[...st.pos],keys:st.keys,got:new Set(st.got),keyGot:new Set(st.keyGot),open:new Set(st.open),sw:st.sw,paint:new Set(st.paint)});
+ const s0=newSt(P),q=[[s0,'']],seen=new Set([sk(s0)]);
+ while(q.length){const [st,path]=q.shift();if(path.length>16)return null;
+  for(const a of acts){const n=cp(st);
+   if(a==='P'){const k=n.pos.join('_');if(!P.tgS.has(k)||n.paint.has(k))continue;n.paint.add(k)}
+   else if(move1(P,n,a).msg)continue;
+   if(done(n))return path+a;
+   const kk=sk(n);if(!seen.has(kk)){seen.add(kk);q.push([n,path+a])}}}
+ return null;
+}
+const emptyMap=(W,H)=>Array.from({length:H},()=>Array(W).fill('.'));
+const freeCell=(g,W,H)=>{for(let t=0;t<200;t++){const x=rnd(W),y=rnd(H);if(g[y][x]==='.')return [x,y]}return null};
+// ならべる：かべ・⭐ つきの めいろ
+function genSeq(W,H,wall,stars,lo,hi,extra){
+ for(let t=0;t<400;t++){const g=emptyMap(W,H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(Math.random()<wall)g[y][x]='#';
+  const s=freeCell(g,W,H);if(!s)continue;g[s[1]][s[0]]='S';const e=freeCell(g,W,H);if(!e)continue;g[e[1]][e[0]]='G';
+  for(let i=0;i<stars;i++){const c=freeCell(g,W,H);if(c)g[c[1]][c[0]]='*'}
+  const lv={map:g.map(r=>r.join(''))},sol=solve(lv);if(!sol||sol.length<lo||sol.length>hi)continue;
+  return {...lv,sol,par:sol.length,max:sol.length+extra,hint:stars?`⭐ を ${stars>1?stars+'こ ':''}とってから 🏁 へ`:'🏁 まで いこう'}}
+ return {map:['S...G'],sol:'RRRR',par:4,max:4+extra,hint:'🏁 まで いこう'};
+}
+// くりかえし：おなじ うごきの くりかえしで できる みち（⭐ を とおりみちに おく）
+function genLoop(big){
+ const units=big?['RD','DR','RRD','RDD','UR','RU','RRU','DRR']:['R','RD','DR','UR','RU'];
+ for(let t=0;t<200;t++){const u=rpick(units),k=u==='R'?5+rnd(4):3+rnd(big?3:2);
+  let x=0,y=0,mx=0,my=0,Mx=0,My=0;const path=[[0,0]];
+  for(let i=0;i<k;i++)for(const c of u){x+=DIR[c][0];y+=DIR[c][1];path.push([x,y]);mx=Math.min(mx,x);my=Math.min(my,y);Mx=Math.max(Mx,x);My=Math.max(My,y)}
+  const W=Mx-mx+1+(big&&u!=='R'?1:0),H=My-my+1;if(W>9||H>7)continue;
+  const g=emptyMap(W,H),at=([a,b])=>[a-mx,b-my];
+  const [sx,sy]=at(path[0]);g[sy][sx]='S';const [gx,gy]=at(path[path.length-1]);g[gy][gx]='G';
+  if(u!=='R')for(let i=1;i<k;i++){const [a,b]=at(path[i*u.length]);g[b][a]='*'}
+  const want=`${k}(${u})`,lv={map:g.map(r=>r.join('')),loop:true};
+  if(!simulate(parse(lv),parseProg(want)).win)continue;
+  const par=1+u.length;return {...lv,sol:want,par,max:par+1,hint:u==='R'?'🔁 で みじかく しよう':'おなじ うごきを 🔁 で くりかえそう'}}
+ return {map:['S......G'],loop:true,sol:'7(R)',par:2,max:3,hint:'🔁 で みじかく しよう'};
+}
+// むしとり：ただしい プログラムの 1つを まちがいに する
+function genBug(){
+ for(let t=0;t<100;t++){const b=genSeq(5,4,.18,rnd(2),4,7,0),a=b.sol.split(''),i=rnd(a.length),o=a[i];
+  a[i]=rpick(Object.keys(DIR).filter(d=>d!==o));const bug=a.join('');
+  if(simulate(parse(b),parseProg(bug)).win)continue;
+  return {map:b.map,kind:'bug',bug,bugProg:parseProg(bug),fix:b.sol,par:1,max:99,hint:'まちがいが 1つ あるよ。なおして ▶'}}
+}
+// いろぬり：つながった かたちを ぬる
+const PCOL=['#ff7aa8','#4ab3f4','#3ccf8e','#ffb020','#a27cf0','#ff5a7a'];
+function genPaint(){
+ for(let t=0;t<200;t++){const W=4+rnd(2),H=4,g=emptyMap(W,H),n=4+rnd(3);let c=[rnd(W),rnd(H)];const set=new Set([c.join('_')]);
+  for(let i=0;i<60&&set.size<n;i++){const d=DIR[rpick(Object.keys(DIR))],nx=c[0]+d[0],ny=c[1]+d[1];if(nx<0||ny<0||nx>=W||ny>=H)continue;c=[nx,ny];set.add(c.join('_'))}
+  for(const k of set){const [x,y]=k.split('_').map(Number);g[y][x]='p'}
+  const s=[rnd(W),rnd(H)];g[s[1]][s[0]]=g[s[1]][s[0]]==='p'?'P':'S';
+  const lv={map:g.map(r=>r.join('')),kind:'paint',color:rpick(PCOL),name:'かたち'},sol=solve(lv);if(!sol||sol.length>13)continue;
+  return {...lv,sol,par:sol.length,max:sol.length+2,hint:'🖌 ぬる で、てんてんの マスを ぜんぶ ぬろう'}}
+}
+// かぎと とびら：ステージの かたちを うらがえして つかう
+function genKey(){
+ const base=LEVELS.filter(l=>l.kind==='key');
+ for(let t=0;t<50;t++){const b=rpick(base);let m=b.map.slice();if(Math.random()<.5)m=m.map(r=>r.split('').reverse().join(''));if(Math.random()<.5)m=m.reverse();
+  const lv={map:m,kind:'key'},sol=solve(lv);if(!sol)continue;return {...lv,sol,par:sol.length,max:sol.length+2,hint:b.hint}}
+}
+function genTest(k){
+ if(k===0)return [genSeq(4,4,.15,0,4,6,3),genSeq(5,4,.2,1,5,9,3),genSeq(5,5,.2,2,7,12,3)];
+ if(k===1)return [genSeq(5,5,.2,1,6,10,2),genLoop(false),genBug()];
+ return [genLoop(true),genPaint(),genKey()];
+}
+
+// --- すすめかた ---
+function tStart(k,prac){
+ const L=TLVP[k];if(!prac&&!tOpenLv(k))return;
+ T={lvi:k,prac:!!prac,i:0,n:3,need:L.need,ok:0,miss:0,tries:0,earned:0,rep:repMark(),qs:genTest(k),key:'prog-'+(k+1)};
+ LH.startSession({subject:'prog',mode:prac?'testprac':'test'});tOpen();
+}
+function tOpen(){
+ T.q=T.qs[T.i];T.tries=0;cur=0;P=parse(T.q);prog=T.q.kind==='bug'?clone(T.q.bugProg):[];target=null;sel=null;view='play';resetRun();render();
+ T.iid=LH.newInstance();LH.begin(T.iid);
+}
+function tRec(win){try{const q=T.q;LH.recordAttempt({questionInstanceId:T.iid,questionKey:`prog:test:${q.kind||(q.loop?'loop':'seq')}`,subject:'prog',topic:'ptest',skill:q.kind||(q.loop?'loop':'sequence'),difficulty:T.lvi+1,mode:T.prac?'testprac':'test',
+ questionText:`${TLVP[T.lvi].name} ${T.i+1}もんめ（${q.hint}）`,correctAnswer:q.kind==='bug'?'まちがいを なおす':`${q.max}こ までの ブロックで`,userAnswer:`${count()}こ：${progText()}`,isCorrect:!!win,attemptNumber:T.tries+1,earnedStars:win&&T.prac?repPts(PPTS*hset().mul,T.rep):0,params:{test:T.key,q:T.i}})}catch(e){}}
+function tEnd(win,msg,r){
+ tRec(win);const last=T.i>=T.n-1;
+ if(win){T.ok++;const earn=T.prac?repPts(PPTS*hset().mul,T.rep):0;if(earn){T.earned+=earn;houseAdd(earn)}
+  $('#robot').classList.add('yay');sfx.win();
+  setTimeout(()=>showPop(`<div style="font-size:48px">⭕</div><h3>できた！</h3>${earn?`<div style="font-weight:800;font-size:20px;color:#e0719a">⭐＋${earn}</div>`:''}<div class="muted">ブロック ${count()}こ で できたよ</div>
+   <div class="btns"><button class="big" onclick="closePop();tNext()">${last?'けっかを みる':'つぎの もんだい ▶'}</button></div>`),600);return}
+ T.tries++;
+ if(T.tries<2){showPop(`<div style="font-size:48px">🤔</div><h3>${msg}</h3><div class="muted">▶ じっこうは あと 1かい できるよ。プログラムを なおしてみよう</div>
+  <div class="btns"><button class="big blue" onclick="closePop();stop()">なおす</button></div>`);return}
+ T.miss++;sfx.bonk();
+ showPop(`<div style="font-size:48px">💦</div><h3>ざんねん…</h3><div class="muted">${msg}<br>こたえの れい：${T.q.kind==='bug'?'':''}${solText(T.q)}</div>
+  <div class="btns"><button class="big" onclick="closePop();tNext()">${last||(!T.prac&&T.miss>T.n-T.need)?'けっかを みる':'つぎの もんだい ▶'}</button></div>`);
+}
+// こたえの れい（やじるしで）
+function solText(q){const t=q.kind==='bug'?null:q.sol;if(!t)return 'まちがいを みつけて、ただしい やじるしに しよう';
+ return parseProg(t).map(b=>b.t==='loop'?`🔁${b.n}かい[${b.body.map(c=>labT(c.t)).join('')}]`:labT(b.t)).join(' ')}
+function tNext(){
+ if(!T)return;
+ if(T.i>=T.n-1||(!T.prac&&T.miss>T.n-T.need))return tFinish();
+ T.i++;tOpen();
+}
+function tFinish(){
+ const t=T,h=hset(),pass=t.ok>=t.need;T=null;resetRun();view='title';try{LH.endSession()}catch(e){}
+ let msg='',gain=0,first=false;
+ if(t.prac){const bonus=pass?repPts(h.bonus,t.rep):0;gain=bonus;if(h.pracGoal)houseDaily();houseAdd(bonus);render();
+  pass?sfx.win():sfx.bonk();
+  msg=`<div style="font-size:48px">✏️</div><h3>れんしゅう おわり！</h3><div>3もん ちゅう ${t.ok}もん できたよ</div><div class="stars" style="font-size:26px;margin:6px 0">⭐＋${t.earned+bonus}${bonus?` <small style="font-size:14px">（ボーナス＋${bonus}）</small>`:''}</div><div class="muted">${pass?'テストなら ごうかく できる ちょうし！🏆':`テストの ごうかくまで あと ${t.need-t.ok}もん！`}</div>
+   <div class="btns"><button class="big blue" onclick="closePop();tStart(${t.lvi},1)">もういちど</button>${tOpenLv(t.lvi)?`<button class="big" onclick="closePop();tReady(${t.lvi},0)">テストへ 🏆</button>`:''}<button class="big gray" onclick="closePop()">とじる</button></div>`}
+ else{
+  const d=houseWrite(d=>{d.tests=d.tests||{};const st=d.tests[t.key]||{};first=pass&&!st.pass;d.tests[t.key]={pass:!!(st.pass||pass),best:Math.max(st.best||0,t.ok)};
+   if(first){const id=['a_wrench','h_antenna','o_robosuit'][t.lvi];d.owned=d.owned||[];if(!d.owned.includes(id))d.owned.push(id);if(d.settings&&d.settings.admin&&Array.isArray(d.adminBackup)&&!d.adminBackup.includes(id))d.adminBackup.push(id)}
+   if(pass&&!first)gain=repPts(t.ok*PPTS*h.mul+h.bonus+h.retest+(t.ok===t.n?h.perfect:0),t.rep);
+   if(!pass)gain=repPts(t.ok*PPTS,t.rep);
+   d.points=(d.points||0)+gain});
+  houseDaily();render();pass?sfx.win():sfx.bonk();
+  msg=pass?`<div style="font-size:48px">${TLVP[t.lvi].medal}</div><h3>ごうかく！</h3><div>3もん ちゅう ${t.ok}もん できたよ</div>${first?`<div style="font-weight:800;font-size:20px;color:#e0719a;margin:6px 0">🎁 ${PITEM[t.lvi]} を ゲット！</div><div class="muted">おうちの きせかえで つけてみよう</div>`:gain?`<div class="stars" style="font-size:26px;margin:6px 0">⭐＋${gain}</div>${t.rep>3?`<div class="muted">（おなじ テストが つづいたので ${repLabel(t.rep)}）</div>`:''}`:''}
+   <div class="btns">${first?`<a class="big" href="../index.html#dress" style="text-decoration:none;text-align:center">つけてみる</a>`:''}<button class="big gray" onclick="closePop()">とじる</button></div>`
+   :`<div style="font-size:48px">😢</div><h3>ざんねん！</h3><div>${t.ok}もん できたよ（ごうかくは ${t.need}もん）</div>${gain?`<div class="stars" style="font-size:26px;margin:6px 0">⭐＋${gain}</div><div class="muted">できた ぶんの ⭐だよ</div>`:''}<div class="muted">れんしゅう して また ちょうせん しよう！</div>
+   <div class="btns"><button class="big gray" onclick="closePop()">とじる</button><button class="big" onclick="closePop();tStart(${t.lvi},0)">もういちど</button></div>`}
+ if(t.rep>=3)msg=msg.replace('<div class="btns">',`<div class="repnote">🔁 おなじ テストを 1じかんで ${t.rep}かい やったよ。${t.rep>=3?'ほかの へやの テストにも ちょうせん しよう！':''}</div><div class="btns">`);
+ showPop(msg);
+}
+function tAskQuit(){showPop(`<h3>テストを やめる？</h3><div class="muted">ここまでの こたえは きろく されないよ</div><div class="btns"><button class="big gray" onclick="closePop()">つづける</button><button class="big" onclick="closePop();tQuit()">やめる</button></div>`)}
+function tQuit(){T=null;resetRun();view='title';try{LH.endSession()}catch(e){}render()}
+
 // ===== ポップアップ =====
 function showPop(h){closePop();const d=document.createElement('div');d.className='pop';d.id='pop';d.innerHTML=`<div class="card">${h}</div>`;document.body.appendChild(d)}
 function closePop(){const p=$('#pop');if(p)p.remove()}
-let flT;function flash(t){const h=$('.hint');if(!h)return;clearTimeout(flT);const o=LEVELS[cur].hint;h.textContent=t;h.style.color='#e5484d';clearTimeout(flT);flT=setTimeout(()=>{const hh=$('.hint');if(hh){hh.textContent=o;hh.style.color=''}},1400)}
+let flT;function flash(t){const h=$('.hint');if(!h)return;clearTimeout(flT);const o=LV().hint;h.textContent=t;h.style.color='#e5484d';clearTimeout(flT);flT=setTimeout(()=>{const hh=$('.hint');if(hh){hh.textContent=o;hh.style.color=''}},1400)}
 
 // まちの じゅうにんの しゅくだい（#hw=だれ|ステージばんごう）：その ステージを ひらく
+window.__pt={genTest,solve,simulate:(lv,t)=>simulate(parse(lv),parseProg(t)),get T(){return T},tStart,tEnd:w=>tEnd(w,'テスト'),tNext};
 const HW=(()=>{const m=/[#&]hw=([a-z_]+)\|(\d+)/.exec(location.hash);return m?{mob:m[1],stage:Math.min(LEVELS.length-1,+m[2])}:null})();
 render();
 if(HW&&unlocked(HW.stage))openLv(HW.stage);
+if(/#tests\b/.test(location.hash)){const c=document.querySelector('.tcard');if(c)c.scrollIntoView({block:'start'})}
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('../sw.js').catch(()=>{});
 </script>
 </body>

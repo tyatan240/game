@@ -34,6 +34,11 @@
 
 ### ちず・プログラミングの 🏆テスト（core.js の 共通部分）
 - `CZTYPES`（しゅるい・れんしゅうの ⭐）・`ctReadyPop(key,prac,o)`（はじめる まえ。`o.limit:null` で じかん なし）・`ctListCard(t,o)`（いちらんの カード）・`ctFinish(t,o)`（⭐・はじめての ごうかくで アイテム・もくひょう・けっか）。くわしくは docs/chizu-spec.md §5b。
+- プログラミング（`program/index.html`）は core.js を よまない へや なので、おなじ ルールを ページの なかに もつ（`testCard`・`tReady`・`tStart`・`tEnd`・`tFinish`。おうちの データ `moko-math-v1` の `tests['prog-1〜3']`・`trep.prog`・`points`・`owned`・`daily.prog` を `houseWrite` で かく）。
+  - テスト1〜3（3もんの パズル。ごうかく 2・3・3もん）。もんだいは まいかい つくる（`genSeq`・`genLoop`・`genBug`・`genPaint`・`genKey`）。`solve()`（さいたんの うごき）と `simulate()` で とけるか・ブロックの かず（`max`）で できるかを たしかめる。
+  - じかん せいげん なし。▶ じっこうは 1もん 2かい まで（2かい しっぱいで こたえの れいを みせて つぎへ）。テスト ちゅうは `T`、ばめんは `LV()`（ふだんは `LEVELS[cur]`）。
+  - ごほうび：ロボの スパナ（`a_wrench`）・ピコの アンテナ（`h_antenna`）・ロボット スーツ（`o_robosuit`）。学習きろく topic `ptest`。`#tests` で テストの カードへ。
+- おうちの おみせの「🏆 テストで ゲット」（`testInfo()`）：ちず・プログラミングの ごほうびは その へやの テストへ（`chizu/index.html#tests`・`?w=w#tests`・`program/index.html#tests`）。
 
 ### えいご（`eigo/`）
 - 最初の画面で「ぼうけんに いく」（`abc/`）か「べんきょう する」を選ぶ。べんきょうは さんすう・こくごと同じ（練習＋🏆テスト、限定アイテム）。

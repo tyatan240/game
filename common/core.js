@@ -163,6 +163,9 @@ const ITEMS=[
  {id:'a_suitcase',cat:'acc',name:'りょこうかばん',test:'wgoods-1'},
  {id:'o_travel',cat:'outfit',name:'りょこうの シャツ',test:'wgoods-2'},
  {id:'f_worldtile',cat:'floor',name:'せかいの タイル',test:'wgoods-3'},
+ {id:'a_wrench',cat:'acc',name:'ロボの スパナ',test:'prog-1'},
+ {id:'h_antenna',cat:'hat',name:'ピコの アンテナ',test:'prog-2'},
+ {id:'o_robosuit',cat:'outfit',name:'ロボット スーツ',test:'prog-3'},
  {id:'a_watch',cat:'acc',name:'うでどけい',test:'clock1-1'},
  {id:'h_sunclip',cat:'hat',name:'おひさまの かみかざり',test:'clock1-2'},
  {id:'u_alarm',cat:'furn',name:'めざましどけい',test:'clock1-3',box:'296 228 58 70'},
@@ -1260,6 +1263,16 @@ Object.assign(FLOORX,{
  f_worldtile:()=>{let s='';const c=['#fff3d6','#e3f3ff'];const ic=[(x,y)=>`<path d="M${x-5} ${y+6} L${x} ${y-7} L${x+5} ${y+6} M${x-3} ${y} h6" fill="none" stroke="#b89a6a" stroke-width="1.6"/>`,(x,y)=>`<circle cx="${x}" cy="${y}" r="6" fill="#8fc8ff"/><path d="M${x-6} ${y} h12 M${x} ${y-6} q-4 6 0 12 q4 -6 0 -12" fill="none" stroke="#fff" stroke-width="1.2"/>`,(x,y)=>`<path d="M${x-6} ${y+5} h12 l-2 -8 h-8z M${x-1} ${y-3} v-5 h2 v5" fill="#c9a0e8"/>`,(x,y)=>`<path d="M${x} ${y-6} l1.8 3.8 l4.1 .6 l-3 2.9 l.7 4.1 l-3.6 -1.9 l-3.6 1.9 l.7 -4.1 l-3 -2.9 l4.1 -.6z" fill="#ffd34f"/>`];
   for(let y=200,j=0;y<300;y+=25,j++)for(let x=0,i=0;x<360;x+=30,i++){s+=`<rect x="${x}" y="${y}" width="30" height="25" fill="${c[(i+j)%2]}" stroke="#fff" stroke-width="1.5"/>`;if((i+j)%2===0)s+=ic[(i+j*3)%4](x+15,y+12.5)}return s},
 });
+/* ---------- プログラミングの テストの ごほうび ---------- */
+Object.assign(ACC,{
+ a_wrench:`<g transform="translate(152 180) rotate(-30) scale(1.3)"><rect x="-3.5" y="-6" width="7" height="30" rx="3" fill="#a8b8c8" stroke="#6f8496" stroke-width="2"/><path d="M-10 -14 a11 11 0 1 0 20 0 l-5 4 h-10 z" fill="#c8d6e2" stroke="#6f8496" stroke-width="2" stroke-linejoin="round"/><rect x="-3.5" y="12" width="7" height="12" rx="3" fill="#ff8fb1"/></g>`,
+});
+Object.assign(HAT,{
+ h_antenna:`<g><line x1="100" y1="46" x2="100" y2="16" stroke="#7aa9c0" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="13" r="9" fill="#ff8fb1" stroke="#e0688f" stroke-width="2.5"/><circle cx="97" cy="10" r="3" fill="#fff" opacity=".8"/><path d="M78 52 Q100 38 122 52 L118 58 Q100 48 82 58 Z" fill="#7fd0f2" stroke="#3c98c2" stroke-width="3" stroke-linejoin="round"/></g>`,
+});
+Object.assign(OUTFIT,{
+ o_robosuit:`<path d="M64 160 Q100 152 136 160 L144 222 Q100 230 56 222 Z" fill="#7fd0f2" stroke="#3c98c2" stroke-width="3" stroke-linejoin="round"/><rect x="80" y="172" width="40" height="28" rx="8" fill="#fff" stroke="#3c98c2" stroke-width="2.5"/><circle cx="92" cy="186" r="4" fill="#ff8fb1"/><circle cx="108" cy="186" r="4" fill="#ffd34f"/><path d="M86 194 h28" stroke="#5bbbe6" stroke-width="2.5" stroke-linecap="round"/><g fill="#3c98c2">${[[66,176],[134,176],[64,208],[136,208]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3"/>`).join('')}</g><path d="M60 214 Q100 222 140 214" fill="none" stroke="#5bbbe6" stroke-width="4"/>`,
+});
 /* ---------- かたかな・ぶんの しくみ の ごほうび ---------- */
 Object.assign(ACC,{
  a_crayon:`<g transform="translate(152 172) rotate(-12)"><rect x="-18" y="-12" width="36" height="24" rx="3" fill="#ffd34f" stroke="#e5a91c" stroke-width="2.5"/>${['#ff6b7d','#5a8fe0','#5bb36a','#b48cff'].map((c,i)=>`<rect x="${-14+i*8}" y="-22" width="6" height="14" rx="1.5" fill="${c}"/><path d="M${-14+i*8} -22 l3 -5 l3 5z" fill="${c}"/>`).join('')}</g>`,
@@ -1413,6 +1426,7 @@ const CZTYPES=[
  {id:'wplace',name:'せかいの くにの ばしょ',ex:'ひかった くには どこ？',pts:2,room:'chizu',world:'w'},
  {id:'wflag',name:'こっき',ex:'この はたの くには？',pts:2,room:'chizu',world:'w'},
  {id:'wgoods',name:'せかいの めいぶつ',ex:'おすし → にほん',pts:2,room:'chizu',world:'w'},
+ {id:'prog',name:'プログラミング',ex:'3もんの パズル',pts:4,room:'program'},   // テストは program/index.html の なかで（core.js を よまない へや）
 ];
 const CZTYPE=Object.fromEntries(CZTYPES.map(t=>[t.id,t]));
 const ctPracPts=tid=>(CZTYPE[tid]?CZTYPE[tid].pts:1)*S.settings.practiceMul;
