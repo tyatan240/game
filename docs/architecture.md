@@ -32,6 +32,14 @@
 - 🏆テスト：種類×3段階。制限時間＝問題数×`TBASE[種類]`×段階倍率×`testScale`。間違えるとやり直しなし。合格で限定アイテム（`ITEMS` の `test:'種類-段階'`）。前の段階に合格すると次が開く。練習モードはポイント×`practiceMul`、合格ライン到達で `practiceBonus`。2回目からの合格は「同じ正解数の練習でもらえる ⭐（正解数×練習ポイント＋`practiceBonus`）」＋ テストボーナス ⭐`retestPts`（既定10）。全問正解なら さらに＋`perfect`。練習より必ず `retestPts` 以上多い。 不合格（途中で終わり・時間切れ）でも、それまでの正解数×ふだんの1問ぶんの⭐を渡す。えいごのテストは1回のテストの中で同じ問題を出さない（全部出たら最初から）。
 - こくごの問題データは `kokugo/index.html` 内の `K1`・`K2`（漢字語 [漢字,よみ]）、`KOTOBA`（[問題,正解,誤答…]）、`STORIES`（よみとり）、`KATA_W`（[ひらがな,カタカナ]。誤答は `KATA_MIX` のまぎらわしい字で作る）、`BUN`（いつ・だれが・どこで・どうする の部品）。`makeQ(種類)` が4択を作る。
 
+### ちず・プログラミングの 🏆テスト（core.js の 共通部分）
+- `CZTYPES`（しゅるい・れんしゅうの ⭐）・`ctReadyPop(key,prac,o)`（はじめる まえ。`o.limit:null` で じかん なし）・`ctListCard(t,o)`（いちらんの カード）・`ctFinish(t,o)`（⭐・はじめての ごうかくで アイテム・もくひょう・けっか）。くわしくは docs/chizu-spec.md §5b。
+- プログラミング（`program/index.html`）は core.js を よまない へや なので、おなじ ルールを ページの なかに もつ（`testCard`・`tReady`・`tStart`・`tEnd`・`tFinish`。おうちの データ `moko-math-v1` の `tests['prog-1〜3']`・`trep.prog`・`points`・`owned`・`daily.prog` を `houseWrite` で かく）。
+  - テスト1〜3（3もんの パズル。ごうかく 2・3・3もん）。もんだいは まいかい つくる（`genSeq`・`genLoop`・`genBug`・`genPaint`・`genKey`）。`solve()`（さいたんの うごき）と `simulate()` で とけるか・ブロックの かず（`max`）で できるかを たしかめる。
+  - じかん せいげん なし。▶ じっこうは 1もん 2かい まで（2かい しっぱいで こたえの れいを みせて つぎへ）。テスト ちゅうは `T`、ばめんは `LV()`（ふだんは `LEVELS[cur]`）。
+  - ごほうび：ロボの スパナ（`a_wrench`）・ピコの アンテナ（`h_antenna`）・ロボット スーツ（`o_robosuit`）。学習きろく topic `ptest`。`#tests` で テストの がめんへ。したの タブ（✏️ べんきょう＝ステージ・🏆 テスト・🏠 おうち。`navHTML`・`goTab`。view `title`／`tests`）。テスト ちゅうは タブを かくす。
+- おうちの おみせの「🏆 テストで ゲット」（`testInfo()`）：ちず・プログラミングの ごほうびは その へやの テストへ（`chizu/index.html#tests`・`?w=w#tests`・`program/index.html#tests`）。
+
 ### えいご（`eigo/`）
 - 最初の画面で「ぼうけんに いく」（`abc/`）か「べんきょう する」を選ぶ。べんきょうは さんすう・こくごと同じ（練習＋🏆テスト、限定アイテム）。
 - 問題の種類は core.js の `ETYPES`（もじを きいて えらぶ／もじの よみかた／ことばを きいて えらぶ／えを みて えいご）。問題は ABCぼうけんで覚えた文字・単語（`abc-adventure-v1` の `learned`・`words`）から、苦手優先で出す。3つ以上覚えた種類だけ遊べる。

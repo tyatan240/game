@@ -148,6 +148,24 @@ const ITEMS=[
  {id:'a_medal',cat:'acc',name:'きんの メダル',test:'mul2-1'},
  {id:'o_kukushirt',cat:'outfit',name:'くくの Tシャツ',test:'mul2-2'},
  {id:'w_numbers',cat:'wall',name:'すうじの かべ',test:'mul2-3'},
+ {id:'a_compass',cat:'acc',name:'たんけんの コンパス',test:'jplace-1'},
+ {id:'h_mappin',cat:'hat',name:'ちずピンの かみかざり',test:'jplace-2'},
+ {id:'u_jpmap',cat:'furn',name:'にほんちずの ポスター',test:'jplace-3',box:'242 20 82 70'},
+ {id:'a_ekiben',cat:'acc',name:'えきべん',test:'jgoods-1'},
+ {id:'o_happi',cat:'outfit',name:'おまつりの はっぴ',test:'jgoods-2'},
+ {id:'w_meibutsu',cat:'wall',name:'めいぶつの かべ',test:'jgoods-3'},
+ {id:'a_passport',cat:'acc',name:'パスポート',test:'wplace-1'},
+ {id:'h_pilot',cat:'hat',name:'パイロットの ぼうし',test:'wplace-2'},
+ {id:'w_worldmap',cat:'wall',name:'せかいちずの かべ',test:'wplace-3'},
+ {id:'a_handflag',cat:'acc',name:'はたふり',test:'wflag-1'},
+ {id:'u_flagline',cat:'furn',name:'はたの ガーランド',test:'wflag-2',box:'0 0 360 44'},
+ {id:'o_flagcape',cat:'outfit',name:'はたの マント',test:'wflag-3'},
+ {id:'a_suitcase',cat:'acc',name:'りょこうかばん',test:'wgoods-1'},
+ {id:'o_travel',cat:'outfit',name:'りょこうの シャツ',test:'wgoods-2'},
+ {id:'f_worldtile',cat:'floor',name:'せかいの タイル',test:'wgoods-3'},
+ {id:'a_wrench',cat:'acc',name:'ロボの スパナ',test:'prog-1'},
+ {id:'h_antenna',cat:'hat',name:'ピコの アンテナ',test:'prog-2'},
+ {id:'o_robosuit',cat:'outfit',name:'ロボット スーツ',test:'prog-3'},
  {id:'a_watch',cat:'acc',name:'うでどけい',test:'clock1-1'},
  {id:'h_sunclip',cat:'hat',name:'おひさまの かみかざり',test:'clock1-2'},
  {id:'u_alarm',cat:'furn',name:'めざましどけい',test:'clock1-3',box:'296 228 58 70'},
@@ -741,7 +759,7 @@ const FURN={
 // chars を わたすと その キャラたち（[equip…]、0〜2にん）を かく（まちの おうちの なか よう）。わたさなければ いままで どおり
 function roomSVG(st,mood='normal',cls='sway',chars){
  const used=new Set(),has=id=>st.furn.includes(id),f=id=>(used.add(id),has(id)&&!(id==='u_bed'&&has('u_canopy'))?FURN[id]():''),rest=()=>st.furn.filter(id=>!used.has(id)&&FURN[id]).map(id=>FURN[id]()).join(''); // rest：ならびに ない かぐ（あとから たした もの）は まえに
- return `<svg viewBox="0 0 360 300">${wallSVG(st.equip.wall)}${f('u_starwin')}${f('u_poster')}${f('u_shelf')}${f('u_kukuchart')}${f('u_garland')}${f('u_chandelier')}${f('u_lantern')}${f('u_clock')}${f('u_flowerbox')}${floorSVG(st.equip.floor)}${f('u_pillar')}${f('u_throne')}${f('u_kitchen')}${f('u_fridge')}${f('u_sink')}${f('u_bathtub')}${f('u_telescope')}${f('u_table')}${f('u_castle')}${f('u_sweets')}${f('u_rug')}${f('u_bed')}${f('u_canopy')}${f('u_carriage')}${f('u_cactus')}${f('u_bigtrophy')}${f('u_easel')}${f('u_globe')}${f('u_tower')}${f('u_abcblocks')}${f('u_lamp')}${f('u_plant')}
+ return `<svg viewBox="0 0 360 300">${wallSVG(st.equip.wall)}${f('u_starwin')}${f('u_poster')}${f('u_jpmap')}${f('u_shelf')}${f('u_kukuchart')}${f('u_garland')}${f('u_flagline')}${f('u_chandelier')}${f('u_lantern')}${f('u_clock')}${f('u_flowerbox')}${floorSVG(st.equip.floor)}${f('u_pillar')}${f('u_throne')}${f('u_kitchen')}${f('u_fridge')}${f('u_sink')}${f('u_bathtub')}${f('u_telescope')}${f('u_table')}${f('u_castle')}${f('u_sweets')}${f('u_rug')}${f('u_bed')}${f('u_canopy')}${f('u_carriage')}${f('u_cactus')}${f('u_bigtrophy')}${f('u_easel')}${f('u_globe')}${f('u_tower')}${f('u_abcblocks')}${f('u_lamp')}${f('u_plant')}
  ${chars?chars.map((eq,i,a)=>`<g transform="${a.length>2?`translate(${[122,8,236][i]} 106) scale(.58)`:`translate(${a.length>1?[66,172][i]:118} 100) scale(.62)`}"${i?'':' data-act="pet"'}><g class="${cls}">${charInner(eq,mood)}</g></g>`).join(''):`<g transform="translate(118 100) scale(.62)" data-act="pet"><g class="${cls}">${charInner(st.equip,mood)}</g></g>`}${f('u_duck')}${f('u_cushion')}${f('u_bear')}${f('u_piano')}${f('u_musicbox')}${f('u_books')}${f('u_unipl')}${f('u_trophy')}${f('u_fish')}${f('u_cake')}${f('u_alarm')}${rest()}</svg>`}
 
 /* ---------- 🎰 ガチャ げんてい アイテムの え ---------- */
@@ -1183,6 +1201,78 @@ Object.assign(FURN,{
  u_kukuchart:()=>`<rect x="226" y="116" width="62" height="50" rx="4" fill="#fffbe8" stroke="#8fc8ff" stroke-width="3"/><text x="257" y="130" font-size="9" font-weight="800" text-anchor="middle" fill="#4a8fe0">くくの ひょう</text>${[0,1,2].map(j=>[0,1,2,3].map(i=>`<rect x="${232+i*13}" y="${135+j*9}" width="11" height="7" rx="1.5" fill="${['#ffd6e2','#d6ecff','#fff3c4'][j]}"/>`).join('')).join('')}`,
  u_alarm:()=>`<ellipse cx="325" cy="294" rx="24" ry="5" fill="rgba(0,0,0,.08)"/><g stroke="#e0719a" stroke-width="3" stroke-linecap="round"><line x1="308" y1="288" x2="302" y2="296"/><line x1="342" y1="288" x2="348" y2="296"/></g><circle cx="308" cy="244" r="8" fill="#ffd34f" stroke="#e5a91c" stroke-width="2"/><circle cx="342" cy="244" r="8" fill="#ffd34f" stroke="#e5a91c" stroke-width="2"/><circle cx="325" cy="266" r="24" fill="#ff8fb1" stroke="#e0719a" stroke-width="3"/><circle cx="325" cy="266" r="18" fill="#fff"/><path d="M325 266 v-11 M325 266 h8" stroke="#5a4646" stroke-width="2.5" stroke-linecap="round"/>`
 });
+/* ---------- ちずの テストの ごほうび ---------- */
+Object.assign(ACC,{
+ a_compass:`<g transform="translate(152 176) rotate(-10) scale(1.45)"><circle r="17" fill="#ffd34f" stroke="#c98f2a" stroke-width="3"/><circle r="12.5" fill="#fffdf2" stroke="#e5c27a" stroke-width="1.5"/><path d="M0 -10 L4 0 L0 10 L-4 0 Z" fill="#ff6b7d"/><path d="M0 0 L4 0 L0 10 L-4 0 Z" fill="#8fa8c8"/><circle r="2" fill="#5a4646"/><text y="-13.5" font-size="5" font-weight="800" text-anchor="middle" fill="#c96a3a">N</text><circle cy="-19" r="3.2" fill="none" stroke="#c98f2a" stroke-width="2"/></g>`,
+ a_ekiben:`<g transform="translate(150 178) rotate(-8) scale(1.35)"><rect x="-22" y="-14" width="44" height="28" rx="4" fill="#c9744a" stroke="#8f4f2e" stroke-width="2.5"/><rect x="-19" y="-11" width="38" height="22" rx="2" fill="#fff8ec"/><line x1="0" y1="-11" x2="0" y2="11" stroke="#d9b48a" stroke-width="1.5"/><ellipse cx="-11" cy="-2" rx="5" ry="4" fill="#fff" stroke="#e0d6c8"/><rect x="-13" y="1" width="5" height="5" fill="#3a5a3a"/><circle cx="-4" cy="4" r="2.4" fill="#ff5c6c"/><path d="M4 -6 h11 v5 h-11z" fill="#ffcf5a"/><path d="M4 2 q5 -4 11 0 q-5 5 -11 0z" fill="#ff9f7a"/><path d="M-24 -4 h48" stroke="#e0719a" stroke-width="3"/><path d="M-3 -10 l3 6 l3 -6" fill="none" stroke="#e0719a" stroke-width="2.5" stroke-linecap="round"/></g>`,
+});
+Object.assign(HAT,{
+ h_mappin:`<g transform="translate(136 58) rotate(18)"><path d="M0 22 L-9 2 A11 11 0 1 1 9 2 Z" fill="#ff5c6c" stroke="#d63a4a" stroke-width="2.5" stroke-linejoin="round"/><circle cy="-4" r="4.5" fill="#fff"/></g><g transform="translate(62 70) rotate(-20) scale(.7)"><path d="M0 22 L-9 2 A11 11 0 1 1 9 2 Z" fill="#5aa8e8" stroke="#3a7fc0" stroke-width="2.5" stroke-linejoin="round"/><circle cy="-4" r="4.5" fill="#fff"/></g>`,
+});
+Object.assign(OUTFIT,{
+ o_happi:`<path d="M62 162 Q100 152 138 162 L146 222 Q100 230 54 222 Z" fill="#3a5fb0" stroke="#27407a" stroke-width="3"/><path d="M86 158 L100 222 L114 158" fill="none" stroke="#fff" stroke-width="8"/><path d="M86 158 L100 222 L114 158" fill="none" stroke="#e0503a" stroke-width="2"/><path d="M56 212 Q100 220 144 212" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="8 6"/><g fill="none" stroke="#9fc0ff" stroke-width="2">${[[70,180],[128,180],[72,200],[128,200]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5"/>`).join('')}</g>`,
+});
+Object.assign(FURN,{
+ u_jpmap:()=>`<g transform="translate(244 22) scale(.82) translate(-12 -22)"><rect x="12" y="22" width="96" height="80" rx="5" fill="#fff" stroke="#c99a6c" stroke-width="4"/><rect x="18" y="28" width="84" height="68" fill="#bfe0fa"/>
+  <g fill="#9fd88f" stroke="#5aa860" stroke-width="1.5" stroke-linejoin="round">
+  <path d="M74 32 q10 -2 14 4 q2 6 -4 9 q-6 3 -10 -1 q-5 -1 -4 -6 q0 -4 4 -6z"/>
+  <path d="M76 48 q4 2 2 8 q-2 8 -6 14 q-4 6 -10 8 q-8 3 -14 4 q-6 1 -8 -2 q0 -3 5 -4 q8 -2 13 -6 q6 -5 9 -12 q3 -6 4 -9 q2 -2 5 -1z"/>
+  <path d="M46 84 q6 -1 9 1 q-1 3 -6 3 q-4 0 -3 -4z"/>
+  <path d="M32 84 q5 -3 9 0 q2 5 -2 9 q-5 2 -7 -2 q-2 -4 0 -7z"/>
+  </g><circle cx="24" cy="92" r="1.6" fill="#9fd88f" stroke="#5aa860"/><circle cx="21" cy="95" r="1.2" fill="#9fd88f" stroke="#5aa860"/>
+  <path d="M62 66 L60 61 A3 3 0 1 1 64 61 Z" fill="#ff5c6c"/><text x="60" y="40" font-size="9" font-weight="800" fill="#5a7fa8" text-anchor="middle">にほん</text></g>`,
+});
+Object.assign(WALLX,{
+ w_meibutsu:()=>{let s=`<rect width="360" height="200" fill="#fff7ea"/>`;const ic=[
+  (x,y)=>`<circle cx="${x}" cy="${y}" r="8" fill="#ff6b6b"/><path d="M${x} ${y-8} q2 -5 6 -5" stroke="#6a8f3a" stroke-width="2" fill="none"/>`,
+  (x,y)=>`<path d="M${x-9} ${y+7} L${x} ${y-9} L${x+9} ${y+7} Z" fill="#fff" stroke="#d8d0c4" stroke-width="1.5" stroke-linejoin="round"/><rect x="${x-5}" y="${y+1}" width="10" height="6" fill="#2f4f2f"/>`,
+  (x,y)=>`<ellipse cx="${x}" cy="${y}" rx="11" ry="5" fill="#8fc8ff"/><path d="M${x+10} ${y} l6 -5 v10z" fill="#8fc8ff"/><circle cx="${x-6}" cy="${y-1}" r="1.3" fill="#33475b"/>`,
+  (x,y)=>[[0,-6],[-4,-1],[4,-1],[-2,4],[2,4],[0,9]].map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="3.4" fill="#9a6ad8"/>`).join(''),
+  (x,y)=>`<ellipse cx="${x}" cy="${y}" rx="8" ry="10" fill="#ffb347"/><path d="M${x} ${y-10} v-4" stroke="#6a8f3a" stroke-width="2"/>`];
+  let k=0;for(let y=22;y<200;y+=38)for(let x=(k%2?40:20)+(y/38|0)%2*18;x<360;x+=56){s+=`<g opacity=".8">${ic[k%ic.length](x,y)}</g>`;k++}return s},
+});
+/* ---------- せかいの テストの ごほうび ---------- */
+Object.assign(ACC,{
+ a_passport:`<g transform="translate(152 180) rotate(-10) scale(1.3)"><rect x="-13" y="-17" width="26" height="34" rx="3" fill="#2f4f8f" stroke="#1f3566" stroke-width="2"/><circle cy="-3" r="7" fill="none" stroke="#ffd34f" stroke-width="1.8"/><path d="M-7 -3 h14 M0 -10 q-4 7 0 14 q4 -7 0 -14" fill="none" stroke="#ffd34f" stroke-width="1.2"/><rect x="-8" y="8" width="16" height="2.4" rx="1" fill="#ffd34f"/></g>`,
+ a_handflag:`<g transform="translate(150 182)"><line x1="0" y1="18" x2="0" y2="-50" stroke="#b07a4a" stroke-width="4" stroke-linecap="round"/><circle cy="-52" r="4" fill="#ffd34f" stroke="#c98f2a" stroke-width="1.5"/><path d="M2 -48 q18 -7 36 0 v26 q-18 -7 -36 0z" fill="#fff" stroke="#e0607a" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 -42 l2.6 5.4 l5.9 .8 l-4.3 4.1 l1 5.9 l-5.2 -2.8 l-5.2 2.8 l1 -5.9 l-4.3 -4.1 l5.9 -.8z" fill="#ffb03a"/></g>`,
+ a_suitcase:`<g transform="translate(152 186) scale(1.25)"><path d="M-8 -14 v-6 h16 v6" fill="none" stroke="#8f4f2e" stroke-width="3" stroke-linejoin="round"/><rect x="-20" y="-14" width="40" height="30" rx="5" fill="#ff9f5a" stroke="#c96a2a" stroke-width="2.5"/><rect x="-20" y="-3" width="40" height="5" fill="#ffd34f"/><circle cx="-10" cy="9" r="3.6" fill="#8fc8ff"/><rect x="3" y="5" width="10" height="7" rx="1.5" fill="#9fd88f"/><path d="M-14 -10 l4 3 l-4 3" fill="none" stroke="#fff" stroke-width="1.5"/></g>`,
+});
+Object.assign(HAT,{
+ h_pilot:`<path d="M44 90 Q100 74 156 90 L150 100 Q100 88 50 100 Z" fill="#1f3566" stroke="#142449" stroke-width="2.5" stroke-linejoin="round"/><path d="M52 90 Q50 48 100 46 Q150 48 148 90 Q100 80 52 90 Z" fill="#3a5fb0" stroke="#27407a" stroke-width="3" stroke-linejoin="round"/><path d="M54 84 Q100 74 146 84" fill="none" stroke="#fff" stroke-width="5"/><path d="M100 64 l-22 -5 l5 8 z M100 64 l22 -5 l-5 8 z" fill="#ffd34f" stroke="#c98f2a" stroke-width="1.5" stroke-linejoin="round"/><circle cx="100" cy="64" r="6" fill="#ffd34f" stroke="#c98f2a" stroke-width="2"/>`,
+});
+Object.assign(OUTFIT,{
+ o_flagcape:(()=>{const c=['#ff6b7d','#5aa8e8','#ffd34f','#6ac88a','#b88af0','#ff9f5a'];let g='';for(let r=0;r<3;r++)for(let i=0;i<4;i++){const x=62+i*20+(r%2)*6,y=172+r*17;g+=`<rect x="${x}" y="${y}" width="14" height="10" rx="1.5" fill="${c[(i+r*2)%6]}"/>${(i+r)%2?`<circle cx="${x+7}" cy="${y+5}" r="2.6" fill="#fff"/>`:`<rect x="${x+5}" y="${y}" width="4" height="10" fill="#fff"/>`}`}
+  return `<path d="M60 160 Q100 150 140 160 L154 228 Q100 238 46 228 Z" fill="#fffdf6" stroke="#d6c7b8" stroke-width="3" stroke-linejoin="round"/>${g}<path d="M84 158 q16 10 32 0" fill="none" stroke="#e0607a" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="164" r="5" fill="#ffd34f" stroke="#c98f2a" stroke-width="2"/>`})(),
+ o_travel:`<path d="M66 160 Q100 152 134 160 L144 222 Q100 230 56 222 Z" fill="#5ac0b0" stroke="#3a9a8a" stroke-width="3" stroke-linejoin="round"/><path d="M88 158 L100 176 L112 158" fill="#fff" stroke="#3a9a8a" stroke-width="2" stroke-linejoin="round"/><line x1="100" y1="176" x2="100" y2="224" stroke="#3a9a8a" stroke-width="2"/>
+  <g opacity=".9"><path d="M70 186 l6 -12 l6 12z" fill="#fff"/><rect x="73" y="186" width="6" height="4" fill="#fff"/><circle cx="124" cy="186" r="6" fill="#ffd34f"/><path d="M118 186 h12 M124 180 v12" stroke="#ff9f5a" stroke-width="1.5"/><path d="M68 206 q6 -8 12 0 q-6 6 -12 0z" fill="#fff"/><path d="M118 210 l4 -10 l4 10 l4 -10 l4 10" fill="none" stroke="#fff" stroke-width="2"/></g>`,
+});
+Object.assign(FURN,{
+ u_flagline:()=>{const c=['#ff6b7d','#5aa8e8','#ffd34f','#6ac88a','#b88af0','#ff9f5a','#fff'];const yy=x=>{const t=x/360;return (1-t)*(1-t)*6+2*(1-t)*t*34+t*t*6};let s=`<path d="M0 6 Q180 34 360 6" fill="none" stroke="#a88f8f" stroke-width="2"/>`;
+  for(let i=0;i<13;i++){const x=14+i*26.5,y=yy(x+9),k=c[i%7],m=c[(i+3)%7];s+=`<g transform="translate(${x} ${y.toFixed(1)}) rotate(${((x-180)/18).toFixed(1)})"><rect width="20" height="14" rx="1.5" fill="${k}" stroke="#0002"/>${i%3===0?`<circle cx="10" cy="7" r="3.6" fill="${m}"/>`:i%3===1?`<rect y="5" width="20" height="4" fill="${m}"/>`:`<rect x="7" width="6" height="14" fill="${m}"/>`}</g>`}return s},
+});
+Object.assign(WALLX,{
+ w_worldmap:()=>`<rect width="360" height="200" fill="#dff1ff"/><g fill="#c4e8b4" stroke="#9ccf8c" stroke-width="2" stroke-linejoin="round">
+  <path d="M30 40 q40 -24 86 -4 q10 26 -18 44 q-18 14 -26 34 q-22 -18 -30 -46 q-14 -14 -12 -28z"/><path d="M92 122 q22 -2 28 20 q-4 30 -20 52 q-12 -30 -8 -72z"/>
+  <path d="M166 38 q30 -12 50 4 q-8 16 -30 16 q-16 0 -20 -20z"/><path d="M170 72 q36 -6 46 20 q-4 40 -26 62 q-18 -40 -20 -82z"/>
+  <path d="M222 28 q72 -18 124 14 q2 30 -40 46 q-44 12 -84 -16 q-8 -22 0 -44z"/><path d="M288 128 q32 -6 42 16 q-16 16 -42 6z"/></g>
+  <g fill="none" stroke="#ff8fb1" stroke-width="2" stroke-dasharray="5 5"><path d="M300 70 Q240 20 190 60"/><path d="M190 60 Q130 30 80 60"/><path d="M300 70 Q330 110 306 136"/></g>
+  <g transform="translate(140 40) rotate(-12)"><path d="M-10 0 h20 l6 -2 v4 l-6 -2 M-2 0 l-6 -9 h4 l8 9 l-8 9 h-4z" fill="#fff" stroke="#5a7fa8" stroke-width="1.5" stroke-linejoin="round"/></g>
+  ${[[300,70],[190,60],[80,60],[306,136]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4" fill="#ff5c6c" stroke="#fff" stroke-width="1.5"/>`).join('')}`,
+});
+Object.assign(FLOORX,{
+ f_worldtile:()=>{let s='';const c=['#fff3d6','#e3f3ff'];const ic=[(x,y)=>`<path d="M${x-5} ${y+6} L${x} ${y-7} L${x+5} ${y+6} M${x-3} ${y} h6" fill="none" stroke="#b89a6a" stroke-width="1.6"/>`,(x,y)=>`<circle cx="${x}" cy="${y}" r="6" fill="#8fc8ff"/><path d="M${x-6} ${y} h12 M${x} ${y-6} q-4 6 0 12 q4 -6 0 -12" fill="none" stroke="#fff" stroke-width="1.2"/>`,(x,y)=>`<path d="M${x-6} ${y+5} h12 l-2 -8 h-8z M${x-1} ${y-3} v-5 h2 v5" fill="#c9a0e8"/>`,(x,y)=>`<path d="M${x} ${y-6} l1.8 3.8 l4.1 .6 l-3 2.9 l.7 4.1 l-3.6 -1.9 l-3.6 1.9 l.7 -4.1 l-3 -2.9 l4.1 -.6z" fill="#ffd34f"/>`];
+  for(let y=200,j=0;y<300;y+=25,j++)for(let x=0,i=0;x<360;x+=30,i++){s+=`<rect x="${x}" y="${y}" width="30" height="25" fill="${c[(i+j)%2]}" stroke="#fff" stroke-width="1.5"/>`;if((i+j)%2===0)s+=ic[(i+j*3)%4](x+15,y+12.5)}return s},
+});
+/* ---------- プログラミングの テストの ごほうび ---------- */
+Object.assign(ACC,{
+ a_wrench:`<g transform="translate(152 180) rotate(-30) scale(1.3)"><rect x="-3.5" y="-6" width="7" height="30" rx="3" fill="#a8b8c8" stroke="#6f8496" stroke-width="2"/><path d="M-10 -14 a11 11 0 1 0 20 0 l-5 4 h-10 z" fill="#c8d6e2" stroke="#6f8496" stroke-width="2" stroke-linejoin="round"/><rect x="-3.5" y="12" width="7" height="12" rx="3" fill="#ff8fb1"/></g>`,
+});
+Object.assign(HAT,{
+ h_antenna:`<g><line x1="100" y1="46" x2="100" y2="16" stroke="#7aa9c0" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="13" r="9" fill="#ff8fb1" stroke="#e0688f" stroke-width="2.5"/><circle cx="97" cy="10" r="3" fill="#fff" opacity=".8"/><path d="M78 52 Q100 38 122 52 L118 58 Q100 48 82 58 Z" fill="#7fd0f2" stroke="#3c98c2" stroke-width="3" stroke-linejoin="round"/></g>`,
+});
+Object.assign(OUTFIT,{
+ o_robosuit:`<path d="M64 160 Q100 152 136 160 L144 222 Q100 230 56 222 Z" fill="#7fd0f2" stroke="#3c98c2" stroke-width="3" stroke-linejoin="round"/><rect x="80" y="172" width="40" height="28" rx="8" fill="#fff" stroke="#3c98c2" stroke-width="2.5"/><circle cx="92" cy="186" r="4" fill="#ff8fb1"/><circle cx="108" cy="186" r="4" fill="#ffd34f"/><path d="M86 194 h28" stroke="#5bbbe6" stroke-width="2.5" stroke-linecap="round"/><g fill="#3c98c2">${[[66,176],[134,176],[64,208],[136,208]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3"/>`).join('')}</g><path d="M60 214 Q100 222 140 214" fill="none" stroke="#5bbbe6" stroke-width="4"/>`,
+});
 /* ---------- かたかな・ぶんの しくみ の ごほうび ---------- */
 Object.assign(ACC,{
  a_crayon:`<g transform="translate(152 172) rotate(-12)"><rect x="-18" y="-12" width="36" height="24" rx="3" fill="#ffd34f" stroke="#e5a91c" stroke-width="2.5"/>${['#ff6b7d','#5a8fe0','#5bb36a','#b48cff'].map((c,i)=>`<rect x="${-14+i*8}" y="-22" width="6" height="14" rx="1.5" fill="${c}"/><path d="M${-14+i*8} -22 l3 -5 l3 5z" fill="${c}"/>`).join('')}</g>`,
@@ -1262,7 +1352,7 @@ function fixTabs(t){
 if(typeof MutationObserver!=='undefined')new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;if(n.classList.contains('tabs'))fixTabs(n);n.querySelectorAll&&n.querySelectorAll('.tabs').forEach(fixTabs)}}).observe(document.documentElement,{childList:true,subtree:true});
 
 /* ---------- さんすうの テスト（ていぎ）---------- */
-const TBASE={add1:4,add21:7,add22:12,sub1:4.5,add3:8,mix3:9,sub21:8,sub22:14,mul1:4,mul2:4.5,clock1:7,clock2:10,k1yomi:5,k1kaki:5,k2yomi:6,k2kaki:6,kotoba:8,yomi:15,kata:6,bun:10,ealisten:5,eaname:5,ewlisten:6,ewpic:6,e3talk:7,e3count:7,e3sent:12,ephon:7,e4read:9,e4end:7}; // 1もん あたりの きほん びょうすう
+const TBASE={jplace:8,jgoods:8,wplace:8,wflag:6,wgoods:7,add1:4,add21:7,add22:12,sub1:4.5,add3:8,mix3:9,sub21:8,sub22:14,mul1:4,mul2:4.5,clock1:7,clock2:10,k1yomi:5,k1kaki:5,k2yomi:6,k2kaki:6,kotoba:8,yomi:15,kata:6,bun:10,ealisten:5,eaname:5,ewlisten:6,ewpic:6,e3talk:7,e3count:7,e3sent:12,ephon:7,e4read:9,e4end:7}; // 1もん あたりの きほん びょうすう
 const TLV=[{n:10,need:9,mul:1,medal:'🥉',name:'テスト1'},{n:15,need:14,mul:.8,medal:'🥈',name:'テスト2'},{n:20,need:20,mul:.65,medal:'🥇',name:'テスト3'}];
 const testLimit=(tid,lv)=>Math.round(TLV[lv].n*TBASE[tid]*TLV[lv].mul*S.settings.testScale);
 const testItem=key=>ITEMS.find(i=>i.test===key);
@@ -1328,6 +1418,65 @@ function repNoteHTML(tid,n,types){
 const popAdd=h=>{const p=document.querySelector('#ov .pop');if(!p||!h)return;const b=p.querySelectorAll('.btns');b.length?b[0].insertAdjacentHTML('beforebegin',h):p.insertAdjacentHTML('beforeend',h)};
 // テストの まえ：つぎが 4かいめ いじょう なら しらせる
 function repWarn(tid){const n=repCount(tid)+1;if(n<4)return;popAdd(`<div class="repnote"><b>🔁 おなじ テストが つづいているよ</b><div>この テストは 1じかんに ${n}かいめ。${n<=5?'⭐が はんぶんに なるよ':'⭐が 1/4 に なるよ'}。ほかの テストも やってみよう！</div></div>`)}
+/* ---------- あたらしい へや（ちず・プログラミング）の 🏆テスト（さんすう・こくご・えいご と おなじ ルール）---------- */
+// CZTYPES：テストの しゅるい（pts＝れんしゅうで 1もん せいかいの ⭐ の もと。TBASE で じかん、ITEMS の test:'しゅるい-だんかい' で ごほうび）
+const CZTYPES=[
+ {id:'jplace',name:'にほんの ばしょ',ex:'ひかった けんは どこ？',pts:2,room:'chizu',world:'jp'},
+ {id:'jgoods',name:'にほんの めいぶつ',ex:'りんご → あおもりけん',pts:2,room:'chizu',world:'jp'},
+ {id:'wplace',name:'せかいの くにの ばしょ',ex:'ひかった くには どこ？',pts:2,room:'chizu',world:'w'},
+ {id:'wflag',name:'こっき',ex:'この はたの くには？',pts:2,room:'chizu',world:'w'},
+ {id:'wgoods',name:'せかいの めいぶつ',ex:'おすし → にほん',pts:2,room:'chizu',world:'w'},
+ {id:'prog',name:'プログラミング',ex:'3もんの パズル',pts:4,room:'program'},   // テストは program/index.html の なかで（core.js を よまない へや）
+];
+const CZTYPE=Object.fromEntries(CZTYPES.map(t=>[t.id,t]));
+const ctPracPts=tid=>(CZTYPE[tid]?CZTYPE[tid].pts:1)*S.settings.practiceMul;
+// テストの まえの おしらせ（o.limit：びょう。null なら じかん せいげん なし。o.act：スタートの data-act）
+function ctReadyPop(key,prac,o={}){
+ const {tid,lv}=parseKey(key),L=TLV[lv],it=testItem(key),T=CZTYPE[tid]||{name:tid},lim=o.limit===undefined?testLimit(tid,lv):o.limit,n=o.n||L.n,need=o.need||L.need;
+ showPop(`<div class="medal">${prac?'✏️':L.medal}</div><h3>${T.name}<br>${L.name}${prac?' の れんしゅう':''}</h3>
+ <div style="text-align:left;line-height:1.8;margin:8px 0">・もんだい：${n}もん<br>${lim?`・じかん：<b>${lim}びょう</b><br>`:'・じかんは きにしなくて いいよ<br>'}${o.rule||'・まちがえても やりなおしは できないよ'}<br>${prac?`・せいかい 1もんで <b>⭐${ctPracPts(tid)}</b>（ふだんの ${S.settings.practiceMul}ばい！）<br>・${need===n?'ぜんもん せいかい':need+'もん いじょう せいかい'}で ボーナス ⭐${S.settings.practiceBonus}`:`・${need===n?'ぜんもん せいかい':need+'もん いじょう せいかい'}で ごうかく`}</div>
+ ${prac?'':it?`<div style="width:90px;margin:0 auto">${thumb(it)}</div><div>ごほうび：<b>${it.name}</b></div>`:''}
+ <div class="btns"><button class="big gray" data-act="close">やめる</button><button class="big ${prac?'sub':''}" data-act="${o.act||'ctstart'}" data-arg="${key}${prac?'|p':''}">スタート！</button></div>`);
+ repWarn(tid)}
+// テストの いちらん（1しゅるいぶん）
+function ctListCard(t,o={}){
+ return `<div class="card"><b>${t.name}</b><small style="display:block;color:#a88f8f">${t.ex||''}</small>${TLV.map((L,lv)=>{const key=t.id+'-'+(lv+1),st=S.tests[key]||{},it=testItem(key),open=testUnlocked(key),n=o.n||L.n,need=o.need||L.need,lim=o.noLimit?null:testLimit(t.id,lv);
+  return `<div class="trow ${st.pass?'pass':''}"><div class="tth">${it?thumb(it):''}</div><div class="lbl"><b>${L.medal} ${L.name}${it?`　<span style="color:#e0719a">${it.name}</span>`:''}</b><small>${n}もん${lim?` ／ ⏱${lim}びょう`:''} ／ ${need===n?'ぜんもん せいかい':need+'もん いじょう せいかい'}で ごうかく</small><small>${st.pass?'✔ ごうかく ずみ！':open?(st.best!=null?'さいこう：'+st.best+'もん':'ちょうせん できるよ！'):'🔒 まえの テストに ごうかく すると ひらくよ'}</small>
+   <div class="tbtns"><button class="prac" data-act="${o.ready||'ctready'}" data-arg="${key}|p">✏️ れんしゅう <span>⭐×${S.settings.practiceMul}</span></button><button class="${open?'':'off'}" data-act="${open?(o.ready||'ctready'):'tlock'}" data-arg="${key}">🏆 テスト</button></div></div></div>`}).join('')}</div>`}
+// テストの おわり：⭐・アイテム・きょうの もくひょう・けっかの ポップアップ
+// t：{key,tid,lv,prac,ok,n,need,i,earned,rep}、o：{goal(), types:[{id,name}], ready, act, timeout}
+function ctFinish(t,o={}){
+ const L=TLV[t.lv],it=testItem(t.key),act=o.act||'ctstart',ready=o.ready||'ctready',types=o.types||[],timeout=!!o.timeout;
+ const note=()=>popAdd(repNoteHTML(t.tid,t.rep,types));
+ if(t.prac){
+  const okLine=t.ok>=t.need,bonus=okLine?repPts(S.settings.practiceBonus,t.rep):0;
+  if(S.settings.pracGoal&&o.goal)o.goal();
+  if(bonus)S.points+=bonus;save();
+  okLine?sBuy():sNg();
+  showPop(`${charSVG(S.equip,okLine?'happy':'oops',okLine?'hop':'')}<h3>${timeout?'じかん ぎれ！':'れんしゅう おわり！'}</h3><div>${timeout?`${t.n}もん ちゅう ${t.i}もん まで こたえて ${t.ok}もん せいかい`:`${t.n}もん ちゅう ${t.ok}もん せいかい`}</div>
+  <div class="stars" style="margin:8px 0">⭐＋${t.earned+bonus}${bonus?` <small style="font-size:15px">（ボーナス＋${bonus}）</small>`:''}</div>
+  <div class="muted">${okLine?'テストなら ごうかく できる ちょうし！🏆':`テストの ごうかくまで あと ${t.need-t.ok}もん！`}</div>
+  <div class="btns"><button class="big sub" data-act="${act}" data-arg="${t.key}|p">もういちど</button>${testUnlocked(t.key)?`<button class="big" data-act="${ready}" data-arg="${t.key}">テストへ 🏆</button>`:''}</div>
+  <div class="btns"><button class="big gray" data-act="close">とじる</button></div>`);
+  note();return}
+ const pass=t.ok>=t.need,st=S.tests[t.key]||{},first=pass&&!st.pass;
+ if(o.goal)o.goal();
+ S.tests[t.key]={pass:!!(st.pass||pass),best:Math.max(st.best||0,t.ok)};
+ const agBase=pass&&!first?t.ok*ctPracPts(t.tid)+(S.settings.practiceBonus||0):0,agTb=pass&&!first?(S.settings.retestPts||0):0,agPf=pass&&!first&&t.ok===t.n?(S.settings.perfect||0):0,again=repPts(agBase+agTb+agPf,t.rep);
+ if(first&&it)grantItem(it.id);if(again)S.points+=again;
+ const failPts=pass?0:repPts(t.ok*Math.max(1,Math.round(ctPracPts(t.tid)/(S.settings.practiceMul||1))),t.rep);if(failPts)S.points+=failPts;
+ save();
+ if(pass){sBuy();const room=it&&(it.cat==='furn'||it.cat==='wall'||it.cat==='floor');
+  showPop(`<div class="medal">${L.medal}</div><h3>ごうかく！</h3><div>${t.n}もん ちゅう ${t.ok}もん せいかい</div>
+  ${first&&it?`<div style="width:110px;margin:8px auto">${room?thumb(it):charSVG({...S.equip,[it.cat]:it.id},'happy','hop')}</div><div><b>${it.name}</b> を ゲット！</div>
+  <div class="btns"><button class="big gray" data-act="close">あとで</button><button class="big" data-act="ctwear" data-arg="${it.id}">${room?'おへやを みる':'つけてみる'}</button></div>`
+  :`${again?`<div class="stars" style="margin:8px 0">⭐＋${again}</div><div class="muted">${t.ok===t.n?'ぜんもん せいかい！':'また ごうかく できたね！'}${t.rep>3?'<br>（おなじ テストが つづいたので '+repLabel(t.rep)+'）':''}</div>`:''}<div class="btns"><button class="big" data-act="close">OK</button></div>`}`)}
+ else{sNg();
+  showPop(`${charSVG(S.equip,'oops')}<h3>${timeout?'じかん ぎれ！':'ざんねん！'}</h3><div>${timeout?`${t.n}もん ちゅう ${t.i}もん まで こたえて `:''}${t.ok}もん せいかい（ごうかくは ${t.need}もん）</div>${failPts?`<div class="stars" style="margin:8px 0">⭐＋${failPts}</div><div class="muted">せいかい した ぶんの ⭐だよ</div>`:''}<div class="muted">れんしゅう して また ちょうせん しよう！</div>
+  <div class="btns"><button class="big gray" data-act="close">とじる</button><button class="big" data-act="${act}" data-arg="${t.key}">もういちど</button></div>`)}
+ note()}
+ACT.ctwear=a=>{closePop();const it=ITEM[a];if(!it)return;if(it.cat!=='furn')equipItem(a);save();location.href=it.cat==='furn'?'../index.html':['outfit','hat','acc'].includes(it.cat)?'../index.html#dress':'../index.html#dress-room'};
+if(!ACT.tlock)ACT.tlock=()=>{sNg();showPop(`<h3>🔒</h3><div>まえの テストに ごうかく すると ちょうせん できるよ！</div><div class="btns"><button class="big" data-act="close">OK</button></div>`)};
 /* ---------- まちの じゅうにんの「しゅくだい」（machi/ から #hw=だれ|テスト で くる）---------- */
 // れんしゅうを さいごまで やると S.hw[だれ]＝じこく。まちに もどると おれいを してくれる
 const HW=(()=>{const m=/[#&]hw=([a-z_]+)\|([\w-]+)/.exec(location.hash);return m?{mob:m[1],key:m[2]}:null})();

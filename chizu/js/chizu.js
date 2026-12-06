@@ -39,14 +39,14 @@
   const goalDone = () => { try { if (typeof dailyAdd === 'function') dailyAdd('chizu'); } catch (e) { } };   // きょうの もくひょう
   const addStars = n => { if (!n || typeof S === 'undefined') return; S.points += n; save(); const e = $id('pts'); if (e) e.textContent = S.points; };
   const TOPIC = { region: 'jp-region', good: 'jp-goods', cont: 'w-cont', flag: 'w-flag', wgood: 'w-goods' };
-  const topicOf = q => q.trip ? (/^JP-/.test(q.id) ? 'j' : 'w') + '-trip' : q.learn ? (/^JP-/.test(q.id) ? 'j' : 'w') + (q.test ? '-learn-test' : '-learn') : TOPIC[q.t] || (st.world === 'jp' ? 'jp-pref' : 'w-country');
+  const topicOf = q => q.ctm ? q.tid : q.trip ? (/^JP-/.test(q.id) ? 'j' : 'w') + '-trip' : q.learn ? (/^JP-/.test(q.id) ? 'j' : 'w') + (q.test ? '-learn-test' : '-learn') : TOPIC[q.t] || (st.world === 'jp' ? 'jp-pref' : 'w-country');
   const ansName = (q, k) => q.t === 'region' ? REGION[k].name + 'ちほう' : q.t === 'cont' ? CONT[k].name : (st.world === 'jp' ? PREF[k] : COUNTRY[k])?.name || k;
   function lhRec(q, k, ok) {
     try {
       if (typeof LH === 'undefined') return;
       const qt = { region: 'ひかっている ちほう', cont: 'ひかっている たいりく', name: st.world === 'jp' ? 'ひかっている けん' : 'ひかっている くに', find: `${ansName(q, q.id)}は どこ？（ちずを タップ）`, good: q.good && q.good.q, flag: 'この はたの くには？', wgood: (COUNTRY[q.id] || {}).q, flagpick: `${ansName(q, q.id)}の こっきは どれ？`, flagfind: 'この はたの くには どこ？（ちずを タップ）', goodpick: `${ansName(q, q.id)}の ゆうめいな ものは どれ？`, goodfind: q.good && `「${q.good.name}」は どこ？（ちずを タップ）` }[q.t];
-      LH.recordAttempt({ questionInstanceId: q.iid, questionKey: `shakai:${topicOf(q)}:${q.t}:${q.id}`, subject: 'shakai', topic: topicOf(q), skill: q.sk ? q.sk.join('+') : topicOf(q) + '-' + q.t, difficulty: q.lvl || 0, mode: q.trip ? 'adventure' : q.learn ? (q.test ? 'test' : 'practice') : 'quiz',
-        questionText: qt, correctAnswer: ansName(q, q.id), userAnswer: ansName(q, k), isCorrect: ok, attemptNumber: q.miss + 1, earnedStars: ok && !q.miss ? 1 : 0, params: { id: q.id, world: st.world } });
+      LH.recordAttempt({ questionInstanceId: q.iid, questionKey: `shakai:${topicOf(q)}:${q.t}:${q.id}`, subject: 'shakai', topic: topicOf(q), skill: q.sk ? q.sk.join('+') : topicOf(q) + '-' + q.t, difficulty: q.lvl || 0, mode: q.ctm ? q.ctm : q.trip ? 'adventure' : q.learn ? (q.test ? 'test' : 'practice') : 'quiz',
+        questionText: qt, correctAnswer: ansName(q, q.id), userAnswer: ansName(q, k), isCorrect: ok, attemptNumber: q.miss + 1, earnedStars: q.ctm ? (q.es || 0) : ok && !q.miss ? 1 : 0, params: { id: q.id, world: st.world } });
     } catch (e) { }
   }
 
@@ -133,7 +133,9 @@
 
   /* ---------- メニュー ---------- */
   const count = (ids, key) => ids.filter(id => (P[key][id] || 0) > 0).length;
+  const navOn = v => { for (const b of document.querySelectorAll('#cnav button')) b.classList.toggle('on', b.dataset.arg === v); };
   function home() {
+    navOn('study');
     st.quiz = null; st.q = null; st.look = null; st.meet = null; st.trip = null; st.pickHome = false; svg.classList.add('pz'); $id('zoomBtns').hidden = false; $id('worldTabs').classList.remove('lock');
     for (const b of document.querySelectorAll('#worldTabs button')) b.classList.toggle('on', b.dataset.world === st.world);
     if (!feat[st.world] || svg.dataset.world !== st.world) { buildMap(st.world); svg.dataset.world = st.world; st.view = null; }
@@ -147,13 +149,14 @@
           <button class="wide learn" data-act="czLearn">📚 けんを おぼえよう <small>${JSTEPS.filter(x => P.steps[x.id] && P.steps[x.id].passed).length} / ${JSTEPS.length} ステップ</small></button>
           <button class="wide look" data-act="czLook" data-arg="all">📖 ちずを みる <small>なまえ・めいぶつ</small></button>
           <button class="wide pass" data-act="czPass">🛂 パスポート <small>おぼえた けん・スタンプ</small></button>
+          <button class="wide ctest" data-act="czTests">🏆 テスト <small>ばしょ・めいぶつ（れんしゅう も）</small></button>
           <div class="sub">チャレンジ</div>
           <button class="wide" data-act="czStart" data-arg="region">🗺️ ちほうを おぼえよう <small>8もん</small></button>
           <div class="sub">けんの なまえ</div>
           ${JP_GROUPS.map(g => { const c = count(g.prefs, 'jp'); return `<button data-act="czStart" data-arg="${g.id}" class="${c === g.prefs.length ? 'done' : ''}">${g.name}<small>${c === g.prefs.length ? '⭐ ' : ''}${c} / ${g.prefs.length}</small></button>`; }).join('')}
           <div class="sub">チャレンジ</div>
           <button data-act="czStart" data-arg="goods">🍎 めいぶつ クイズ<small>10もん</small></button>
-          <button data-act="czStart" data-arg="all">🏆 ぜんこく クイズ<small>10もん</small></button>
+          <button data-act="czStart" data-arg="all">🗾 ぜんこく クイズ<small>10もん</small></button>
         </div>
         <p class="tip">けんを タップすると めいぶつや ゆうめいな ばしょが みられるよ</p>`;
     } else {
@@ -165,12 +168,13 @@
           <button class="wide learn" data-act="czLearn">📚 くにを おぼえよう <small>${STEPS.filter(x => P.steps[x.id] && P.steps[x.id].passed).length} / ${STEPS.length} ステップ</small></button>
           <button class="wide look" data-act="czLook" data-arg="all">📖 ちずを みる <small>くにの なまえ・ゆうめいな もの</small></button>
           <button class="wide pass" data-act="czPass">🛂 パスポート <small>おぼえた くに・スタンプ</small></button>
+          <button class="wide ctest" data-act="czTests">🏆 テスト <small>ばしょ・こっき・めいぶつ（れんしゅう も）</small></button>
           <div class="sub">チャレンジ</div>
           <button class="wide" data-act="czStart" data-arg="cont">🌏 たいりくを おぼえよう <small>6もん</small></button>
           <button data-act="czStart" data-arg="country">📍 くにの なまえ<small>10もん</small></button>
           <button data-act="czStart" data-arg="flag">🚩 こっき クイズ<small>10もん</small></button>
           <button data-act="czStart" data-arg="wgoods">🍕 めいぶつ クイズ<small>10もん</small></button>
-          <button data-act="czStart" data-arg="wall">🏆 ぜんぶ まぜて<small>10もん</small></button>
+          <button data-act="czStart" data-arg="wall">🌈 ぜんぶ まぜて<small>10もん</small></button>
         </div>
         <p class="tip">くにを タップすると なまえと ゆうめいな ものが みられるよ</p>`;
     }
@@ -243,6 +247,7 @@
     show();
   }
   function qView(q) {
+    if (q.full) return fullBox();   // テスト：こたえの たいりくを みせない（ゆびや ＋で ひろげて こたえる）
     if (st.world === 'jp') {
       if (q.t === 'region' || q.t === 'good') return fullBox();
       const ids = q.id === 'JP-47' ? ['JP-47'] : (q.view || [q.id]);
@@ -283,7 +288,9 @@
     else if (q.t === 'goodfind') { text = `「${q.good.name}」で ゆうめいなのは どこ？<br><small style="font-size:14px;color:#8aa0b4">ちずを タップしてね</small>`; art = artSVG(q.good.art, 92); }
     else if (q.t === 'flagfind') { text = 'この はたの くには どこ？<br><small style="font-size:14px;color:#8aa0b4">ちずを タップしてね</small>'; art = flagSVG(q.id, 150); }
     const tap = q.t === 'find' || q.t === 'flagfind' || q.t === 'goodfind';
-    side.innerHTML = `<div class="qhead"><span>${q.test ? '🏆 テスト ' : ''}もんだい ${Z.i + 1} / ${Z.qs.length}　⭕ ${Z.first}</span><button data-act="czQuit">やめる</button></div>
+    const T = Z.ct;
+    side.innerHTML = `${T ? `<div class="qhead"><span>${T.prac ? '✏️ れんしゅう' : TLV[T.lv].medal + ' テスト'} ${Z.i + 1} / ${T.n}　⭕ ${T.ok}</span><button data-act="czQuit">やめる</button></div><div class="cttime"><i id="ctbar" style="width:${ctLeft(T) * 100}%"></i></div>`
+      : `<div class="qhead"><span>${q.test ? 'テスト ' : ''}もんだい ${Z.i + 1} / ${Z.qs.length}　⭕ ${Z.first}</span><button data-act="czQuit">やめる</button></div>`}
       ${art ? `<div class="qart">${art}</div>` : ''}<div class="qtext">${text}</div>
       ${tap ? '' : `<div class="choices${q.t === 'flagpick' || q.t === 'goodpick' ? ' flags' : ''}"${q.t === 'flagpick' || q.t === 'goodpick' ? ` style="grid-template-columns:repeat(${q.choices.length},minmax(0,1fr))"` : ''}>${q.choices.map(k => `<button data-act="czAns" data-arg="${k}">${optLabel(q, k)}</button>`).join('')}</div>`}
       <div class="fb" id="fb"></div><div id="nextBox"></div>`;
@@ -293,6 +300,7 @@
   }
   function answer(k, btn) {
     const Z = st.quiz, q = st.q; if (!q || q.done) return;
+    if (Z.ct) return ctAnswer(k, btn);
     if (k !== q.id) {
       lhRec(q, k, false); q.miss++; snd(sNg);
       if (btn) { btn.classList.add('ng'); btn.disabled = true; }
@@ -349,6 +357,115 @@
       <p>⭐＋${Z.first + bonus}${bonus ? `（ぜんもん せいかい ボーナス ⭐＋${bonus}）` : ''}</p>
       ${Z.got.length ? `<p>あたらしく ぬった ${st.world === 'jp' ? 'けん' : 'くに'}：<b>${Z.got.length}</b></p>` : ''}
       <div class="btns"><button class="big gray" data-act="czMenu">メニュー</button><button class="big" data-act="czAgain" data-arg="${Z.kind}">もういちど</button></div>`);
+  }
+
+  /* ---------- 🏆テスト（さんすう・こくご・えいご と おなじ ルール。core の CZTYPES・ctReadyPop・ctListCard・ctFinish）---------- */
+  // ちずの テスト：ばしょ（jplace）・めいぶつ（jgoods）。いっかいで こたえる（まちがえたら こたえを みせて つぎへ）。じかん せいげん あり
+  const ctTypes = () => (typeof CZTYPES === 'undefined' ? [] : CZTYPES.filter(t => t.world === st.world));
+  const ctLeft = T => Math.max(0, 1 - (performance.now() - T.t0) / (T.limit * 1000));
+  function testMenu(focus, quiet) {
+    if (!quiet) snd(sTap); navOn('tests'); st.quiz = null; st.q = null; st.look = null; clearLabels(); $id('worldTabs').classList.remove('lock'); document.body.classList.remove('intest');
+    paint(); setView(fullBox());
+    side.innerHTML = `<div class="qhead"><span>🏆 ${st.world === 'jp' ? 'にほんの' : 'せかいの'} テスト</span><button data-act="czMenu">もどる</button></div>
+      <p class="tip" style="margin:0 0 6px">✏️ れんしゅうで ⭐を ためて、🏆 テストに ごうかくすると とくべつな アイテムが もらえるよ</p>
+      <div class="cttests">${ctTypes().map(t => `<div id="ct-${t.id}">${ctListCard(t)}</div>`).join('') || '<p class="tip">じゅんびちゅう</p>'}</div>`;
+    side.scrollTop = 0;
+    if (focus) { const e = $id('ct-' + focus); if (e) e.scrollIntoView({ block: 'start' }); }
+  }
+  // もんだいを つくる（lv：0〜2）
+  function makeCT(tid, lv) {
+    if (tid[0] === 'w') return makeCTW(tid, lv);
+    const n = TLV[lv].n, ids = PREFS.map(p => p.id), qs = [];
+    const rg = id => PREFS.filter(p => p.region === PREF[id].region).map(p => p.id);
+    pick(ids, n).forEach((id, i) => {
+      const r = rg(id), nc = lv === 2 && tid === 'jgoods' ? 4 : 3;
+      if (tid === 'jplace') {
+        const t = lv === 0 ? 'name' : lv === 1 ? (i % 2 ? 'find' : 'name') : 'find';
+        qs.push({ t, id, view: r, choices: prefChoices(id, r.length >= 3 ? r : ids) });
+        return;
+      }
+      const it = pick(uniqItems(id), 1)[0], ng = it && ARTN[it[0]] ? [...ARTN[it[0]]] : [];
+      const t = lv === 0 ? 'good' : lv === 1 ? (i % 2 ? 'goodpick' : 'good') : (i % 2 ? 'goodpick' : 'goodfind');
+      let pool = r.filter(x => x !== id && !ng.includes(x)); if (pool.length < nc - 1) pool = ids.filter(x => x !== id && !ng.includes(x));
+      const q = { t, id, view: r, choices: shuffle([id, ...pick(pool, nc - 1)]) };
+      if (t === 'good' || t === 'goodfind') q.good = { art: it[0], name: it[1], q: `「${it[1]}」で ゆうめいなのは どこの けん？` };
+      if (t === 'goodpick') {
+        q.items = { [id]: it };
+        for (const k of q.choices) if (k !== id) q.items[k] = pick(uniqItems(k).filter(a => !ARTN[a[0]].has(id)), 1)[0] || pick(PREF_INFO[k].filter(a => !ARTN[a[0]].has(id)), 1)[0] || pick(PREF_INFO[k], 1)[0];
+      }
+      qs.push(q);
+    });
+    return qs;
+  }
+  // せかい：ばしょ（wplace）・こっき（wflag）・めいぶつ（wgoods）
+  function makeCTW(tid, lv) {
+    const n = TLV[lv].n, ids = COUNTRIES.map(c => c.id), qs = [];
+    pick(ids, n).forEach((id, i) => {
+      const nc = lv === 2 && tid !== 'wplace' ? 4 : 3;
+      const t = tid === 'wplace' ? (lv === 0 ? 'name' : lv === 1 ? (i % 2 ? 'find' : 'name') : 'find')
+        : tid === 'wflag' ? (lv === 0 ? 'flag' : lv === 1 ? (i % 2 ? 'flagpick' : 'flag') : (i % 2 ? 'flagpick' : 'flagfind'))
+        : (lv === 0 ? 'wgood' : lv === 1 ? (i % 2 ? 'goodpick' : 'good') : (i % 2 ? 'goodpick' : 'goodfind'));
+      const q = { t, id, full: !['name', 'flagpick', 'goodpick'].includes(t), choices: shuffle([id, ...pick(ids.filter(x => x !== id), nc - 1)]) };
+      if (t === 'good' || t === 'goodfind') { const it = pick(placeItems(id), 1)[0]; q.good = { art: it[0], name: it[1], q: `「${it[1]}」で ゆうめいな くには？` }; }
+      if (t === 'goodpick') { q.items = {}; for (const k of q.choices) q.items[k] = k === id ? pick(placeItems(k), 1)[0] : placeItems(k)[0]; }
+      qs.push(q);
+    });
+    return qs;
+  }
+  function ctStart(key, prac) {
+    const { tid, lv } = parseKey(key), L = TLV[lv];
+    if (!CZTYPE[tid] || (!prac && !testUnlocked(key))) return;
+    snd(sTap); clearLabels(); st.look = null;
+    const T = { key, tid, lv, prac, ok: 0, miss: 0, i: 0, n: L.n, need: L.need, earned: 0, rep: repMark(tid), limit: testLimit(tid, lv), t0: performance.now() };
+    save();
+    const qs = makeCT(tid, lv); for (const q of qs) { q.ctm = prac ? 'testprac' : 'test'; q.tid = tid; q.lvl = lv + 1; }
+    st.quiz = { kind: 'ct', qs, i: 0, first: 0, got: [], seen: [], ct: T };
+    $id('worldTabs').classList.add('lock'); document.body.classList.add('intest');
+    try { if (typeof LH !== 'undefined') LH.startSession({ subject: 'shakai', mode: q0mode(prac) }); } catch (e) { }
+    T.tm = setInterval(() => {
+      if (!st.quiz || st.quiz.ct !== T) return clearInterval(T.tm);
+      const left = ctLeft(T), b = $id('ctbar');
+      if (b) { b.style.width = left * 100 + '%'; b.classList.toggle('low', left < .25); }
+      if (left <= 0) ctEnd(true);
+    }, 200);
+    show();
+  }
+  const q0mode = prac => prac ? 'testprac' : 'test';
+  function ctAnswer(k, btn) {
+    const Z = st.quiz, q = st.q, T = Z.ct; if (T.end) return;
+    q.done = true; const ok = k === q.id; T.i++;
+    if (ok) { T.ok++; snd(sOk); if (T.prac) { q.es = repPts(ctPracPts(T.tid), T.rep); T.earned += q.es; addStars(q.es); } }
+    else {
+      T.miss++; snd(sNg); if (btn) btn.classList.add('ng');
+      const f = feat[st.world][k]; if (f && q.t.endsWith('find')) f.el.classList.add('miss');
+    }
+    lhRec(q, k, ok);
+    // こたえを みせる
+    paint({ focus: null }); const el = feat[st.world][q.id].el; el.style.fill = ok ? (colOf(q.id) || '#7fd6a0') : '#ffb3b3';
+    const zoom = q.t === 'good' || q.t === 'flag' || q.t === 'wgood';
+    if (zoom) setView(qView({ t: 'name', id: q.id, view: q.view }));
+    later(() => label(q.id, nameOf(q.id)), zoom ? 460 : 0);
+    for (const b of side.querySelectorAll('.choices button')) { b.disabled = true; if (b.dataset.arg === q.id) b.classList.add('ok'); }
+    const fb = $id('fb'); fb.className = 'fb' + (ok ? ' ok' : '');
+    fb.innerHTML = ok ? `せいかい！${T.prac ? ` ⭐＋${q.es}` : ''} ${nameOf(q.id)}` : `ざんねん… こたえは <b>${nameOf(q.id)}</b>`;
+    const fail = !T.prac && T.miss > T.n - T.need;
+    setTimeout(() => {
+      if (st.quiz !== Z || T.end) return;
+      if (fail || T.i >= T.n) return ctEnd(false);
+      Z.i++; show();
+    }, ok ? 900 : 1600);
+  }
+  function ctStop() {
+    const Z = st.quiz; if (!Z || !Z.ct) return; Z.ct.end = true; clearInterval(Z.ct.tm);
+    st.quiz = null; st.q = null; document.body.classList.remove('intest'); $id('worldTabs').classList.remove('lock');
+    try { if (typeof LH !== 'undefined') LH.endSession(); } catch (e) { }
+  }
+  function ctEnd(timeout) {
+    const Z = st.quiz; if (!Z || !Z.ct || Z.ct.end) return; const T = Z.ct;
+    ctStop(); P.plays++; saveP();
+    ctFinish(T, { goal: goalDone, types: ctTypes(), timeout });
+    testMenu(T.tid, true);
+    const e = $id('pts'); if (e && typeof S !== 'undefined') e.textContent = S.points;
   }
 
   /* ---------- ちずを みる：ゆびで かくだい・うごかす ---------- */
@@ -503,7 +620,7 @@
     snd(sTap); st.quiz = null; st.q = null; st.meet = null; clearLabels(); $id('worldTabs').classList.remove('lock');
     stepPaint([]); setView(fullBox());
     side.innerHTML = `<div class="qhead"><span>📚 ${isJ() ? 'けん' : 'くに'}を おぼえよう</span><button data-act="czMenu">もどる</button></div>
-      <p class="tip" style="margin:0 0 8px">すこしずつ おぼえよう。🏆テストに ごうかくすると つぎの ステップが ひらくよ</p>
+      <p class="tip" style="margin:0 0 8px">すこしずつ おぼえよう。ステップの テストに ごうかくすると つぎの ステップが ひらくよ</p>
       <div class="steps">${LST().map((s, i) => { const op = unlocked(i), ok = passed(i); return `<button class="stp${ok ? ' ok' : ''}${op ? '' : ' lock'}" data-act="czStep" data-arg="${i}" ${op ? '' : 'disabled'}>
         <span class="sn">${ok ? stampSVG(i, 40) : op ? `<b>${isJ() ? i + 1 : i}</b>` : '🔒'}</span><span class="st"><b>${s.name}</b><span class="fl">${s.ids.map(id => op ? badge(id, 30) : '').join('')}</span></span></button>`; }).join('')}</div>`;
   }
@@ -518,7 +635,7 @@
       <div class="menu">
         <button class="wide look" data-act="czMeet" data-arg="${i}">① であう <small>${isJ() ? 'けん' : 'くに'}を みてみよう</small></button>
         <button class="wide" data-act="czStart" data-arg="L:${i}">② れんしゅう <small>${n}もん</small></button>
-        <button class="wide test" data-act="czStart" data-arg="T:${i}">③ 🏆 テスト <small>${passed(i) ? 'ごうかく！' : best != null ? `さいこう ${best}もん` : 'ごうかくで スタンプ'}</small></button>
+        <button class="wide test" data-act="czStart" data-arg="T:${i}">③ ステップの テスト <small>${passed(i) ? 'ごうかく！' : best != null ? `さいこう ${best}もん` : 'ごうかくで スタンプ'}</small></button>
       </div>
       <p class="tip">${skOf(s.ids[0]).map(k => SKI[k] + ' ' + { name: 'なまえ', place: 'ばしょ', flag: 'こっき', good: 'めいぶつ' }[k]).join('　')}（いろが つくと おぼえた しるし）</p>`;
   }
@@ -587,7 +704,7 @@
       saveP();
       return showPop(`<h3>れんしゅう おわり！</h3><div class="res">${'⭐'.repeat(Z.first >= n ? 3 : Z.first >= n * .6 ? 2 : 1)}</div>
         <p>${n}もんの うち ${Z.first}もん いっかいで せいかい！<br>⭐＋${Z.first}</p>
-        <div class="btns"><button class="big gray" data-act="czStep" data-arg="${Z.step}">ステップへ</button><button class="big" data-act="czAgain" data-arg="T:${Z.step}">🏆 テストへ</button></div>`);
+        <div class="btns"><button class="big gray" data-act="czStep" data-arg="${Z.step}">ステップへ</button><button class="big" data-act="czAgain" data-arg="T:${Z.step}">ステップの テストへ</button></div>`);
     }
     const need = Math.ceil(n * .75), ok = Z.first >= need, first = ok && !rec.passed;
     if (ok) { rec.passed = true; rec.at = Date.now(); if (!P.stamps.includes(s.id)) P.stamps.push(s.id); addStars(5); }
@@ -1008,8 +1125,20 @@
     czLook: g => look(g),
     czAns: (k, b) => answer(k, b),
     czNext: () => next(),
-    czQuit: () => { snd(sTap); const z = st.quiz; if (z && z.onDone) { st.quiz = null; st.q = null; return z.onDone(false); } try { if (st.quiz && typeof LH !== 'undefined') LH.endSession(); } catch (e) { } if (z && z.step != null) return stepMenu(z.step); home(); },
+    czQuit: () => { snd(sTap); const z = st.quiz; if (z && z.ct) return showPop(`<h3>テストを やめる？</h3><div>ここまでの こたえは きろく されないよ</div><div class="btns"><button class="big gray" data-act="close">つづける</button><button class="big" data-act="czCtQuit">やめる</button></div>`); if (z && z.onDone) { st.quiz = null; st.q = null; return z.onDone(false); } try { if (st.quiz && typeof LH !== 'undefined') LH.endSession(); } catch (e) { } if (z && z.step != null) return stepMenu(z.step); home(); },
     czMenu: () => { closePop(); home(); },
+    czTests: () => testMenu(),
+    // したの タブ：すごろくの とちゅうは のこして、クイズは おわりに する
+    czNav: v => {
+      closePop(); if (st.trip && st.trip.busy) return;
+      if (st.trip) { P.trip = st.trip; saveP(); }
+      try { if (st.quiz && typeof LH !== 'undefined') LH.endSession(); } catch (e) { }
+      if (v === 'tests') testMenu(); else { snd(sTap); home(); }
+    },
+    czCtQuit: () => { closePop(); ctStop(); testMenu(); },
+    ctready: a => { const [key, p] = String(a).split('|'); ctReadyPop(key, p === 'p'); },
+    ctstart: a => { closePop(); const [key, p] = String(a).split('|'); ctStart(key, p === 'p'); },
+    tsug: tid => { closePop(); testMenu(tid); },
     czAgain: k => { closePop(); start(k); },
     czSay: id => say(nameOf(id) || WORLD_NAME[id]),
     czLearn: () => { closePop(); learnMenu(); },
@@ -1038,6 +1167,7 @@
   if (/[?&#]w(orld)?=w\b/.test(location.href)) st.world = 'w';
   if (typeof S !== 'undefined' && $id('pts')) $id('pts').textContent = S.points;
   home();
-  window.__cz = { st, P, feat, answer: k => answer(k, side.querySelector(`.choices [data-arg="${k}"]`)), start, home, minLv, lvOf, destPool, roll, newBoard };
+  if (/#tests\b/.test(location.href)) testMenu(null, true);
+  window.__cz = { st, P, feat, ctEnd, makeCT, makeCTW, answer: k => answer(k, side.querySelector(`.choices [data-arg="${k}"]`)), start, home, minLv, lvOf, destPool, roll, newBoard };
   document.body.dataset.ready = '1';
 })();
