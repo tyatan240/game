@@ -71,6 +71,15 @@ h2.sech{font-size:15px;margin-top:16px;color:#7a5fc0}
 .gprev.sr{animation:glow 1.2s ease-in-out infinite alternate;border-radius:24px}
 @keyframes glow{from{filter:drop-shadow(0 0 4px #ffd6ef)}to{filter:drop-shadow(0 0 14px #ffe27a)}}
 .study.locked{opacity:.6;filter:grayscale(.5)}
+.kcards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:14px}
+.kcard{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:26px;padding:14px 8px 12px;text-decoration:none;color:#5a4646;box-shadow:0 5px 0 #0000001a;min-height:170px}
+.kcard:active{transform:translateY(4px);box-shadow:none}
+.kcard svg{width:100%;max-width:150px;height:auto}
+.kcard b{font-size:clamp(17px,5vw,26px);letter-spacing:1px;white-space:nowrap}
+.kcard small{font-size:13px;color:#a88f8f}
+.kcard.locked{filter:grayscale(.6);opacity:.7}
+.kmore{margin:4px 0 12px}.kmore summary{color:#a88f8f;font-weight:800;font-size:14px;padding:8px 4px;cursor:pointer}
+.kmore[open] summary{margin-bottom:8px}
 .study{display:flex;align-items:center;gap:14px;background:#fff;border-radius:22px;padding:12px;margin-bottom:12px;text-decoration:none;color:inherit;box-shadow:0 4px 0 #f1d3d3}
 .study:active{transform:translateY(3px);box-shadow:none}
 .study .ic{width:72px;height:72px;border-radius:18px;flex:none;display:flex;align-items:center;justify-content:center;font-size:40px}
@@ -244,8 +253,31 @@ function secretInfo(id){
  showPop(`<div style="width:120px;margin:0 auto" class="sil">${thumb(it)}</div><h3>？？？</h3><div>🏆 テストに <b>${it.secret}かい</b> ごうかく すると${it.after&&!S.owned.includes(it.after)?`<br>（${ITEM[it.after].name} が なかまに なったら）`:''}<br>${it.cat==='char'?'ひみつの なかまが あいに くるよ！':'ひみつの アイテムが もらえるよ！'}</div>
  <div class="stars" style="margin:8px 0;font-size:18px">いま ${n}かい ／ あと ${Math.max(0,it.secret-n)}かい</div>
  <div class="btns"><button class="big gray" data-act="close">とじる</button><button class="big" data-act="close" data-arg="study">おべんきょう ▶</button></div>`)}
+// ねんちょう の こども：もじが まだ よめないので、おおきな えの カード 4まいだけ（ほかの へやは したに たたんで おく）
+const KCARD_ART={
+ hajime:`<svg viewBox="0 0 120 100"><path d="M38 70 h44 l-5 26 h-34 z" fill="#e08a5a" stroke="#b8643a" stroke-width="3" stroke-linejoin="round"/><rect x="34" y="64" width="52" height="10" rx="4" fill="#f0a070" stroke="#b8643a" stroke-width="3"/><path d="M60 64 V40" stroke="#4aa860" stroke-width="5" stroke-linecap="round"/><path d="M60 46 C46 46 36 36 36 24 C50 24 60 32 60 46 Z" fill="#7cd18a" stroke="#4aa860" stroke-width="3" stroke-linejoin="round"/><path d="M60 40 C72 40 84 30 84 16 C70 16 60 26 60 40 Z" fill="#9fe0a6" stroke="#4aa860" stroke-width="3" stroke-linejoin="round"/><circle cx="18" cy="30" r="14" fill="#ffd34f" stroke="#e5a91c" stroke-width="3"/><text x="18" y="36" font-size="17" font-weight="800" text-anchor="middle" fill="#8a5a00">1</text><circle cx="102" cy="44" r="14" fill="#ff9ec0" stroke="#e0688f" stroke-width="3"/><text x="102" y="50" font-size="17" font-weight="800" text-anchor="middle" fill="#fff">あ</text></svg>`,
+ abc:`<svg viewBox="0 0 120 100"><g stroke-width="3" stroke-linejoin="round"><rect x="8" y="50" width="34" height="34" rx="6" fill="#ff8f8f" stroke="#d65a5a"/><rect x="44" y="30" width="34" height="34" rx="6" fill="#8fc8ff" stroke="#4a90d0" transform="rotate(-6 61 47)"/><rect x="80" y="50" width="34" height="34" rx="6" fill="#9fd88f" stroke="#5aa860"/></g><g font-weight="900" font-size="24" text-anchor="middle" fill="#fff"><text x="25" y="76">A</text><text x="61" y="56" transform="rotate(-6 61 47)">B</text><text x="97" y="76">C</text></g><path d="M20 22 l3 6 6 1 -4.5 4.5 1 6.5 -5.5 -3 -5.5 3 1 -6.5 -4.5 -4.5 6 -1z" fill="#ffd34f"/><path d="M100 14 l2 4 4 .6 -3 3 .7 4.4 -3.7 -2 -3.7 2 .7 -4.4 -3 -3 4 -.6z" fill="#ffd34f"/></svg>`,
+ oekaki:`<svg viewBox="0 0 120 100"><path d="M60 10 C26 10 8 32 8 56 C8 78 26 92 46 92 C56 92 58 84 54 76 C50 68 56 62 64 64 C80 68 112 70 112 46 C112 24 90 10 60 10 Z" fill="#fff3dc" stroke="#d9a860" stroke-width="3"/><circle cx="34" cy="38" r="8" fill="#ff6b7d"/><circle cx="58" cy="26" r="8" fill="#ffd34f"/><circle cx="84" cy="34" r="8" fill="#5aa8e8"/><circle cx="90" cy="54" r="7" fill="#6ac88a"/><circle cx="28" cy="62" r="7" fill="#b88af0"/><g transform="rotate(40 96 80)"><rect x="90" y="54" width="10" height="36" rx="4" fill="#c9744a" stroke="#8f4f2e" stroke-width="2"/><path d="M90 54 l5 -14 l5 14 z" fill="#ff8fb1" stroke="#e0688f" stroke-width="2" stroke-linejoin="round"/></g></svg>`,
+ machi:`<svg viewBox="0 0 120 100"><rect x="0" y="80" width="120" height="20" rx="4" fill="#9fd88f"/><circle cx="98" cy="18" r="10" fill="#ffd34f"/><g stroke-width="3" stroke-linejoin="round"><rect x="10" y="48" width="34" height="34" fill="#ffe3b0" stroke="#c99a5a"/><path d="M6 50 L27 28 L48 50 Z" fill="#ff7a7a" stroke="#d65050"/><rect x="21" y="62" width="12" height="20" fill="#b07a4a" stroke="#8f5a2e"/><rect x="54" y="36" width="30" height="46" fill="#dff1ff" stroke="#6a9ac8"/><path d="M50 38 L69 20 L88 38 Z" fill="#5aa8e8" stroke="#3a7fc0"/><rect x="62" y="46" width="12" height="10" fill="#fff" stroke="#6a9ac8"/><rect x="63" y="64" width="12" height="18" fill="#7ab0e0" stroke="#4a80b0"/><rect x="92" y="56" width="22" height="26" fill="#e6f7e0" stroke="#6ab06a"/><path d="M88 58 L103 44 L118 58 Z" fill="#7cc46a" stroke="#4a9a3a"/></g></svg>`,
+};
+function nenStudy(card){
+ const kc=(href,art,bg,name,lock)=>`<a class="kcard ${lock?'locked':''}" ${lock?`data-act="${lock}"`:`href="${href}"`} style="background:${bg}">${KCARD_ART[art]}<b>${name}</b>${lock==='lockedRoom'?'<small>🔒 もくひょうが できたら</small>':''}</a>`;
+ const lk=(room,gate)=>p2Locked(room)?'p2room':gate&&roomLocked()?'lockedRoom':'';
+ return `<h2>📚 おべんきょう</h2><div class="kcards">
+ ${kc('hajime/index.html','hajime','#fff4cc','おべんきょう','')}
+ ${kc('abc/index.html','abc','#e8f3ff','ABC ぼうけん','')}
+ ${kc('oekaki/index.html','oekaki','#ffe9f1','おえかき',lk('oekaki',true))}
+ ${kc('machi/index.html','machi','#e8f8e4','まち',lk('machi'))}</div>
+ <details class="kmore"><summary>ほかの へや（1ねんせい から）</summary>
+ ${card('sansu/index.html','✏️','#ffe3ea','さんすう','#c8577f','たしざん・ひきざん・くく・とけい')}
+ ${card('kokugo/index.html','📖','#e3f4e8','こくご','#3f9a63','かん字・ことば・よみとり')}
+ ${p2Card(card('eigo/index.html','🔤','#fff0d6','えいご','#d9822b','れんしゅう・🏆テスト'),'eigo')}
+ ${p2Card(card('program/index.html','🤖','#dff3fc','プログラミング','#2b7fa8','ロボットの ピコを うごかそう'),'program')}
+ ${p2Card(card('chizu/index.html','🗾','#e0f0ff','ちずの へや','#3a7ac8','けん・くにと めいぶつ'),'chizu')}
+ ${p2Card(lockCard(card('dungeon/index.html','⚔️','#ece6ff','イングリッシュ ダンジョン','#6a4ac8','えいごの ダンジョン')),'dungeon')}</details>`}
 function study(){
  const card=(href,ic,bg,name,col,desc)=>`<a class="study" href="${href}"><div class="ic" style="background:${bg}">${ic}</div><div><b style="color:${col}">${name}</b><span>${desc}</span></div></a>`;
+ if(GRADE()==='nencho')return nenStudy(card);
  return `<h2>📚 おべんきょう</h2><p class="muted" style="text-align:left">どの へやでも ⭐ポイントが もらえるよ。ためた ポイントは おみせで つかえるよ！</p>
  ${GRADE()==='nencho'?card('hajime/index.html','🌱','#fff1c2','はじめての おべんきょう','#b8860b','かず・ひらがな・めいろ。よみあげ つき、🏆テストで 🏅シール'):''}
  ${card('sansu/index.html','✏️','#ffe3ea','さんすう','#c8577f','たしざん・ひきざん・くく・とけい、🏆テストで とくべつな アイテム')}
