@@ -335,11 +335,11 @@ function dailyAdd(k,n=1){const d=dailyOf(S);d[k]=(d[k]||0)+n;save()}
 function abcCleared(){try{const a=JSON.parse(localStorage.getItem(PKEY('abc-adventure-v1'))||'null')||{};return (a.clears||0)>0||!!(a.flags&&a.flags.alphabetClear)}catch(e){return false}}
 // がくねん（こどもごと。docs/kids-profiles-spec.md）：ねんちょう は「はじめての おべんきょう」（hajime/）
 const GRADE=()=>{const m=PME();return m&&PGRADE[m.grade]?m.grade:'g1'};
-const KIDS_TOPIC={kcount:'かずを かぞえる',kmore:'どっちが おおい',kadd:'あわせて いくつ・のこりは いくつ',kshape:'かたち',kclock:'なんじ',kseq:'かずの じゅんばん',kten:'10の まとまり',ksize:'おおきさ くらべ',khira:'ひらがな 1もじ',kword:'えと ことば',kfirst:'はじめの おと・おわりの おと',kcollect:'ことば あつめ',kshiri:'しりとり',kmem:'きおく',kpat:'パターン'};
+const KIDS_TOPIC={kcount:'かずを かぞえる',kmore:'どっちが おおい',kadd:'あわせて いくつ・のこりは いくつ',kshape:'かたち',kclock:'なんじ',kseq:'かずの じゅんばん',kten:'10の まとまり',ksize:'おおきさ くらべ',khira:'ひらがな 1もじ',kword:'えと ことば',kfirst:'はじめの おと・おわりの おと',kcollect:'ことば あつめ',kshiri:'しりとり',ktwo:'ふたつの ことば（〇〇が ＿＿）',kmem:'きおく',kpat:'パターン'};
 function goals(){
  if(GRADE()==='nencho')return [
-  {id:'kazu',key:'sansu',need:1,text:'かず（かんがえる も OK）の 🏆テストを 1かい',href:'hajime/index.html#kazu',icon:'🔢'},
-  {id:'hira',key:'kokugo',need:1,text:'ひらがなの 🏆テストを 1かい',href:'hajime/index.html#hira',icon:'あ'},
+  {id:'kazu',key:'sansu',need:1,text:'かず（ちえ も OK）の もんだいを 1かい',href:'hajime/index.html#kazu',icon:'🔢'},
+  {id:'hira',key:'kokugo',need:1,text:'ひらがなの もんだいを 1かい',href:'hajime/index.html#hira',icon:'あ'},
   // えいご：ABCぼうけん を クリア する までは ぼうけん の ★1こ（2026-12：テストは ぼうけん で おぼえた もじ が ないと できない）
   abcCleared()?{id:'eigo',key:'eigo',need:1,text:'えいごの 🏆テストを 1かい',href:'eigo/index.html#tests',icon:'🔤'}
    :{id:'eigo',key:'abc',need:1,text:'ABCぼうけんを すすめる（★を 1こ）',href:'abc/index.html',icon:'🗺️'}];

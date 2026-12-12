@@ -279,7 +279,7 @@ function study(){
  const card=(href,ic,bg,name,col,desc)=>`<a class="study" href="${href}"><div class="ic" style="background:${bg}">${ic}</div><div><b style="color:${col}">${name}</b><span>${desc}</span></div></a>`;
  if(GRADE()==='nencho')return nenStudy(card);
  return `<h2>📚 おべんきょう</h2><p class="muted" style="text-align:left">どの へやでも ⭐ポイントが もらえるよ。ためた ポイントは おみせで つかえるよ！</p>
- ${GRADE()==='nencho'?card('hajime/index.html','🌱','#fff1c2','はじめての おべんきょう','#b8860b','かず・ひらがな・めいろ。よみあげ つき、🏆テストで 🏅シール'):''}
+ ${GRADE()==='nencho'?card('hajime/index.html','🌱','#fff1c2','はじめての おべんきょう','#b8860b','かず・ひらがな・めいろ。よみあげ つき、もんだいを とくと 🏅シール'):''}
  ${card('sansu/index.html','✏️','#ffe3ea','さんすう','#c8577f','たしざん・ひきざん・くく・とけい、🏆テストで とくべつな アイテム')}
  ${card('kokugo/index.html','📖','#e3f4e8','こくご','#3f9a63','かん字・ことば・よみとり、🏆テストで とくべつな アイテム')}
  ${p2Card(card('program/index.html','🤖','#dff3fc','プログラミング','#2b7fa8','ブロックを ならべて ロボットの ピコを うごかそう'),'program')}

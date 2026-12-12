@@ -1,10 +1,10 @@
 /* はじめての おべんきょう（ねんちょう むけ。docs/kids-profiles-spec.md §7・§9）
    core.js（S・save・showPop・ACT・charSVG・dailyOf）、learning-history.js（LH）、../chizu/js/art.js（artSVG：くだもの・どうぶつ の え）の あとに よむ。
-   - もんだい は ★1〜★3（★1 の テストに ごうかく → ★2、★2 → ★3）。シールは ★ごと（S.kids.stk の キー：★1＝t、★2＝t@2、★3＝t@3）
+   - もんだい は ★1〜★3（★1 で 5もん ちゅう 4もん いじょう いっかいで せいかい → ★2、★2 → ★3）。シールは ★ごと（S.kids.stk の キー：★1＝t、★2＝t@2、★3＝t@3）
    - かず：かぞえる・どっちが おおい・あわせて いくつ・かたち・なんじ・じゅんばん・10の まとまり・おおきさ くらべ
-   - ひらがな：1もじ・えと ことば・はじめの おと・ことば あつめ・しりとり
-   - かんがえる：きおく・パターン・めいろ（ゆびで たどる）
-   もんだい は よみあげ（⚙️ の kidsVoice で オフ）。れんしゅう 5もん・🏆テスト 8もん（6もん で ごうかく・じかん なし）。
+   - ひらがな：1もじ・えと ことば・はじめの おと・ことば あつめ・しりとり・ふたつの ことば（ぞうが あるく）
+   - ちえ（かんがえる）：きおく・パターン・めいろ（ゆびで たどる）
+   もんだい は よみあげ（⚙️ の kidsVoice で オフ）。ねんちょう は れんしゅう と テスト を わけない：5もん とけば きょうの もくひょう（2026-12）。
    ほぞん：⭐ と シール（S.kids.stk）・めいろ（S.kids.maze・S.kids.mz）は おうちの きろく（S）。学習履歴 は subject sansu／kokugo、topic は k*、difficulty は ★。 */
 (function () {
   'use strict';
@@ -28,6 +28,7 @@
     kfirst: { n: 'はじめの おと', g: 'hira', sub: 'kokugo', ic: '👂' },
     kcollect: { n: 'ことば あつめ', g: 'hira', sub: 'kokugo', ic: '🧺' },
     kshiri: { n: 'しりとり', g: 'hira', sub: 'kokugo', ic: '🔗' },
+    ktwo: { n: 'ふたつの ことば', g: 'hira', sub: 'kokugo', ic: '💬' },
     kmem: { n: 'きおく', g: 'kan', sub: 'sansu', ic: '🧠' },
     kpat: { n: 'パターン', g: 'kan', sub: 'sansu', ic: '🔷' },
   };
@@ -41,13 +42,21 @@
   /* ---------- え ---------- */
   const FRUIT = ['apple', 'mikan', 'strawberry', 'cherry', 'peach', 'grape'];
   const FRUIT_N = { apple: 'りんご', mikan: 'みかん', strawberry: 'いちご', cherry: 'さくらんぼ', peach: 'もも', grape: 'ぶどう' };
-  const W0 = [['apple', 'りんご'], ['cherry', 'さくらんぼ'], ['peach', 'もも'], ['strawberry', 'いちご'], ['grape', 'ぶどう'], ['mikan', 'みかん'], ['watermelon', 'すいか'], ['pear', 'なし'],
-    ['elephant', 'ぞう'], ['giraffe', 'きりん'], ['deer', 'しか'], ['camel', 'らくだ'], ['sushi', 'すし'], ['udon', 'うどん'], ['takoyaki', 'たこやき'], ['natto', 'なっとう'], ['maple', 'もみじ'], ['onsen', 'おんせん'],
-    ['potato', 'じゃがいも'], ['cabbage', 'きゃべつ'], ['tea', 'おちゃ'], ['panda', 'ぱんだ'], ['banana', 'ばなな'], ['pizza', 'ぴざ'], ['cactus', 'さぼてん'], ['mango', 'まんご']];
+  // ことば と え（id は ART）。50おん の どの もじ からも はじまる ように（を・ん いがい）。ART に ない ものは つかわない
+  const W0 = [['alpaca', 'あるぱか'], ['squid', 'いか'], ['akitadog', 'いぬ'], ['strawberry', 'いちご'], ['ume', 'うめ'], ['udon', 'うどん'], ['lobster', 'えび'], ['tea', 'おちゃ'], ['onsen', 'おんせん'],
+    ['crab', 'かに'], ['kaki', 'かき'], ['kangaroo', 'かんがるー'], ['fox', 'きつね'], ['shiitake', 'きのこ'], ['giraffe', 'きりん'], ['cabbage', 'きゃべつ'], ['whale', 'くじら'], ['car', 'くるま'], ['kesigomu', 'けしごむ'], ['kokeshi', 'こけし'],
+    ['saru', 'さる'], ['sanma', 'さんま'], ['cactus', 'さぼてん'], ['cherry', 'さくらんぼ'], ['deer', 'しか'], ['watermelon', 'すいか'], ['sushi', 'すし'], ['senbei', 'せんべい'], ['wanko', 'そば'],
+    ['octopus', 'たこ'], ['tanuki', 'たぬき'], ['takoyaki', 'たこやき'], ['chikuwa', 'ちくわ'], ['crane', 'つる'], ['tsuki', 'つき'], ['temple', 'てら'], ['tegami', 'てがみ'], ['clock', 'とけい'], ['tomato', 'とまと'], ['corn', 'とうもろこし'],
+    ['nasu', 'なす'], ['pear', 'なし'], ['natto', 'なっとう'], ['ninjin', 'にんじん'], ['nuigurumi', 'ぬいぐるみ'], ['negi', 'ねぎ'], ['neko', 'ねこ'], ['nori', 'のり'],
+    ['flowers', 'はな'], ['bridge', 'はし'], ['plane', 'ひこうき'], ['fugu', 'ふぐ'], ['ship', 'ふね'], ['fuji', 'ふじさん'], ['hebi', 'へび'], ['hoshi', 'ほし'],
+    ['mango', 'まんご'], ['mikan', 'みかん'], ['milk', 'みるく'], ['mushi', 'むし'], ['melon', 'めろん'], ['glasses', 'めがね'], ['peach', 'もも'], ['maple', 'もみじ'],
+    ['kettle', 'やかん'], ['yatai', 'やたい'], ['yuzu', 'ゆず'], ['youfuku', 'ようふく'], ['camel', 'らくだ'], ['ramen', 'らーめん'], ['apple', 'りんご'], ['risu', 'りす'], ['ruupe', 'るーぺ'],
+    ['remon', 'れもん'], ['lettuce', 'れたす'], ['rousoku', 'ろうそく'], ['rocket', 'ろけっと'], ['wakame', 'わかめ'], ['wani', 'わに'],
+    ['elephant', 'ぞう'], ['grape', 'ぶどう'], ['potato', 'じゃがいも'], ['panda', 'ぱんだ'], ['banana', 'ばなな'], ['pizza', 'ぴざ'], ['piman', 'ぴーまん'], ['daruma', 'だるま'], ['train', 'でんしゃ'], ['dino', 'きょうりゅう']];
   const WORDS = W0.filter(([id]) => typeof ART !== 'undefined' && ART[id]);
-  const SMALL = /[ゃゅょっ]/;
+  const SMALL = /[ゃゅょっー]/;   // ちいさい もじ・のばす ぼう
   const PLAIN = WORDS.filter(w => !SMALL.test(w[1]));   // ★1・★2 の えと ことば（ちいさい もじ なし）
-  const FIRST_OK = w => !/^[ぶぞじぱばぴ]/.test(w[1]);   // はじめの おと：だくてん の ない ことば
+  const FIRST_OK = w => !/^[がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ]/.test(w[1]);   // はじめの おと：だくてん の ない ことば
   const HIRA = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん'.split('');
   const DAKU = 'がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ'.split('');
   const BASE = c => { const i = DAKU.indexOf(c); if (i < 0) return c; const b = 'かきくけこさしすせそたちつてとはひふへほはひふへほ'; return b[i]; };
@@ -79,6 +88,32 @@
   const numCh = (n, lo, hi, span = 3) => uniq([n, ...shuffle([...Array(hi - lo + 1)].map((_, i) => lo + i).filter(x => x !== n && Math.abs(x - n) <= span))]).slice(0, 3);
   const lastKana = w => { let c = w[w.length - 1]; if (c === 'ー') c = w[w.length - 2]; return ({ ゃ: 'や', ゅ: 'ゆ', ょ: 'よ' })[c] || BASE(c); };
   const firstKana = w => BASE(w[0]);
+  // ふたつの ことば（〇〇が ＿＿）：どうぶつ（L＝ひだりむき）× うごき。え は うごく（style.css の .a-*）
+  const ANI = [['elephant', 'ぞう', 1], ['giraffe', 'きりん'], ['panda', 'ぱんだ'], ['camel', 'らくだ'], ['deer', 'しか'], ['fox', 'きつね'], ['saru', 'さる'], ['tanuki', 'たぬき'], ['akitadog', 'いぬ'], ['neko', 'ねこ'], ['wani', 'わに', 1], ['risu', 'りす', 1]].filter(a => typeof ART !== 'undefined' && ART[a[0]]);
+  const VERB = ['あるく', 'はしる', 'ねる', 'たべる', 'とぶ', 'およぐ', 'うたう', 'のむ', 'よむ'];
+  const NEARV = [['あるく', 'はしる'], ['たべる', 'のむ']];
+  const note = (x, y, c, d) => `<g class="a-note" style="animation-delay:${d}s"><path d="M${x} ${y} v-16 l10 -3 v14" stroke="${c}" stroke-width="2.5" fill="none"/><ellipse cx="${x - 3}" cy="${y}" rx="4.5" ry="3.5" fill="${c}"/><ellipse cx="${x + 7}" cy="${y - 3}" rx="4.5" ry="3.5" fill="${c}"/></g>`;
+  function actSVG(a, v, w = 220) {
+    const flip = a[2] ? ' transform="translate(100 0) scale(-1 1)"' : '';   // みんな みぎ むき に そろえる
+    const ani = cls => `<g class="${cls}"><svg x="34" y="8" width="92" height="92" viewBox="0 0 100 100"><g${flip}>${ART[a[0]]}</g></svg></g>`;
+    const ground = '<rect x="0" y="92" width="160" height="28" fill="#cfeeb0"/><path d="M0 92 H160" stroke="#9ccc78" stroke-width="2"/>';
+    let bg = '<rect width="160" height="120" fill="#eaf6ff"/>', fg = '', body = ani('a-walk');
+    if (v === 'あるく') { bg += ground; fg = [14, 28].map((x, i) => `<ellipse cx="${x}" cy="${102 + i * 6}" rx="5" ry="3" fill="#9ccc78"/>`).join(''); }
+    if (v === 'はしる') { bg += ground; body = `<g transform="rotate(-8 80 90)">${ani('a-run')}</g>`; fg = [40, 56, 72].map((y, i) => `<path class="a-line" style="animation-delay:${i * .1}s" d="M${8 + i * 4} ${y} h28" stroke="#7a9ab8" stroke-width="4" stroke-linecap="round"/>`).join('') + [[34, 92, 7], [22, 96, 5]].map(([x, y, r]) => circ(x, y, r, '#e8dcc8')).join(''); }
+    if (v === 'ねる') { bg = `<rect width="160" height="120" fill="#2a3a6a"/><path d="M138 10 A12 12 0 1 0 138 34 A9 9 0 1 1 138 10Z" fill="#ffd34f"/>${[[20, 16], [60, 10], [100, 20]].map(([x, y]) => circ(x, y, 1.8, '#fff6c0')).join('')}<rect x="0" y="94" width="160" height="26" fill="#6a5aa8"/>`; body = ani('a-sleep'); fg = `<ellipse cx="52" cy="84" rx="18" ry="9" fill="#fff" stroke="#c8c0e0" stroke-width="2"/><path d="M30 76 Q80 64 132 76 L134 104 H28Z" fill="#ff9ab4" stroke="#d0607a" stroke-width="2.5"/>${[[46, 88], [70, 82], [94, 90], [116, 84]].map(([x, y]) => circ(x, y, 3.5, '#fff')).join('')}${['Z', 'z', 'z'].map((z, i) => `<text class="a-z" style="animation-delay:${i * .6}s" x="${112 + i * 10}" y="${40 - i * 10}" font-size="${18 - i * 3}" font-weight="900" fill="#fff">${z}</text>`).join('')}`; }
+    if (v === 'たべる') { bg += ground; body = ani('a-eat'); fg = `<svg x="104" y="50" width="38" height="38" viewBox="0 0 100 100">${ART.apple}</svg><circle cx="140" cy="62" r="9" fill="#eaf6ff"/>${[[132, 96], [138, 100], [126, 100]].map(([x, y]) => circ(x, y, 2, '#e8434a')).join('')}`; }
+    if (v === 'とぶ') { bg += ground; body = ani('a-jump'); fg = `<ellipse class="a-shadow" cx="80" cy="100" rx="26" ry="5" fill="#0002"/><path d="M22 70 q10 -30 24 -40 M138 70 q-10 -30 -24 -40" stroke="#ffb020" stroke-width="3" fill="none" stroke-dasharray="4 5" stroke-linecap="round"/>`; }
+    if (v === 'およぐ') { body = ani('a-swim'); fg = `<path d="M0 74 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V120 H0Z" fill="#4aa8f0" opacity=".88"/><path d="M0 74 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" stroke="#fff" stroke-width="3" fill="none"/>${[[24, 60, 4], [134, 52, 5], [142, 38, 3]].map(([x, y, r], i) => `<circle class="a-note" style="animation-delay:${i * .5}s" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#4aa8f0" stroke-width="2"/>`).join('')}`; }
+    if (v === 'うたう') { bg += ground; body = ani('a-eat'); fg = note(122, 42, '#e05a86', 0) + note(138, 26, '#4a8fe0', .6) + note(18, 40, '#5cb85c', 1.2) + '<rect x="114" y="64" width="6" height="24" rx="3" fill="#5a5a6a"/><ellipse cx="117" cy="60" rx="7" ry="8" fill="#8a8a9a" stroke="#4a4a5a" stroke-width="2"/>'; }
+    if (v === 'のむ') { bg += ground; body = ani('a-eat'); fg = '<path d="M110 58 h22 l-3 32 h-16Z" fill="#fff" stroke="#8ab0d0" stroke-width="2.5"/><path d="M112 68 h18 l-2 20 h-14Z" fill="#ff9a40"/><path d="M126 58 l6 -16 l-14 -6" stroke="#e05a86" stroke-width="3" fill="none" stroke-linecap="round"/>'; }
+    if (v === 'よむ') { bg += ground; body = ani('a-eat'); fg = '<g transform="rotate(-6 80 84)"><path d="M48 76 Q64 70 80 78 Q96 70 112 76 V100 Q96 94 80 102 Q64 94 48 100Z" fill="#fff" stroke="#8a6a4a" stroke-width="2.5"/><path d="M80 78 V102" stroke="#8a6a4a" stroke-width="2"/><path d="M56 82 h16 M56 88 h16 M88 82 h16 M88 88 h12" stroke="#c8b8a0" stroke-width="2"/><path d="M46 78 V102 Q64 96 80 104 Q96 96 114 102 V78" fill="none" stroke="#4a8fe0" stroke-width="3"/></g>'; }
+    return `<svg class="act" viewBox="0 0 160 120" width="${w}" height="${Math.round(w * .75)}">${bg}${body}${fg}</svg>`;
+  }
+  // おなじ もんだい ばかり に ならない ように：ふくろ から じゅんばんに とる（ぜんぶ でたら まぜなおす）
+  const BAG = {};
+  const fromBag = (name, arr) => { let b = BAG[name]; if (!b || !b.length) { b = BAG[name] = shuffle(arr); } return b.pop(); };
+  // ことば を えらぶ：まず はじめの もじ を ふくろ から（50おん が まんべんなく）→ その もじ の ことば を ふくろ から
+  const pickW = (list, name) => { const g = {}; list.forEach(w => (g[firstKana(w[1])] = g[firstKana(w[1])] || []).push(w)); const k = fromBag(name, Object.keys(g)); return fromBag(name + ':' + k, g[k]); };
 
   // よみあげ（ja-JP。⚙️ の kidsVoice と おと の オフ で とめる）
   function say(t) {
@@ -132,45 +167,56 @@
       const lvs = shuffle([30, 55, 80]); return { say: 'みずが いちばん おおいのは どれ？', main: '<div class="qbig">みずが いちばん おおいのは？</div>', ch: lvs.map((l, i) => ({ k: 'G' + i, html: glass(l) })), ans: 'G' + lvs.indexOf(80), key: lvs.join(',') };
     }
     if (t === 'khira') {
-      if (lv === 1) { const m = pick(HIRA); return { say: `「${m}」は どれ？`, sayAns: m, main: `<button class="speak" data-act="ksay">🔊 もういちど きく</button>`, ch: C([m, ...shuffle(HIRA.filter(x => x !== m)).slice(0, 2)], big), ans: m, key: m }; }
+      if (lv === 1) { const m = fromBag('h1', HIRA); return { say: `「${m}」は どれ？`, sayAns: m, main: `<button class="speak" data-act="ksay">🔊 もういちど きく</button>`, ch: C([m, ...shuffle(HIRA.filter(x => x !== m)).slice(0, 2)], big), ans: m, key: m }; }
       if (lv === 2) { const g = pick(NEAR), m = pick(g), ks = uniq([m, ...g.filter(x => x !== m), ...shuffle(HIRA)]).slice(0, 3); return { say: `「${m}」は どれ？ にている もじに きをつけてね`, sayAns: m, main: `<button class="speak" data-act="ksay">🔊 もういちど きく</button>`, ch: C(ks, big), ans: m, key: m }; }
-      const m = pick(DAKU), ks = uniq([m, ...DSET(m).filter(x => x !== m), ...shuffle(DAKU)]).slice(0, 3); return { say: `「${m}」は どれ？`, sayAns: m, main: `<button class="speak" data-act="ksay">🔊 もういちど きく</button>`, ch: C(ks, big), ans: m, key: m };
+      const m = fromBag('h3', DAKU), ks = uniq([m, ...DSET(m).filter(x => x !== m), ...shuffle(DAKU)]).slice(0, 3); return { say: `「${m}」は どれ？`, sayAns: m, main: `<button class="speak" data-act="ksay">🔊 もういちど きく</button>`, ch: C(ks, big), ans: m, key: m };
     }
     if (t === 'kword') {
-      if (lv < 3) { const L = lv === 1 ? PLAIN : PLAIN.filter(w => w[1].length >= 3), w = pick(L), n = lv === 1 ? 3 : 4; return { say: 'これは なにかな？', sayAns: w[1], main: `<div class="pic1">${artSVG(w[0], 150)}</div>`, ch: C([w, ...shuffle(PLAIN.filter(x => x !== w)).slice(0, n - 1)], x => `<span class="word">${x[1]}</span>`).map(c => ({ k: c.k[1], html: c.html })), ans: w[1], key: w[0], four: n === 4 }; }
-      const w = pick(WORDS.filter(x => SMALL.test(x[1]))), bigv = w[1].replace(/[ゃゅょっ]/g, c => ({ ゃ: 'や', ゅ: 'ゆ', ょ: 'よ', っ: 'つ' })[c]), drop = w[1].replace(/[ゃゅょっ]/g, '');
-      return { say: 'これは なにかな？ ちいさい もじに きをつけてね', sayAns: w[1], main: `<div class="pic1">${artSVG(w[0], 150)}</div>`, ch: C(uniq([w[1], bigv, drop]), x => `<span class="word">${x}</span>`), ans: w[1], key: w[0] };
+      if (lv < 3) { const L = lv === 1 ? PLAIN : PLAIN.filter(w => w[1].length >= 3), w = pickW(L, 'w' + lv), n = lv === 1 ? 3 : 4; return { say: 'これは なにかな？', sayAns: w[1], main: `<div class="pic1">${artSVG(w[0], 150)}</div>`, ch: C([w, ...shuffle(PLAIN.filter(x => x !== w)).slice(0, n - 1)], x => `<span class="word">${x[1]}</span>`).map(c => ({ k: c.k[1], html: c.html })), ans: w[1], key: w[0], four: n === 4 }; }
+      const w = fromBag('w3', WORDS.filter(x => SMALL.test(x[1]))), bigv = w[1].replace(/[ゃゅょっ]/g, c => ({ ゃ: 'や', ゅ: 'ゆ', ょ: 'よ', っ: 'つ' })[c]), drop = w[1].replace(/[ゃゅょっー]/g, '');
+      const alts = shuffle(uniq([bigv, drop, w[1].replace(/ー/g, 'っ'), w[1].replace(/[ゃゅょ]/g, '')]).filter(x => x !== w[1])).slice(0, 2);
+      return { say: 'これは なにかな？ ちいさい もじ や のばす ぼうに きをつけてね', sayAns: w[1], main: `<div class="pic1">${artSVG(w[0], 150)}</div>`, ch: C([w[1], ...alts], x => `<span class="word">${x}</span>`), ans: w[1], key: w[0] };
     }
     if (t === 'kfirst') {
       const L = WORDS.filter(FIRST_OK);
-      if (lv === 1) { const w = pick(L), m = w[1][0]; return { say: `${w[1]}。はじめの おとは どれ？`, sayAns: m, main: `<div class="pic1">${artSVG(w[0], 150)}</div>`, ch: C([m, ...shuffle(HIRA.filter(x => x !== m)).slice(0, 2)], big), ans: m, key: w[0] }; }
-      if (lv === 2) { const L2 = PLAIN.filter(w => HIRA.includes(w[1][w[1].length - 1])), w = pick(L2), m = w[1][w[1].length - 1]; return { say: `${w[1]}。おわりの おとは どれ？`, sayAns: m, main: `<div class="pic1">${artSVG(w[0], 150)}</div>`, ch: C([m, ...shuffle(HIRA.filter(x => x !== m)).slice(0, 2)], big), ans: m, key: 'e:' + w[0] }; }
-      const w = pick(L), m = w[1][0], others = shuffle(WORDS.filter(x => firstKana(x[1]) !== BASE(m))).slice(0, 2);
+      if (lv === 1) { const w = pickW(L, 'f1'), m = w[1][0]; return { say: `${w[1]}。はじめの おとは どれ？`, sayAns: m, main: `<div class="pic1">${artSVG(w[0], 150)}</div>`, ch: C([m, ...shuffle(HIRA.filter(x => x !== m)).slice(0, 2)], big), ans: m, key: w[0] }; }
+      if (lv === 2) { const L2 = PLAIN.filter(w => HIRA.includes(w[1][w[1].length - 1])), w = fromBag('f2', L2), m = w[1][w[1].length - 1]; return { say: `${w[1]}。おわりの おとは どれ？`, sayAns: m, main: `<div class="pic1">${artSVG(w[0], 150)}</div>`, ch: C([m, ...shuffle(HIRA.filter(x => x !== m)).slice(0, 2)], big), ans: m, key: 'e:' + w[0] }; }
+      const w = pickW(L, 'f3'), m = w[1][0], others = shuffle(WORDS.filter(x => firstKana(x[1]) !== BASE(m))).slice(0, 2);
       return { say: `「${m}」から はじまる ものは どれ？`, sayAns: w[1], main: `<div class="qbig">「${m}」から はじまる もの</div>`, ch: C([w, ...others], x => artSVG(x[0], 90)).map(c => ({ k: c.k[1], html: c.html })), ans: w[1], key: 'p:' + w[0] };
     }
     if (t === 'kcollect') {
       if (lv === 1) {
         const groups = {}; PLAIN.forEach(w => (groups[firstKana(w[1])] = groups[firstKana(w[1])] || []).push(w));
-        const g = pick(Object.values(groups).filter(a => a.length >= 2)), m = firstKana(g[0][1]), hit = shuffle(g).slice(0, 2), others = shuffle(PLAIN.filter(w => firstKana(w[1]) !== m)).slice(0, 2);
+        const gk = Object.keys(groups).filter(k => groups[k].length >= 2), g = groups[fromBag('c1', gk)], m = firstKana(g[0][1]), hit = shuffle(g).slice(0, 2), others = shuffle(PLAIN.filter(w => firstKana(w[1]) !== m)).slice(0, 2);
         return { say: `「${m}」から はじまる ものを ぜんぶ さがそう`, main: `<div class="qbig">「${m}」から はじまる もの を ぜんぶ</div>`, ch: C([...hit, ...others], x => picw(x)).map(c => ({ k: c.k[1], html: c.html })), multi: hit.map(x => x[1]), ans: hit.map(x => x[1]).join('・'), key: 'c1:' + m, four: true };
       }
       if (lv === 2) {
         const cnt = {}; PLAIN.forEach(w => uniq([...w[1]]).forEach(c => (cnt[c] = cnt[c] || []).push(w)));
-        const m = pick(Object.keys(cnt).filter(c => cnt[c].length >= 2 && cnt[c].length <= 4 && HIRA.includes(c))), hit = shuffle(cnt[m]).slice(0, Math.min(3, cnt[m].length)), others = shuffle(PLAIN.filter(w => !w[1].includes(m))).slice(0, 5 - hit.length);
+        const m = fromBag('c2', Object.keys(cnt).filter(c => cnt[c].length >= 2 && cnt[c].length <= 4 && HIRA.includes(c))), hit = shuffle(cnt[m]).slice(0, Math.min(3, cnt[m].length)), others = shuffle(PLAIN.filter(w => !w[1].includes(m))).slice(0, 5 - hit.length);
         return { say: `「${m}」が はいって いる ものを ぜんぶ さがそう`, main: `<div class="qbig">「${m}」が はいって いる もの</div>`, ch: C([...hit, ...others], x => picw(x, 70)).map(c => ({ k: c.k[1], html: c.html })), multi: hit.map(x => x[1]), ans: hit.map(x => x[1]).join('・'), key: 'c2:' + m, many: true };
       }
-      const w = pick(PLAIN.filter(x => x[1].length >= 2 && x[1].length <= 4)), letters = [...w[1]], extra = pick(HIRA.filter(c => !letters.includes(c))), tiles = shuffle([...letters, extra]);
+      const w = pickW(PLAIN.filter(x => x[1].length >= 2 && x[1].length <= 4), 'c3'), letters = [...w[1]], extra = pick(HIRA.filter(c => !letters.includes(c))), tiles = shuffle([...letters, extra]);
       return { say: `${w[1]}。もじを ならべて つくろう`, sayAns: w[1], main: `<div class="pic1">${artSVG(w[0], 110)}</div><div class="slots" id="slots">${letters.map(() => '<span>＿</span>').join('')}</div>`, ch: tiles.map((c, i) => ({ k: 'L' + i, html: big(c), c })), build: letters, ans: w[1], key: 'c3:' + w[0], many: true };
     }
     if (t === 'kshiri') {
       const pairs = []; WORDS.forEach(a => { if (/ん$/.test(a[1])) return; WORDS.forEach(b => { if (a !== b && firstKana(b[1]) === lastKana(a[1])) pairs.push([a, b]); }); });
-      const [a, b] = pick(pairs);
+      const [a, b] = fromBag('s' + (lv < 3 ? 1 : 3), pairs);
       if (lv < 3) {
         const n = lv === 1 ? 2 : 3, others = shuffle(WORDS.filter(x => x !== a && x !== b && firstKana(x[1]) !== lastKana(a[1]))).slice(0, n - 1);
         return { say: `${a[1]}。つぎに つづくのは どれ？`, sayAns: b[1], main: `<div class="shiri">${picw(a, 100)}<b>→</b><span class="hole">？</span></div>`, ch: C([b, ...others], x => picw(x)).map(c => ({ k: c.k[1], html: c.html })), ans: b[1], key: a[0] + '>' + b[0], wide: n === 2 };
       }
       const others = shuffle(WORDS.filter(x => x !== a && x !== b && lastKana(x[1]) !== firstKana(b[1]))).slice(0, 2);
       return { say: `${b[1]}。まえに くるのは どれ？`, sayAns: a[1], main: `<div class="shiri"><span class="hole">？</span><b>→</b>${picw(b, 100)}</div>`, ch: C([a, ...others], x => picw(x)).map(c => ({ k: c.k[1], html: c.html })), ans: a[1], key: a[0] + '<' + b[0] };
+    }
+    if (t === 'ktwo') {   // え を みて「〇〇が ＿＿」
+      const a = fromBag('t' + lv + 'a', ANI), v = fromBag('t' + lv + 'v', VERB), sen = (x, y) => `${x[1]}が ${y}`, oa = shuffle(ANI.filter(x => x !== a)), ov = shuffle(VERB.filter(x => x !== v && !NEARV.some(g => g.includes(v) && g.includes(x))));   // にている うごき は まぜない
+      if (lv === 1) { const ks = shuffle([sen(a, v), sen(oa[0], v), sen(a, ov[0])]); return { say: 'なにを して いるかな？', sayAns: sen(a, v), main: `<div class="pic1">${actSVG(a, v, 240)}</div>`, ch: ks.map(k => ({ k, html: `<span class="word">${k}</span>` })), ans: sen(a, v), key: `${a[0]}:${v}`, col1: true }; }
+      if (lv === 2) {
+        const tiles = shuffle([a[1] + 'が', oa[0][1] + 'が', oa[1][1] + 'が', v, ov[0], ov[1]]);
+        return { say: 'だれが なにを して いるかな？ 2つ えらんでね', sayAns: sen(a, v), main: `<div class="pic1">${actSVG(a, v, 220)}</div><div class="slots two" id="slots"><span>＿</span><span>＿</span></div>`, ch: tiles.map((c, i) => ({ k: 'T' + i, html: `<span class="word sm">${c}</span>`, c })), build: [a[1] + 'が', v], ans: sen(a, v), key: `${a[0]}:${v}`, many: true };
+      }
+      const opts = shuffle([[a, v], [oa[0], v], [a, ov[0]]]);
+      return { say: 'ぶんを よんで、あう えを えらんでね', sayAns: sen(a, v), main: `<div class="qbig">${sen(a, v)}</div>`, ch: opts.map(([x, y]) => ({ k: `${x[0]}:${y}`, html: actSVG(x, y, 150) })), ans: `${a[0]}:${v}`, key: `r:${a[0]}:${v}` };
     }
     if (t === 'kmem') {
       const n = lv === 1 ? 3 : lv === 2 ? 4 : 5, shown = shuffle(WORDS).slice(0, n), notShown = shuffle(WORDS.filter(w => !shown.includes(w)));
@@ -187,22 +233,25 @@
 
   /* ---------- がめん ---------- */
   let Q = null, sec = location.hash.slice(1);
+  // かず・ひらがな・ちえ は タブ で きりかえ（スクロール しなくても もんだい が みえる。#kazu・#hira・#kan で ひらく）
+  const TABS = [['kazu', '🔢', 'かず'], ['hira', 'あ', 'ひらがな'], ['kan', '🧠', 'ちえ']];
+  let tab = TABS.some(x => x[0] === sec) ? sec : 'kazu';
   function menu() {
     Q = null; stopMaze(); const stk = S.kids.stk;
     const card = t => { const sel = selOf(t);
       return `<div class="kcard"><div class="kic">${KT[t].ic}</div><b>${KT[t].n}</b>
       <div class="klv">${[1, 2, 3].map(l => `<button class="${l === sel ? 'on' : ''} ${lvOpen(t, l) ? '' : 'lock'}" data-act="klv" data-arg="${t}|${l}">${lvOpen(t, l) ? LVN[l] : '🔒'}${stk[stkKey(t, l)] ? '<i>🏅</i>' : ''}</button>`).join('')}</div>
-      <div class="kbtn"><button data-act="kstart" data-arg="${t}|p">れんしゅう</button><button class="tst" data-act="kstart" data-arg="${t}|t">🏆 テスト</button></div></div>`; };
-    const grp = (g, title, extra = '') => `<h2 id="g-${g}">${title}</h2><div class="kgrid">${Object.keys(KT).filter(t => KT[t].g === g).map(card).join('')}${extra}</div>`;
+      <div class="kbtn"><button data-act="kstart" data-arg="${t}|p">▶ やる</button></div></div>`; };
     const total = Object.keys(KT).length * 3, n = Object.keys(KT).reduce((a, t) => a + [1, 2, 3].filter(l => stk[stkKey(t, l)]).length, 0), mz = S.kids.mz || {};
     const mlv = [1, 2, 3].map(l => `<button class="${l === (Lsel.maze || mazeTop()) ? 'on' : ''} ${mazeOpen(l) ? '' : 'lock'}" data-act="klv" data-arg="maze|${l}">${mazeOpen(l) ? LVN[l] : '🔒'}${mz[l] ? `<i>${mz[l]}</i>` : ''}</button>`).join('');
     const mazeCard = `<div class="kcard"><div class="kic">🌀</div><b>めいろ</b><small>ゆびで たどろう</small><div class="klv">${mlv}</div><div class="kbtn"><button data-act="kmaze">あそぶ</button></div></div>`;
-    $v().innerHTML = `<div class="card khello">${charSVG(S.equip, 'happy', 'sway')}<div><b>いっしょに やってみよう！</b><small>🏆テストに ごうかく すると 🏅シール と つぎの ★。★1 を 8こ あつめると とくべつな ぼうし！（🏅 ${n} / ${total}）</small></div></div>
-      ${grp('kazu', '🔢 かず')}${grp('hira', 'あ ひらがな')}${grp('kan', '🧠 かんがえる', mazeCard)}
+    $v().innerHTML = `<div class="card khello">${charSVG(S.equip, 'happy', 'sway')}<div><b>いっしょに やってみよう！</b><small>4もん せいかいで 🏅シール（${n} / ${total}）</small></div></div>
+      <div class="ktabs">${TABS.map(([g, ic, nm]) => `<button class="${g === tab ? 'on' : ''}" data-act="ktab" data-arg="${g}"><i>${ic}</i>${nm}</button>`).join('')}</div>
+      <div class="kgrid" id="g-${tab}">${Object.keys(KT).filter(t => KT[t].g === tab).map(card).join('')}${tab === 'kan' ? mazeCard : ''}</div>
       <div class="kfoot"><button data-act="kvoice">${S.settings.kidsVoice === false ? '🔇 よみあげ オフ' : '🔊 よみあげ オン'}</button></div>`;
-    if (sec) { const e = document.getElementById('g-' + (sec === 'kazu' ? 'kazu' : sec)); if (e) setTimeout(() => e.scrollIntoView({ block: 'start' }), 50); sec = ''; }
   }
   function start(t, mode, lv) {
+    mode = 'p';   // ねんちょう は テスト なし（まえ の 't' でも おなじ）
     lv = lv || selOf(t); if (!lvOpen(t, lv)) lv = 1;
     Q = { t, lv, mode, n: mode === 't' ? 8 : 5, i: 0, ok: 0, earned: 0, cur: null, tries: 0, lock: false };
     next();
@@ -258,20 +307,19 @@
     String(k) === String(q.ans) ? right(q, k) : wrong(q, k);
   }
   function finish() {
-    const t = Q.t, lv = Q.lv, test = Q.mode === 't', pass = test && Q.ok >= 6, key = stkKey(t, lv), first = pass && !S.kids.stk[key];
+    // ねんちょう は テスト なし：5もん とけば きょうの もくひょう。4もん いじょう いっかいで せいかい → 🏅シール と つぎの ★
+    const t = Q.t, lv = Q.lv, pass = Q.ok >= Q.n - 1, key = stkKey(t, lv), first = pass && !S.kids.stk[key];
     let bonus = 0, hat = false, open = false;
-    if (test) {
-      dailyOf(S)[KT[t].sub]++;                       // きょうの もくひょう（かず・かんがえる＝さんすう・ひらがな＝こくご）
-      if (pass) { bonus = first ? [0, 10, 15, 20][lv] : 3; open = first && lv < 3; S.kids.stk[key] = Date.now(); }
-      if (HAT_SET.every(k => S.kids.stk[k]) && !S.owned.includes('h_kidhat')) { grantItem('h_kidhat'); hat = true; }
-      if (open) Lsel[t] = lv + 1;
-    }
-    S.points += bonus; save(); (pass || !test) ? sBuy() : sNg();
+    dailyOf(S)[KT[t].sub]++;                       // きょうの もくひょう（かず・かんがえる＝さんすう・ひらがな＝こくご）
+    if (pass) { bonus = first ? [0, 10, 15, 20][lv] : 0; open = first && lv < 3; S.kids.stk[key] = S.kids.stk[key] || Date.now(); }
+    if (HAT_SET.every(k => S.kids.stk[k]) && !S.owned.includes('h_kidhat')) { grantItem('h_kidhat'); hat = true; }
+    if (open) Lsel[t] = lv + 1;
+    S.points += bonus; save(); sBuy();
     const ok = Q.ok, n = Q.n, earned = Q.earned + bonus; Q = null; menu();
-    showPop(`${charSVG(hat ? { ...S.equip, hat: 'h_kidhat' } : S.equip, pass || !test ? 'happy' : 'oops', 'hop')}<h3>${test ? (pass ? 'ごうかく！' : 'おしい！') : 'できたね！'}</h3><div>${n}もん ちゅう ${ok}もん せいかい</div>
+    showPop(`${charSVG(hat ? { ...S.equip, hat: 'h_kidhat' } : S.equip, 'happy', 'hop')}<h3>${pass ? 'よく できました！' : 'がんばったね！'}</h3><div>${n}もん ちゅう ${ok}もん いっかいで せいかい</div>
       ${first ? `<div class="stars">🏅 ${LVN[lv]} の シールを もらったよ！</div>` : ''}${open ? `<div class="stars">🔓 ${LVN[lv + 1]} が ひらいたよ！</div>` : ''}${earned ? `<div class="stars">⭐＋${earned}</div>` : ''}${hat ? '<div class="stars">👒 ねんちょうさんの きいろい ぼうし を もらったよ！</div>' : ''}
-      ${test && !pass ? '<div class="muted">6もん せいかいで ごうかく。れんしゅう して また ちょうせん しよう！</div>' : ''}<div class="btns"><button class="big" data-act="close">OK</button></div>`);
-    say(test ? (pass ? (open ? 'ごうかく！ つぎの ほしが ひらいたよ' : 'ごうかく！ すごいね') : 'おしい！ また やってみよう') : 'よく できました');
+      ${!pass && !S.kids.stk[key] ? `<div class="muted">${n - 1}もん いっかいで せいかい すると 🏅シール！ また やってみよう</div>` : ''}<div class="btns"><button class="big" data-act="close">OK</button></div>`);
+    say(open ? 'よく できました！ つぎの ほしが ひらいたよ' : pass ? 'よく できました' : 'がんばったね');
   }
 
   /* ---------- めいろ（ゆびで たどる）
@@ -348,9 +396,10 @@
 
   Object.assign(ACT, {
     close: () => closePop(),   // ポップアップの OK・とじる（へやごとに つくる）
-    klv: a => { const [t, l] = a.split('|'), lv = +l; if (t === 'maze' ? !mazeOpen(lv) : !lvOpen(t, lv)) { sNg(); return showPop(`<h3>🔒 まだ ひらいて いないよ</h3><div>${t === 'maze' ? `${LVN[lv - 1]} で 3かい ゴール` : `${LVN[lv - 1]} の 🏆テストに ごうかく`} すると ひらくよ</div><div class="btns"><button class="big" data-act="close">OK</button></div>`); } Lsel[t] = lv; sTap(); menu(); },
+    klv: a => { const [t, l] = a.split('|'), lv = +l; if (t === 'maze' ? !mazeOpen(lv) : !lvOpen(t, lv)) { sNg(); return showPop(`<h3>🔒 まだ ひらいて いないよ</h3><div>${t === 'maze' ? `${LVN[lv - 1]} で 3かい ゴール` : `${LVN[lv - 1]} で 5もん ちゅう 4もん せいかい`} すると ひらくよ</div><div class="btns"><button class="big" data-act="close">OK</button></div>`); } Lsel[t] = lv; sTap(); menu(); },
     kstart: a => { const [t, m] = a.split('|'); sTap(); start(t, m); },
     kpick: a => pickA(a),
+    ktab: g => { tab = g; sTap(); menu(); scrollTo(0, 0); },
     ksay: () => { if (Q && Q.cur && !Q.cur.pre) say(Q.cur.say); },
     kquit: () => { closePop(); if (typeof speechSynthesis !== 'undefined') try { speechSynthesis.cancel(); } catch (e) { } clearTimeout(preT); Q = null; stopMaze(); menu(); },
     kmaze: () => { closePop(); sTap(); mazeNew(); },
@@ -358,6 +407,6 @@
     kvoice: () => { S.settings.kidsVoice = S.settings.kidsVoice === false; save(); sTap(); menu(); if (S.settings.kidsVoice) say('よみあげ オン'); },
   });
   document.addEventListener('keydown', e => { const d = { ArrowUp: 'n', ArrowDown: 's', ArrowLeft: 'w', ArrowRight: 'e' }[e.key]; if (d && M) { e.preventDefault(); mazeMove(d); } });
-  window.__hajime = { KT, makeQ, start, pickA, get Q() { return Q; }, get M() { return M; }, mazeNew, mazeMove, mazeTouch, WORDS, lvOpen, stkKey };
+  window.__hajime = { KT, makeQ, start, pickA, get Q() { return Q; }, get M() { return M; }, mazeNew, mazeMove, mazeTouch, WORDS, ANI, VERB, actSVG, lvOpen, stkKey };
   updPts(); ready.then(() => { updPts(); menu(); document.body.dataset.ready = '1'; });
 })();
