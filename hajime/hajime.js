@@ -3,7 +3,7 @@
    - もんだい は ★1〜★3（★1 で 5もん ちゅう 4もん いじょう いっかいで せいかい → ★2、★2 → ★3）。シールは ★ごと（S.kids.stk の キー：★1＝t、★2＝t@2、★3＝t@3）
    - かず：かぞえる・どっちが おおい・あわせて いくつ・かたち・なんじ・じゅんばん・10の まとまり・おおきさ くらべ
    - ひらがな：1もじ・えと ことば・はじめの おと・ことば あつめ・しりとり・ふたつの ことば（ぞうが あるく）
-   - かんがえる：きおく・パターン・めいろ（ゆびで たどる）
+   - ちえ（かんがえる）：きおく・パターン・めいろ（ゆびで たどる）
    もんだい は よみあげ（⚙️ の kidsVoice で オフ）。ねんちょう は れんしゅう と テスト を わけない：5もん とけば きょうの もくひょう（2026-12）。
    ほぞん：⭐ と シール（S.kids.stk）・めいろ（S.kids.maze・S.kids.mz）は おうちの きろく（S）。学習履歴 は subject sansu／kokugo、topic は k*、difficulty は ★。 */
 (function () {
@@ -233,20 +233,22 @@
 
   /* ---------- がめん ---------- */
   let Q = null, sec = location.hash.slice(1);
+  // かず・ひらがな・ちえ は タブ で きりかえ（スクロール しなくても もんだい が みえる。#kazu・#hira・#kan で ひらく）
+  const TABS = [['kazu', '🔢', 'かず'], ['hira', 'あ', 'ひらがな'], ['kan', '🧠', 'ちえ']];
+  let tab = TABS.some(x => x[0] === sec) ? sec : 'kazu';
   function menu() {
     Q = null; stopMaze(); const stk = S.kids.stk;
     const card = t => { const sel = selOf(t);
       return `<div class="kcard"><div class="kic">${KT[t].ic}</div><b>${KT[t].n}</b>
       <div class="klv">${[1, 2, 3].map(l => `<button class="${l === sel ? 'on' : ''} ${lvOpen(t, l) ? '' : 'lock'}" data-act="klv" data-arg="${t}|${l}">${lvOpen(t, l) ? LVN[l] : '🔒'}${stk[stkKey(t, l)] ? '<i>🏅</i>' : ''}</button>`).join('')}</div>
       <div class="kbtn"><button data-act="kstart" data-arg="${t}|p">▶ やる</button></div></div>`; };
-    const grp = (g, title, extra = '') => `<h2 id="g-${g}">${title}</h2><div class="kgrid">${Object.keys(KT).filter(t => KT[t].g === g).map(card).join('')}${extra}</div>`;
     const total = Object.keys(KT).length * 3, n = Object.keys(KT).reduce((a, t) => a + [1, 2, 3].filter(l => stk[stkKey(t, l)]).length, 0), mz = S.kids.mz || {};
     const mlv = [1, 2, 3].map(l => `<button class="${l === (Lsel.maze || mazeTop()) ? 'on' : ''} ${mazeOpen(l) ? '' : 'lock'}" data-act="klv" data-arg="maze|${l}">${mazeOpen(l) ? LVN[l] : '🔒'}${mz[l] ? `<i>${mz[l]}</i>` : ''}</button>`).join('');
     const mazeCard = `<div class="kcard"><div class="kic">🌀</div><b>めいろ</b><small>ゆびで たどろう</small><div class="klv">${mlv}</div><div class="kbtn"><button data-act="kmaze">あそぶ</button></div></div>`;
-    $v().innerHTML = `<div class="card khello">${charSVG(S.equip, 'happy', 'sway')}<div><b>いっしょに やってみよう！</b><small>5もん とくと きょうの もくひょう。4もん いっかいで せいかい すると 🏅シール と つぎの ★。★1 を 8こ あつめると とくべつな ぼうし！（🏅 ${n} / ${total}）</small></div></div>
-      ${grp('kazu', '🔢 かず')}${grp('hira', 'あ ひらがな')}${grp('kan', '🧠 かんがえる', mazeCard)}
+    $v().innerHTML = `<div class="card khello">${charSVG(S.equip, 'happy', 'sway')}<div><b>いっしょに やってみよう！</b><small>4もん せいかいで 🏅シール（${n} / ${total}）</small></div></div>
+      <div class="ktabs">${TABS.map(([g, ic, nm]) => `<button class="${g === tab ? 'on' : ''}" data-act="ktab" data-arg="${g}"><i>${ic}</i>${nm}</button>`).join('')}</div>
+      <div class="kgrid" id="g-${tab}">${Object.keys(KT).filter(t => KT[t].g === tab).map(card).join('')}${tab === 'kan' ? mazeCard : ''}</div>
       <div class="kfoot"><button data-act="kvoice">${S.settings.kidsVoice === false ? '🔇 よみあげ オフ' : '🔊 よみあげ オン'}</button></div>`;
-    if (sec) { const e = document.getElementById('g-' + (sec === 'kazu' ? 'kazu' : sec)); if (e) setTimeout(() => e.scrollIntoView({ block: 'start' }), 50); sec = ''; }
   }
   function start(t, mode, lv) {
     mode = 'p';   // ねんちょう は テスト なし（まえ の 't' でも おなじ）
@@ -397,6 +399,7 @@
     klv: a => { const [t, l] = a.split('|'), lv = +l; if (t === 'maze' ? !mazeOpen(lv) : !lvOpen(t, lv)) { sNg(); return showPop(`<h3>🔒 まだ ひらいて いないよ</h3><div>${t === 'maze' ? `${LVN[lv - 1]} で 3かい ゴール` : `${LVN[lv - 1]} で 5もん ちゅう 4もん せいかい`} すると ひらくよ</div><div class="btns"><button class="big" data-act="close">OK</button></div>`); } Lsel[t] = lv; sTap(); menu(); },
     kstart: a => { const [t, m] = a.split('|'); sTap(); start(t, m); },
     kpick: a => pickA(a),
+    ktab: g => { tab = g; sTap(); menu(); scrollTo(0, 0); },
     ksay: () => { if (Q && Q.cur && !Q.cur.pre) say(Q.cur.say); },
     kquit: () => { closePop(); if (typeof speechSynthesis !== 'undefined') try { speechSynthesis.cancel(); } catch (e) { } clearTimeout(preT); Q = null; stopMaze(); menu(); },
     kmaze: () => { closePop(); sTap(); mazeNew(); },

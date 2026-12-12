@@ -81,3 +81,9 @@ main h2{font-size:18px;margin:16px 4px 8px}
 @keyframes aLine{0%{transform:translateX(6px);opacity:.3}50%{opacity:1}100%{transform:translateX(-6px);opacity:.3}}
 @media (prefers-reduced-motion:reduce){.act g,.act text,.act path,.act circle,.act ellipse{animation:none!important}}
 .slots.two{width:100%}
+
+/* かず・ひらがな・ちえ の タブ（2026-12） */
+.ktabs{display:flex;gap:8px;margin:12px 0 10px;position:sticky;top:0;z-index:5;background:#fff8f2;padding:6px 0}
+.ktabs button{flex:1;border:3px solid #f0d6de;background:#fff;border-radius:18px;padding:8px 4px;font:inherit;font-weight:800;font-size:20px;color:#8a7a7a;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 3px 0 #f0d6de}
+.ktabs button i{font-style:normal;font-size:28px;line-height:1.1}
+.ktabs button.on{background:#ffd34f;border-color:#e5a91c;color:#7a5a00;box-shadow:0 3px 0 #e5a91c}
