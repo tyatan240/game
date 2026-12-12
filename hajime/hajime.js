@@ -1,10 +1,10 @@
 /* はじめての おべんきょう（ねんちょう むけ。docs/kids-profiles-spec.md §7・§9）
    core.js（S・save・showPop・ACT・charSVG・dailyOf）、learning-history.js（LH）、../chizu/js/art.js（artSVG：くだもの・どうぶつ の え）の あとに よむ。
-   - もんだい は ★1〜★3（★1 の テストに ごうかく → ★2、★2 → ★3）。シールは ★ごと（S.kids.stk の キー：★1＝t、★2＝t@2、★3＝t@3）
+   - もんだい は ★1〜★3（★1 で 5もん ちゅう 4もん いじょう いっかいで せいかい → ★2、★2 → ★3）。シールは ★ごと（S.kids.stk の キー：★1＝t、★2＝t@2、★3＝t@3）
    - かず：かぞえる・どっちが おおい・あわせて いくつ・かたち・なんじ・じゅんばん・10の まとまり・おおきさ くらべ
    - ひらがな：1もじ・えと ことば・はじめの おと・ことば あつめ・しりとり・ふたつの ことば（ぞうが あるく）
    - かんがえる：きおく・パターン・めいろ（ゆびで たどる）
-   もんだい は よみあげ（⚙️ の kidsVoice で オフ）。れんしゅう 5もん・🏆テスト 8もん（6もん で ごうかく・じかん なし）。
+   もんだい は よみあげ（⚙️ の kidsVoice で オフ）。ねんちょう は れんしゅう と テスト を わけない：5もん とけば きょうの もくひょう（2026-12）。
    ほぞん：⭐ と シール（S.kids.stk）・めいろ（S.kids.maze・S.kids.mz）は おうちの きろく（S）。学習履歴 は subject sansu／kokugo、topic は k*、difficulty は ★。 */
 (function () {
   'use strict';
@@ -238,17 +238,18 @@
     const card = t => { const sel = selOf(t);
       return `<div class="kcard"><div class="kic">${KT[t].ic}</div><b>${KT[t].n}</b>
       <div class="klv">${[1, 2, 3].map(l => `<button class="${l === sel ? 'on' : ''} ${lvOpen(t, l) ? '' : 'lock'}" data-act="klv" data-arg="${t}|${l}">${lvOpen(t, l) ? LVN[l] : '🔒'}${stk[stkKey(t, l)] ? '<i>🏅</i>' : ''}</button>`).join('')}</div>
-      <div class="kbtn"><button data-act="kstart" data-arg="${t}|p">れんしゅう</button><button class="tst" data-act="kstart" data-arg="${t}|t">🏆 テスト</button></div></div>`; };
+      <div class="kbtn"><button data-act="kstart" data-arg="${t}|p">▶ やる</button></div></div>`; };
     const grp = (g, title, extra = '') => `<h2 id="g-${g}">${title}</h2><div class="kgrid">${Object.keys(KT).filter(t => KT[t].g === g).map(card).join('')}${extra}</div>`;
     const total = Object.keys(KT).length * 3, n = Object.keys(KT).reduce((a, t) => a + [1, 2, 3].filter(l => stk[stkKey(t, l)]).length, 0), mz = S.kids.mz || {};
     const mlv = [1, 2, 3].map(l => `<button class="${l === (Lsel.maze || mazeTop()) ? 'on' : ''} ${mazeOpen(l) ? '' : 'lock'}" data-act="klv" data-arg="maze|${l}">${mazeOpen(l) ? LVN[l] : '🔒'}${mz[l] ? `<i>${mz[l]}</i>` : ''}</button>`).join('');
     const mazeCard = `<div class="kcard"><div class="kic">🌀</div><b>めいろ</b><small>ゆびで たどろう</small><div class="klv">${mlv}</div><div class="kbtn"><button data-act="kmaze">あそぶ</button></div></div>`;
-    $v().innerHTML = `<div class="card khello">${charSVG(S.equip, 'happy', 'sway')}<div><b>いっしょに やってみよう！</b><small>🏆テストに ごうかく すると 🏅シール と つぎの ★。★1 を 8こ あつめると とくべつな ぼうし！（🏅 ${n} / ${total}）</small></div></div>
+    $v().innerHTML = `<div class="card khello">${charSVG(S.equip, 'happy', 'sway')}<div><b>いっしょに やってみよう！</b><small>5もん とくと きょうの もくひょう。4もん いっかいで せいかい すると 🏅シール と つぎの ★。★1 を 8こ あつめると とくべつな ぼうし！（🏅 ${n} / ${total}）</small></div></div>
       ${grp('kazu', '🔢 かず')}${grp('hira', 'あ ひらがな')}${grp('kan', '🧠 かんがえる', mazeCard)}
       <div class="kfoot"><button data-act="kvoice">${S.settings.kidsVoice === false ? '🔇 よみあげ オフ' : '🔊 よみあげ オン'}</button></div>`;
     if (sec) { const e = document.getElementById('g-' + (sec === 'kazu' ? 'kazu' : sec)); if (e) setTimeout(() => e.scrollIntoView({ block: 'start' }), 50); sec = ''; }
   }
   function start(t, mode, lv) {
+    mode = 'p';   // ねんちょう は テスト なし（まえ の 't' でも おなじ）
     lv = lv || selOf(t); if (!lvOpen(t, lv)) lv = 1;
     Q = { t, lv, mode, n: mode === 't' ? 8 : 5, i: 0, ok: 0, earned: 0, cur: null, tries: 0, lock: false };
     next();
@@ -304,20 +305,19 @@
     String(k) === String(q.ans) ? right(q, k) : wrong(q, k);
   }
   function finish() {
-    const t = Q.t, lv = Q.lv, test = Q.mode === 't', pass = test && Q.ok >= 6, key = stkKey(t, lv), first = pass && !S.kids.stk[key];
+    // ねんちょう は テスト なし：5もん とけば きょうの もくひょう。4もん いじょう いっかいで せいかい → 🏅シール と つぎの ★
+    const t = Q.t, lv = Q.lv, pass = Q.ok >= Q.n - 1, key = stkKey(t, lv), first = pass && !S.kids.stk[key];
     let bonus = 0, hat = false, open = false;
-    if (test) {
-      dailyOf(S)[KT[t].sub]++;                       // きょうの もくひょう（かず・かんがえる＝さんすう・ひらがな＝こくご）
-      if (pass) { bonus = first ? [0, 10, 15, 20][lv] : 3; open = first && lv < 3; S.kids.stk[key] = Date.now(); }
-      if (HAT_SET.every(k => S.kids.stk[k]) && !S.owned.includes('h_kidhat')) { grantItem('h_kidhat'); hat = true; }
-      if (open) Lsel[t] = lv + 1;
-    }
-    S.points += bonus; save(); (pass || !test) ? sBuy() : sNg();
+    dailyOf(S)[KT[t].sub]++;                       // きょうの もくひょう（かず・かんがえる＝さんすう・ひらがな＝こくご）
+    if (pass) { bonus = first ? [0, 10, 15, 20][lv] : 0; open = first && lv < 3; S.kids.stk[key] = S.kids.stk[key] || Date.now(); }
+    if (HAT_SET.every(k => S.kids.stk[k]) && !S.owned.includes('h_kidhat')) { grantItem('h_kidhat'); hat = true; }
+    if (open) Lsel[t] = lv + 1;
+    S.points += bonus; save(); sBuy();
     const ok = Q.ok, n = Q.n, earned = Q.earned + bonus; Q = null; menu();
-    showPop(`${charSVG(hat ? { ...S.equip, hat: 'h_kidhat' } : S.equip, pass || !test ? 'happy' : 'oops', 'hop')}<h3>${test ? (pass ? 'ごうかく！' : 'おしい！') : 'できたね！'}</h3><div>${n}もん ちゅう ${ok}もん せいかい</div>
+    showPop(`${charSVG(hat ? { ...S.equip, hat: 'h_kidhat' } : S.equip, 'happy', 'hop')}<h3>${pass ? 'よく できました！' : 'がんばったね！'}</h3><div>${n}もん ちゅう ${ok}もん いっかいで せいかい</div>
       ${first ? `<div class="stars">🏅 ${LVN[lv]} の シールを もらったよ！</div>` : ''}${open ? `<div class="stars">🔓 ${LVN[lv + 1]} が ひらいたよ！</div>` : ''}${earned ? `<div class="stars">⭐＋${earned}</div>` : ''}${hat ? '<div class="stars">👒 ねんちょうさんの きいろい ぼうし を もらったよ！</div>' : ''}
-      ${test && !pass ? '<div class="muted">6もん せいかいで ごうかく。れんしゅう して また ちょうせん しよう！</div>' : ''}<div class="btns"><button class="big" data-act="close">OK</button></div>`);
-    say(test ? (pass ? (open ? 'ごうかく！ つぎの ほしが ひらいたよ' : 'ごうかく！ すごいね') : 'おしい！ また やってみよう') : 'よく できました');
+      ${!pass && !S.kids.stk[key] ? `<div class="muted">${n - 1}もん いっかいで せいかい すると 🏅シール！ また やってみよう</div>` : ''}<div class="btns"><button class="big" data-act="close">OK</button></div>`);
+    say(open ? 'よく できました！ つぎの ほしが ひらいたよ' : pass ? 'よく できました' : 'がんばったね');
   }
 
   /* ---------- めいろ（ゆびで たどる）
@@ -394,7 +394,7 @@
 
   Object.assign(ACT, {
     close: () => closePop(),   // ポップアップの OK・とじる（へやごとに つくる）
-    klv: a => { const [t, l] = a.split('|'), lv = +l; if (t === 'maze' ? !mazeOpen(lv) : !lvOpen(t, lv)) { sNg(); return showPop(`<h3>🔒 まだ ひらいて いないよ</h3><div>${t === 'maze' ? `${LVN[lv - 1]} で 3かい ゴール` : `${LVN[lv - 1]} の 🏆テストに ごうかく`} すると ひらくよ</div><div class="btns"><button class="big" data-act="close">OK</button></div>`); } Lsel[t] = lv; sTap(); menu(); },
+    klv: a => { const [t, l] = a.split('|'), lv = +l; if (t === 'maze' ? !mazeOpen(lv) : !lvOpen(t, lv)) { sNg(); return showPop(`<h3>🔒 まだ ひらいて いないよ</h3><div>${t === 'maze' ? `${LVN[lv - 1]} で 3かい ゴール` : `${LVN[lv - 1]} で 5もん ちゅう 4もん せいかい`} すると ひらくよ</div><div class="btns"><button class="big" data-act="close">OK</button></div>`); } Lsel[t] = lv; sTap(); menu(); },
     kstart: a => { const [t, m] = a.split('|'); sTap(); start(t, m); },
     kpick: a => pickA(a),
     ksay: () => { if (Q && Q.cur && !Q.cur.pre) say(Q.cur.say); },
