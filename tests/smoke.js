@@ -2527,7 +2527,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => { const m = PME(), g = m.grade; m.grade = 'g1'; go('study'); const r = !document.querySelector('.kcards') && !!document.querySelector('a.study[href="sansu/index.html"]'); m.grade = g; go('study'); return r; }), '1ねんせい は いままでの いちらん');
     ok(await p.evaluate(() => !p2Locked('dungeon') && !p2Locked('oekaki') && !p2Locked('machi')), '2人目も ダンジョン・おえかき・まち が ひらく');
     await p.goto(B + 'hajime/index.html'); await p.waitForSelector('body[data-ready="1"]');
-    ok(await p.evaluate(() => Object.keys(__hajime.KT).length === 15 && Object.keys(__hajime.KT).every(t => [1, 2, 3].every(lv => { for (let i = 0; i < 40; i++) { const q = __hajime.makeQ(t, lv); if (!q) return false; const ks = q.ch.map(c => String(c.k)); if (new Set(ks).size !== ks.length) return false; if (q.multi ? !q.multi.every(m => ks.includes(m)) : q.build ? !q.build.every(c => q.ch.some(x => x.c === c)) : !ks.includes(String(q.ans))) return false; } return true; })) && __hajime.WORDS.length >= 20), 'もんだい 15しゅるい × ★1〜★3（こたえが せんたくしに ある・おなじ せんたくし なし）');
+    ok(await p.evaluate(() => Object.keys(__hajime.KT).length === 16 && Object.keys(__hajime.KT).every(t => [1, 2, 3].every(lv => { for (let i = 0; i < 40; i++) { const q = __hajime.makeQ(t, lv); if (!q) return false; const ks = q.ch.map(c => String(c.k)); if (new Set(ks).size !== ks.length) return false; if (q.multi ? !q.multi.every(m => ks.includes(m)) : q.build ? !q.build.every(c => q.ch.some(x => x.c === c)) : !ks.includes(String(q.ans))) return false; } return true; })) && __hajime.WORDS.length >= 80), 'もんだい 16しゅるい × ★1〜★3（こたえが せんたくしに ある・おなじ せんたくし なし）');
     await p.evaluate(() => { closePop(); __hajime.start('kcount', 't'); });
     for (let k = 0; k < 8; k++) { await p.evaluate(() => __hajime.pickA(__hajime.Q.cur.ans)); await p.waitForTimeout(1400); }
     ok(await p.evaluate(() => S.kids.stk.kcount > 0 && dailyOf(S).sansu === 1 && /ごうかく/.test(document.getElementById('ov').textContent)), '🏆テスト 8もん → ごうかく・🏅シール・もくひょう（かず）');
@@ -2538,6 +2538,13 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.evaluate(() => { const q = __hajime.Q.cur; __hajime.pickA(q.multi[1]); }); ok(await p.evaluate(() => /せいかい/.test(document.querySelector('.kmsg').textContent)), 'ことば あつめ：ぜんぶ みつけて せいかい');
     await p.evaluate(() => { closePop(); S.kids.stk['kcollect'] = 1; S.kids.stk['kcollect@2'] = 1; __hajime.start('kcollect', 'p', 3); const q = __hajime.Q.cur, used = []; q.build.forEach(c => { const t = q.ch.find(x => x.c === c && !used.includes(x.k)); used.push(t.k); __hajime.pickA(t.k); }); });
     ok(await p.evaluate(() => /せいかい/.test(document.querySelector('.kmsg').textContent) && /[^＿]/.test(document.getElementById('slots').textContent)), 'ことば あつめ ★3：もじを ならべて ことばを つくる');
+    ok(await p.evaluate(() => { const H = __hajime, st = new Set(H.WORDS.map(w => w[1][0])), seen = new Set(); for (let i = 0; i < 120; i++) seen.add(H.makeQ('kword', 1).ans[0]); return [...'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわ'].every(c => st.has(c)) && seen.size >= 40; }), 'えと ことば：50おん（を・ん いがい）の どの もじ からも ことばが ある・ばらばらに でる');
+    await p.evaluate(() => { closePop(); S.kids.stk['ktwo'] = 1; __hajime.start('ktwo', 'p', 2); });
+    ok(await p.evaluate(() => { const q = __hajime.Q.cur; return q.build.length === 2 && /が$/.test(q.build[0]) && __hajime.VERB.includes(q.build[1]) && !!document.querySelector('.kq svg.act'); }), 'ふたつの ことば ★2：え（うごく）と「〇〇が」「＿＿」の カード');
+    await p.evaluate(() => { const q = __hajime.Q.cur; __hajime.pickA(q.ch.find(x => x.c === q.build[1]).k); });
+    ok(await p.evaluate(() => __hajime.Q.cur.got.length === 0 && /もういちど/.test(document.querySelector('.kmsg').textContent)), 'ふたつの ことば：じゅんばん が ちがうと もういちど');
+    await p.evaluate(() => { const q = __hajime.Q.cur; q.build.forEach(c => __hajime.pickA(q.ch.find(x => x.c === c).k)); });
+    ok(await p.evaluate(() => /せいかい/.test(document.querySelector('.kmsg').textContent) && [...document.querySelectorAll('#slots span')].map(e => e.textContent).join(' ') === __hajime.Q.cur.ans), 'ふたつの ことば：「〇〇が」→「＿＿」で せいかい');
     await p.evaluate(() => { closePop(); __hajime.start('kmem', 'p', 1); });
     ok(await p.evaluate(() => __hajime.Q.lock && /おぼえてね/.test(document.querySelector('.kq').textContent)), 'きおく：さいしょに え を みせる');
     await p.waitForTimeout(4400); ok(await p.evaluate(() => !__hajime.Q.lock && /あった ものは/.test(document.querySelector('.kq').textContent)), 'きおく：かくして「あった ものは どれ？」');
