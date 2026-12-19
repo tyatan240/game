@@ -61,7 +61,7 @@ nav{grid-template-columns:repeat(5,1fr)}
 .item.secret.lock .p{color:#8a76c9;font-size:11px}
 .sil{background:#fff7f2;border-radius:12px}
 .sil svg{filter:brightness(0) opacity(.22);background:none!important}
-.sil.peek svg{filter:grayscale(.5) blur(1px) opacity(.32)}
+.sil.peek svg{filter:grayscale(.5) blur(2.5px) opacity(.32)}
 .item.secret.next{position:relative;border:3px dashed #b79cf0}
 .item .nextb{position:absolute;top:4px;left:4px;font-style:normal;font-size:11px;font-weight:800;background:#ffd34f;color:#7a5a00;border-radius:999px;padding:2px 7px}
 h2.dreamh .gt{background:linear-gradient(90deg,#ff6fae,#b07cff,#4fa8f0);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -253,12 +253,12 @@ function secretCheck(){
 // ひみつの なかま（まだ）：つぎに あえる 1つ だけ うすく みせる。ほかは シルエット
 function secretCard(it){
  const nx=nextSecret(shopCat==='char'?'char':''),next=nx&&nx.id===it.id,n=passCount();
- return `<button class="item secret lock ${next?'next':''}" data-act="sinfo" data-arg="${it.id}"><div class="sil ${next?'peek':''}">${thumb(it)}</div>${next?'<i class="nextb">つぎ！</i>':''}<div class="n">${next?it.name:'？？？'}</div><div class="p">${next?`🏆 あと ${Math.max(0,it.secret-n)}かい`:lockHint(it)}</div></button>`}
+ return `<button class="item secret lock ${next?'next':''}" data-act="sinfo" data-arg="${it.id}"><div class="sil ${next?'peek':''}">${thumb(it)}</div>${next?'<i class="nextb">つぎ！</i>':''}<div class="n">？？？</div><div class="p">${next?`🏆 あと ${Math.max(0,it.secret-n)}かい`:lockHint(it)}</div></button>`}
 function secretInfo(id){
  const it=ITEM[id],n=passCount();
  if(!it.secret)return showPop(`<div style="width:120px;margin:0 auto" class="sil">${thumb(it)}</div><h3>？？？</h3><div>${it.unlock?UNLOCKS[it.unlock].t+'ら':`📅 がんばり カレンダーで ${it.streak}にち れんぞく に なったら`}<br>${it.cat==='char'?'ひみつの なかまが あいに くるよ！':'ひみつの アイテムが もらえるよ！'}</div><div class="btns"><button class="big gray" data-act="close">とじる</button></div>`);
  const next=[nextSecret(),nextSecret('char')].some(x=>x&&x.id===id);
- showPop(`<div style="width:120px;margin:0 auto" class="sil ${next?'peek':''}">${thumb(it)}</div><h3>${next?`つぎは ${it.name}！`:'？？？'}</h3><div>🏆 テストに <b>${it.secret}かい</b> ごうかく すると${it.after&&!S.owned.includes(it.after)?`<br>（${ITEM[it.after].name} が なかまに なったら）`:''}<br>${it.cat==='char'?'ひみつの なかまが あいに くるよ！':'ひみつの アイテムが もらえるよ！'}</div>
+ showPop(`<div style="width:120px;margin:0 auto" class="sil ${next?'peek':''}">${thumb(it)}</div><h3>${next?'つぎは この こ！':'？？？'}</h3><div>🏆 テストに <b>${it.secret}かい</b> ごうかく すると${it.after&&!S.owned.includes(it.after)?`<br>（${ITEM[it.after].name} が なかまに なったら）`:''}<br>${it.cat==='char'?'ひみつの なかまが あいに くるよ！':'ひみつの アイテムが もらえるよ！'}</div>
  <div class="stars" style="margin:8px 0;font-size:18px">いま ${n}かい ／ あと ${Math.max(0,it.secret-n)}かい</div>
  <div class="btns"><button class="big gray" data-act="close">とじる</button><button class="big" data-act="close" data-arg="study">おべんきょう ▶</button></div>`)}
 // ねんちょう の こども：もじが まだ よめないので、おおきな えの カード 4まいだけ（ほかの へやは したに たたんで おく）
