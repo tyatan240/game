@@ -61,6 +61,9 @@ nav{grid-template-columns:repeat(5,1fr)}
 .item.secret.lock .p{color:#8a76c9;font-size:11px}
 .sil{background:#fff7f2;border-radius:12px}
 .sil svg{filter:brightness(0) opacity(.22);background:none!important}
+.sil.peek svg{filter:grayscale(.5) blur(2.5px) opacity(.32)}
+.item.secret.next{position:relative;border:3px dashed #b79cf0}
+.item .nextb{position:absolute;top:4px;left:4px;font-style:normal;font-size:11px;font-weight:800;background:#ffd34f;color:#7a5a00;border-radius:999px;padding:2px 7px}
 h2.dreamh .gt{background:linear-gradient(90deg,#ff6fae,#b07cff,#4fa8f0);-webkit-background-clip:text;background-clip:text;color:transparent}
 h2.dreamh small,h2.sech small{font-size:11px;color:#9a8aa8;-webkit-text-fill-color:#9a8aa8}
 h2.sech{font-size:15px;margin-top:16px;color:#7a5fc0}
@@ -247,10 +250,15 @@ function secretCheck(){
  <div>${it.unlock?UNLOCKS[it.unlock].t+'から':`テストに ${it.secret}かい ごうかく したから`}<br>${it.cat==='char'?'あいに きて くれたよ！':'とどいたよ！'}</div>
  <div class="btns"><button class="big gray" data-act="close">とじる</button><button class="big" data-act="gwear" data-arg="${it.id}">つけてみる</button></div>`);
  $('#ov .pop').classList.add('sr');return true}
+// ひみつの なかま（まだ）：つぎに あえる 1つ だけ うすく みせる。ほかは シルエット
+function secretCard(it){
+ const nx=nextSecret(shopCat==='char'?'char':''),next=nx&&nx.id===it.id,n=passCount();
+ return `<button class="item secret lock ${next?'next':''}" data-act="sinfo" data-arg="${it.id}"><div class="sil ${next?'peek':''}">${thumb(it)}</div>${next?'<i class="nextb">つぎ！</i>':''}<div class="n">？？？</div><div class="p">${next?`🏆 あと ${Math.max(0,it.secret-n)}かい`:lockHint(it)}</div></button>`}
 function secretInfo(id){
  const it=ITEM[id],n=passCount();
  if(!it.secret)return showPop(`<div style="width:120px;margin:0 auto" class="sil">${thumb(it)}</div><h3>？？？</h3><div>${it.unlock?UNLOCKS[it.unlock].t+'ら':`📅 がんばり カレンダーで ${it.streak}にち れんぞく に なったら`}<br>${it.cat==='char'?'ひみつの なかまが あいに くるよ！':'ひみつの アイテムが もらえるよ！'}</div><div class="btns"><button class="big gray" data-act="close">とじる</button></div>`);
- showPop(`<div style="width:120px;margin:0 auto" class="sil">${thumb(it)}</div><h3>？？？</h3><div>🏆 テストに <b>${it.secret}かい</b> ごうかく すると${it.after&&!S.owned.includes(it.after)?`<br>（${ITEM[it.after].name} が なかまに なったら）`:''}<br>${it.cat==='char'?'ひみつの なかまが あいに くるよ！':'ひみつの アイテムが もらえるよ！'}</div>
+ const next=[nextSecret(),nextSecret('char')].some(x=>x&&x.id===id);
+ showPop(`<div style="width:120px;margin:0 auto" class="sil ${next?'peek':''}">${thumb(it)}</div><h3>${next?'つぎは この こ！':'？？？'}</h3><div>🏆 テストに <b>${it.secret}かい</b> ごうかく すると${it.after&&!S.owned.includes(it.after)?`<br>（${ITEM[it.after].name} が なかまに なったら）`:''}<br>${it.cat==='char'?'ひみつの なかまが あいに くるよ！':'ひみつの アイテムが もらえるよ！'}</div>
  <div class="stars" style="margin:8px 0;font-size:18px">いま ${n}かい ／ あと ${Math.max(0,it.secret-n)}かい</div>
  <div class="btns"><button class="big gray" data-act="close">とじる</button><button class="big" data-act="close" data-arg="study">おべんきょう ▶</button></div>`)}
 // ねんちょう の こども：もじが まだ よめないので、おおきな えの カード 4まいだけ（ほかの へやは したに たたんで おく）
@@ -344,11 +352,11 @@ function shop(){
  const dreams=shopCat==='special'?ITEMS.filter(i=>i.dream).sort((a,b)=>a.price-b.price):[];
  return `<h2>おみせ</h2>${tabs(CATS,shopCat,'shopcat')}
  ${dreams.length?`<h2 class="dreamh">🌈 <span class="gt">ゆめの ごほうび</span> <small>⭐1000〜</small></h2><div class="items">${dreams.map(card).join('')}</div>
- <h2 class="sech">🔒 ひみつの なかま <small>🏆テストに ごうかく すると あえる（いま ${n}かい）</small></h2><div class="items">${sec.map(it=>{const own=S.owned.includes(it.id);return own?`<button class="item own secret" data-act="buy" data-arg="${it.id}">${thumb(it)}<div class="n">${it.name}</div><div class="p">✔ もってる</div></button>`:`<button class="item secret lock" data-act="sinfo" data-arg="${it.id}"><div class="sil">${thumb(it)}</div><div class="n">？？？</div><div class="p">${lockHint(it)}</div></button>`}).join('')}</div>
+ <h2 class="sech">🔒 ひみつの なかま <small>🏆テストに ごうかく すると あえる（いま ${n}かい）</small></h2><div class="items">${sec.map(it=>{const own=S.owned.includes(it.id);return own?`<button class="item own secret" data-act="buy" data-arg="${it.id}">${thumb(it)}<div class="n">${it.name}</div><div class="p">✔ もってる</div></button>`:secretCard(it)}).join('')}</div>
  <h2 style="font-size:15px;margin-top:16px">✨ スペシャル</h2>`:''}
  ${shopCat==='special'?`<p class="muted">✨ とっても とくべつな アイテム。おべんきょうを がんばって ためよう！</p>${expandCard()}`:''}${(shopCat==='furn'||shopCat==='wall'||shopCat==='floor')&&!castleShop()&&ITEMS.some(i=>i.castle&&i.cat===shopCat&&!S.owned.includes(i.id))?'<p class="muted">👑 まちの おしろの おうちに だれかが すむと、おしろの アイテムが ならぶよ</p>':''}${shopCat==='char'?'<p class="muted">🐾 あたらしい なかまを むかえよう！ ふくも そのまま きられるよ</p>':''}<div class="items">
  ${list.map(card).join('')}
- </div>${shopCat==='char'&&sec.length?`<h2 class="sech">🔒 ひみつの なかま <small>🏆テストに ごうかく すると あえる（いま ${n}かい）</small></h2><div class="items">${sec.map(it=>S.owned.includes(it.id)?card(it):`<button class="item secret lock" data-act="sinfo" data-arg="${it.id}"><div class="sil">${thumb(it)}</div><div class="n">？？？</div><div class="p">${lockHint(it)}</div></button>`).join('')}</div>`:''}${tl.length?`<h2 style="font-size:15px;margin-top:16px">🏆 テストで もらえる アイテム</h2><div class="items">
+ </div>${shopCat==='char'&&sec.length?`<h2 class="sech">🔒 ひみつの なかま <small>🏆テストに ごうかく すると あえる（いま ${n}かい）</small></h2><div class="items">${sec.map(it=>S.owned.includes(it.id)?card(it):secretCard(it)).join('')}</div>`:''}${tl.length?`<h2 style="font-size:15px;margin-top:16px">🏆 テストで もらえる アイテム</h2><div class="items">
  ${tl.map(it=>{const own=S.owned.includes(it.id);return `<button class="item ${own?'own':'lock'}" data-act="${own?'buy':'tinfo'}" data-arg="${own?it.id:it.test}">${thumb(it)}<div class="n">${it.name}</div><div class="p">${own?'✔ もってる':'🏆 テストで ゲット'}</div></button>`}).join('')}</div>`:''}`}
 // モコの おうちを ひろげる（3へやめ ⭐1500・4へやめ ⭐3000）。まちの いえ は いえの しゅるいで きまる
 const expandPrice=()=>S.baseRoomMax<3?1500:S.baseRoomMax<4?3000:0;
