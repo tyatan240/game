@@ -344,6 +344,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => ITEMS.filter(i => i.dream || i.secret).every(i => thumb(i).includes('<svg'))), 'ぜんぶ え が ある');
     await p.evaluate(() => { shopCat = 'special'; go('shop'); });
     ok(await p.isVisible('h2.dreamh') && await p.locator('.item.secret.lock').count() === 12, 'おみせに ゆめの ごほうび・ひみつ（？？？）');
+    ok(await p.evaluate(() => { const nx = [...document.querySelectorAll('.item.secret.next')]; const r1 = nx.length === 1 && nx[0].dataset.arg === 'o_idol' && !!nx[0].querySelector('.sil.peek') && /あと 5かい/.test(nx[0].textContent) && document.querySelectorAll('.sil.peek').length === 1; shopCat = 'char'; go('shop'); const c = [...document.querySelectorAll('.item.secret.next')]; const r2 = c.length === 1 && c[0].dataset.arg === 'c_starfox'; shopCat = 'special'; go('shop'); return r1 && r2; }), 'つぎに あえる ひみつ だけ うすく みえる（キャラの たな では つぎの キャラ）');
     await p.waitForTimeout(1200); await p.evaluate(() => closePop());   // ペットの おしらせ（ひらいて 1びょう ごろ）を とじてから
     await p.click('[data-act=buy][data-arg=c_lily]'); await p.click('#ov [data-act=dobuy]');
     ok(await p.evaluate(() => S.owned.includes('c_lily') && S.points === 500 && S.equip.char === 'c_lily'), '⭐3000 の おひめさまを かえる');
