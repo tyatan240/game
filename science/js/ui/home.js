@@ -1,6 +1,6 @@
 /* けんきゅうじょ の ホーム と、けんきゅうしつ の へや（はじめて の じっけん・ミッション・じゆう けんきゅう）。 */
 import { SCI, saveSci, rank, points } from '../core/state.js';
-import { thumbURL } from '../core/draw.js';
+import { scene } from './pics.js';
 import { LABS, LAB, allDiscoveries } from '../labs/registry.js';
 
 const $ = s => document.querySelector(s);
@@ -45,15 +45,15 @@ function labProg(id) {
 
 export function labHTML(id) {
   const L = LAB[id];
-  const card = (k, x, done) => `<button class="lcard ${done ? 'done' : ''}" data-h="${k}" data-a="${x.id}"><span class="lic">${(() => { const st = x.setup(), it = (st[1] || st[0]), d = it && L.instruments[it.instrumentId]; return d ? `<img src="${thumbURL(d)}" alt="">` : LAB_ICON[id]; })()}</span><div><b>${esc(x.title)}</b><small>${esc(k === 'exp' ? x.question : x.description)}</small></div>${done ? '<i class="ok">✔</i>' : ''}</button>`;
+  const card = (k, x, done) => `<button class="pcard ${done ? 'done' : ''}" data-h="${k}" data-a="${x.id}" aria-label="${esc(x.title)}"><span class="pimg">${scene(x.id) || LAB_ICON[id]}</span><b>${esc(x.title)}</b>${k === 'mis' ? `<i class="pstar">⭐${x.rewardStars || 3}</i>` : ''}${done ? '<i class="ok">✔</i>' : ''}</button>`;
   const saved = SCI.free.filter(f => f.lab === id);
   return `<div class="hs" style="--c:${L.color};--b:${L.bg}">
   <header class="htop"><button class="xb" data-h="home" aria-label="もどる">←</button><b class="httl">${LAB_ICON[id]}${esc(L.name)}</b><span class="chip">⭐ <b>${points()}</b></span><button class="xb" data-h="settings" aria-label="せってい">⚙️</button></header>
   <main class="hmain">
-    <section><h2>🔰 はじめて の じっけん</h2><p class="muted left">モコ と いっしょ に、よそう して から じっけん しよう</p>${L.experiments.map(x => card('exp', x, SCI.exps[x.id]?.done)).join('')}</section>
-    <section><h2>🎯 けんきゅう ミッション</h2><p class="muted left">どうぐ の えらびかた・おきかた は じゆう。こたえ は ひとつ じゃ ないよ</p>${L.missions.map(x => card('mis', x, SCI.missions[x.id]?.done)).join('')}</section>
-    <section><h2>🔬 じゆう けんきゅう</h2><button class="big" data-h="free" data-a="${id}">じゆう に じっけん する ▶</button>
-      ${saved.length ? `<div class="slist">${saved.map(savedRow).join('')}</div>` : '<p class="muted left">ほぞん した じっけん は まだ ないよ</p>'}</section>
+    <section><h2 class="sh"><span class="sn">1</span>はじめて の じっけん</h2><div class="pgrid">${L.experiments.map(x => card('exp', x, SCI.exps[x.id]?.done)).join('')}</div></section>
+    <section><h2 class="sh"><span class="sn">2</span>けんきゅう ミッション</h2><div class="pgrid">${L.missions.map(x => card('mis', x, SCI.missions[x.id]?.done)).join('')}</div></section>
+    <section><h2 class="sh"><span class="sn">3</span>じゆう けんきゅう</h2><div class="pgrid"><button class="pcard free" data-h="free" data-a="${id}"><span class="pimg">${scene('free_' + id)}</span><b>じゆう に じっけん する ▶</b></button></div>
+      ${saved.length ? `<div class="slist">${saved.map(savedRow).join('')}</div>` : ''}</section>
   </main></div>`;
 }
 export const savedRow = f => `<div class="srow"><button class="sopen" data-h="openfree" data-a="${f.id}"><b>${esc(f.name)}</b><small>${esc(LAB[f.lab] ? LAB[f.lab].short : '')} ・ ${new Date(f.at).getMonth() + 1}/${new Date(f.at).getDate()} ・ どうぐ ${f.ws.instances.length}こ</small></button><button class="xs2" data-h="dupfree" data-a="${f.id}" aria-label="コピー">📋</button><button class="xs2" data-h="delfree" data-a="${f.id}" aria-label="けす">🗑️</button></div>`;

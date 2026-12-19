@@ -2837,7 +2837,12 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(el.closed && el.open, 'でんき：とじた かいろ で でんりゅう（オームの ほうそく）・ひらいた かいろ は 0 ' + JSON.stringify(el));
     ok(el.series && el.parallel && el.two, 'でんき：ちょくれつ・へいれつ・でんち 2こ の でんりゅう が ただしい');
     // E01：たんし を タップ して つなぐ → ひかる → ⭐ と はっけん
-    await p.goto(B + 'science/index.html#exp=E01'); await p.waitForSelector('#ov [data-x=pred]'); await p.click('#ov [data-x=pred][data-a="0"]');
+    // え で わかる：へや は え の カード、よそう は え の ボタン、ミッション は え と やること
+    await p.goto(B + 'science/index.html#lab=magnet'); await p.waitForSelector('.pcard');
+    ok(await p.evaluate(() => document.querySelectorAll('.pcard .pimg svg').length === 6 && !document.querySelector('.lcard small')), 'じしゃく の へや：じっけん・ミッション・じゆう けんきゅう が え の カード');
+    await p.goto(B + 'science/index.html#mis=MM01'); await p.waitForSelector('#ov .pscene svg');
+    ok(await p.locator('#ov .paim span').count() === 2, 'ミッション の はじまり：え ＋ やること ＋ さわれない もの');
+    await p.goto(B + 'science/index.html#exp=E01'); await p.waitForSelector('#ov [data-x=pred]'); ok(await p.locator('#ov .picb svg').count() === 3, 'よそう は え の ボタン'); await p.click('#ov [data-x=pred][data-a="0"]');
     const port = (id, pt) => p.evaluate(([id, pt]) => { const X = __sci.X, i = X.sess.wsObj.inst(id), d = X.lab.instruments[i.instrumentId], w = X.lab.portWorld(i, d.ports.find(q => q.id === pt)), q = X.V.toPx(w.x, w.y), r = X.cv.getBoundingClientRect(); return { x: q.x + r.left, y: q.y + r.top }; }, [id, pt]);
     const tapP = async (a, b) => { const A = await port(...a), C = await port(...b); await p.mouse.click(A.x, A.y); await p.mouse.click(C.x, C.y); };
     await tapP(['bat', 'pos'], ['bulb', 'a']);

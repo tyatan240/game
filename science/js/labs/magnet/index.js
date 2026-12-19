@@ -242,19 +242,19 @@ const experiments = [
 
 /* ---------- けんきゅう ミッション ---------- */
 const missions = [
-  { id: 'MM01', labId: 'magnet', title: 'いた の むこう の クリップ を うごかそう', icon: '📎',
+  { id: 'MM01', labId: 'magnet', title: 'いた の むこう の クリップ を うごかそう', icon: '📎', aim: 'クリップ を 5cm うごかそう', rule: 'クリップ には さわれない',
     description: 'とうめいな いた の むこう に クリップ が あるよ。クリップ には さわれない。5cm うごかそう！',
     setup: () => [I('wall', 'acrylic_wall', 0.17, 0.15), I('clip1', 'clip', 0.17, 0.128), I('mag', 'bar_magnet', 0.17, 0.235, -Math.PI / 2)],
     locked: ['clip1', 'wall'], palette: ['bar_magnet', 'u_magnet'], goal: 'clip_far',
     hints: ['じしゃく を いた に くっつく くらい ちかづけて みよう。', 'クリップ が ひきよせられたら、じしゃく を よこ に うごかして みよう。'],
     explain: { kid: 'じしゃく の ちから は、いた を とおりぬけて とどくんだね！', adv: '非磁性の板は磁場をほとんど遮らないため、板越しでも鉄に磁気力が働きます。' }, rewardStars: 3 },
-  { id: 'MM02', labId: 'magnet', title: 'さわらず に じしゃく を うごかそう', icon: '🧲',
+  { id: 'MM02', labId: 'magnet', title: 'さわらず に じしゃく を うごかそう', icon: '🧲', aim: 'みぎ の じしゃく を 3cm うごかそう', rule: 'さわらない・くっつけない',
     description: 'みぎ の じしゃく には さわれないよ。じしゃく どうし を くっつけず に、3cm うごかそう！',
     setup: () => [I('mine', 'bar_magnet', 0.08, 0.15), I('target', 'bar_magnet', 0.24, 0.15)],
     locked: ['target'], palette: [], goal: 'push_no_touch',
     hints: ['このまま ちかづけると くっついちゃう かも…？', 'じしゃく を まわして、むかいあう きょく を かえて みよう。', 'おなじ きょく どうし は おしあう よ。'],
     explain: { kid: 'おなじ きょく どうし は おしあう から、さわらなくても おせたね！（ひきあう ちから で そーっと ひっぱった ひと も だいせいかい！）', adv: '磁気力は離れていても働きます。斥力で押す方法、引力で引く方法のどちらでも目的を達成できます。' }, rewardStars: 3 },
-  { id: 'MM03', labId: 'magnet', title: 'すなば から てつ だけ を とりだそう', icon: '⛱️',
+  { id: 'MM03', labId: 'magnet', title: 'すなば から てつ だけ を とりだそう', icon: '⛱️', aim: 'てつ を ぜんぶ すなば の そと へ', rule: 'すなば の もの には さわれない',
     description: 'すなば に いろいろな もの が うまって いるよ。すなば の もの には さわれない。てつ を ぜんぶ すなば の そと へ！',
     zones: [{ kind: 'sand', x: 0.03, y: 0.025, w: 0.28, h: 0.155 }],
     setup: () => [I('n1', 'nail', 0.08, 0.06, 0.6), I('n2', 'nail', 0.24, 0.14, -0.3), I('c1', 'clip', 0.15, 0.13, 1.2), I('x1', 'copper_plate', 0.25, 0.065), I('x2', 'plastic_block', 0.10, 0.135), I('mag', 'bar_magnet', 0.17, 0.235, -Math.PI / 2)],

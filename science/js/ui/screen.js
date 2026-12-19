@@ -1,6 +1,7 @@
 /* じっけん がめん（きょうつう）：つくえ（Canvas）・どうぐ の いちらん・そうさ・じっけん の すすめかた。
    ぶつり は labs/○○ の シミュレーション、ここ は え と そうさ だけ。 */
 import { SCI, saveSci, giveStars, Learn, say, sfx, points } from '../core/state.js';
+import { SCENE, CHOICE, CHECK, ICON } from './pics.js';
 import { makeSession } from '../core/session.js';
 import { thumbURL, rr, circle } from '../core/draw.js';
 import { newId } from '../core/workspace.js';
@@ -306,13 +307,18 @@ function closePop() { if (X) { X.popOpen = false; X.popAct = null; } const o = $
 document.addEventListener('click', e => { const o = $('#ov'); if (!X || !o || !o.contains(e.target)) return; const b = e.target.closest('[data-x]'); if (!b) return; e.stopPropagation(); if (b.dataset.x === 'pclose' || b.dataset.x === 'doreset' || b.dataset.x === 'about') return click(e); if (X.popAct && X.popAct[b.dataset.x]) X.popAct[b.dataset.x](b.dataset.a, b); }, true);
 const moko = (mood = 'happy') => typeof charSVG === 'function' && typeof S !== 'undefined' ? `<div class="pmoko">${charSVG(S.equip, mood, mood === 'happy' ? 'hop' : 'sway')}</div>` : '';
 
+// えらびかた：え が あれば え の ボタン、なければ もじ の ボタン
+const choices = (cs, pics, x) => pics ? `<div class="pchoice pics">${cs.map((c, k) => `<button class="picb" data-x="${x}" data-a="${k}">${pics[k] || ''}<span>${esc(c)}</span></button>`).join('')}</div>`
+  : `<div class="pchoice">${cs.map((c, k) => `<button class="big sub" data-x="${x}" data-a="${k}">${esc(c)}</button>`).join('')}</div>`;
+const sceneBox = id => SCENE[id] ? `<div class="pscene">${SCENE[id]}</div>` : moko('normal');
+
 /* ---------- はじめて の じっけん の ながれ ---------- */
 function introExp() {
   const d = X.def;
   msg(d.question, false);
-  pop(`${moko('normal')}<h3>${esc(d.question)}</h3><div class="ptxt"><b>よそう して みよう！</b><br>${esc(d.predict.q)}</div><div class="pchoice">${d.predict.c.map((c, k) => `<button class="big sub" data-x="pred" data-a="${k}">${esc(c)}</button>`).join('')}</div>`,
+  pop(`${sceneBox(d.id)}<div class="ptag">よそう しよう</div><h3>${esc(d.predict.q)}</h3>${choices(d.predict.c, CHOICE[d.id], 'pred')}`,
     { pred: k => { X.pred = +k; Learn.predict(d.predict.c[k], null); closePop(); X.running = true; ctrl(); msg(d.guide); sfx('tap'); } });
-  say(d.question + '。' + d.predict.q);
+  say(d.predict.q);
 }
 function finishExp() {
   const d = X.def; let r = null; try { r = d.predict.result(X.sess); } catch (e) { }
@@ -322,19 +328,19 @@ function finishExp() {
   saveSci();
   const head = r == null ? 'じっけん できた ね！' : ok ? 'よそう どおり！ すごい！' : POS[Math.floor(Math.random() * POS.length)];
   pop(`${moko('happy')}<h3>${esc(head)}</h3>
-    ${X.pred != null ? `<div class="pres"><span>よそう</span><b>${esc(d.predict.c[X.pred])}</b></div>` : ''}${r != null ? `<div class="pres res"><span>けっか</span><b>${esc(d.predict.c[r])}</b></div>` : ''}
+    ${CHOICE[d.id] && X.pred != null && r != null ? `<div class="pvs"><div><span>よそう</span>${CHOICE[d.id][X.pred]}<b>${esc(d.predict.c[X.pred])}</b></div><i>▶</i><div class="res"><span>けっか</span>${CHOICE[d.id][r]}<b>${esc(d.predict.c[r])}</b></div></div>` : `${X.pred != null ? `<div class="pres"><span>よそう</span><b>${esc(d.predict.c[X.pred])}</b></div>` : ''}${r != null ? `<div class="pres res"><span>けっか</span><b>${esc(d.predict.c[r])}</b></div>` : ''}`}
     <div class="ptxt">${esc(d.explain.kid)}</div>${adv() ? `<div class="ptxt adv">${esc(d.explain.adv)}</div>` : ''}
     <div class="btns"><button class="big" data-x="tocheck">つぎへ ▶</button></div>`, { tocheck: () => checkQ(rec) });
   say(head + '。' + d.explain.kid); sfx('ok');
 }
 function checkQ(rec) {
   const d = X.def, q = { ...d.check, iid: null }; let n = 0;
-  const show = () => pop(`<h3>🧪 たしかめ クイズ</h3><div class="ptxt">${esc(q.q)}</div><div class="pchoice">${q.c.map((c, k) => `<button class="big sub" data-x="ans" data-a="${k}">${esc(c)}</button>`).join('')}</div>`, {
+  const show = () => pop(`<h3>🧪 たしかめ クイズ</h3><div class="ptxt">${esc(q.q)}</div>${choices(q.c, CHECK[d.id], 'ans')}`, {
     ans: k => {
       k = +k; n++; const good = k === q.a;
       Learn.check(q, X.lab.id, d.id, q.c[k], good, n);
       if (n === 1) { rec.checkOk = good; saveSci(); }
-      if (good) { sfx('ok'); pop(`${moko('happy')}<h3>せいかい！</h3><div class="ptxt">${esc(q.c[q.a])}</div><div class="btns"><button class="big" data-x="todone">つぎへ ▶</button></div>`, { todone: () => doneExp() }); say('せいかい！'); }
+      if (good) { sfx('ok'); pop(`${moko('happy')}<h3>せいかい！</h3>${CHECK[d.id] ? `<div class="pone">${CHECK[d.id][q.a]}</div>` : ''}<div class="ptxt">${esc(q.c[q.a])}</div><div class="btns"><button class="big" data-x="todone">つぎへ ▶</button></div>`, { todone: () => doneExp() }); say('せいかい！'); }
       else { sfx('ng'); pop(`<h3>おしい！</h3><div class="ptxt">こたえ は「${esc(q.c[q.a])}」だよ。じっけん を おもいだして みよう。</div><div class="btns"><button class="big gray" data-x="again">もういちど</button><button class="big" data-x="todone">つぎへ ▶</button></div>`, { again: show, todone: () => doneExp() }); }
     },
   });
@@ -359,8 +365,9 @@ function doneExp() {
 /* ---------- ミッション ---------- */
 function introMission() {
   const d = X.def;
-  pop(`${moko('normal')}<h3>${esc(d.title)}</h3><div class="ptxt">${esc(d.description)}</div><div class="ptxt small">こたえ は ひとつ じゃ ない よ。じぶん の やりかた で ためそう！</div><div class="btns"><button class="big" data-x="go">はじめる ▶</button></div>`, { go: () => { closePop(); msg(d.description, false); sfx('tap'); } });
-  say(d.title + '。' + d.description);
+  const aim = d.aim || d.description;
+  pop(`${sceneBox(d.id)}<h3>${esc(d.title)}</h3><div class="paim"><span>${ICON.goal}<b>${esc(aim)}</b></span>${d.rule ? `<span class="rule">${/さわ/.test(d.rule) ? ICON.rule : ICON.note}<b>${esc(d.rule)}</b></span>` : ''}</div><div class="ptxt small">やりかた は じゆう！</div><div class="btns"><button class="big" data-x="go">はじめる ▶</button></div>`, { go: () => { closePop(); msg(aim + (d.rule ? '（' + d.rule + '）' : ''), false); sfx('tap'); } });
+  say(d.title + '。' + aim + (d.rule ? '。' + d.rule : ''));
 }
 function finishMission() {
   const d = X.def, lab = X.lab;

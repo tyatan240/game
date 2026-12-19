@@ -260,18 +260,18 @@ const experiments = [
 
 /* ---------- けんきゅう ミッション ---------- */
 const missions = [
-  { id: 'EM01', labId: 'electricity', title: 'くらい へや に あかり を つけよう', icon: '🏠',
+  { id: 'EM01', labId: 'electricity', title: 'くらい へや に あかり を つけよう', icon: '🏠', aim: 'へや の でんきゅう を ひからせよう',
     description: 'くらい へや の まめでんきゅう を ひからせて、へや を あかるく しよう！ どうぐ は じぶん で えらんで ね。',
     zones: [{ kind: 'room', x: 0.15, y: 0.02, w: 0.13, h: 0.12 }],
     setup: () => [I('rb', 'bulb', 0.215, 0.08), I('bat', 'battery', 0.08, 0.20)], locked: ['rb'], palette: ['battery', 'switch'], goal: 'room_lit',
     hints: ['でんち と へや の でんきゅう を でんせん で つなごう。', '＋ → でんきゅう → － の わ が できて いる かな？'],
     explain: { kid: 'でんせん を のばせば、はなれた へや にも あかり を とどけられる ね。', adv: '導線の抵抗は小さいため、離れた場所にも電気エネルギーを届けられます。' }, rewardStars: 3 },
-  { id: 'EM02', labId: 'electricity', title: 'スイッチ で あかり を けせる ように しよう', icon: '🔘',
+  { id: 'EM02', labId: 'electricity', title: 'スイッチ で あかり を けせる ように しよう', icon: '🔘', aim: 'スイッチ で つけたり けしたり しよう',
     description: 'スイッチ を つかって、まめでんきゅう を つけたり けしたり できる かいろ を つくろう！',
     setup: () => [I('bat', 'battery', 0.08, 0.20), I('L', 'bulb', 0.15, 0.07), I('sw', 'switch', 0.22, 0.19)], palette: ['battery', 'bulb', 'switch'], goal: 'switch_ctrl',
     hints: ['まず まめでんきゅう が ひかる わ を つくろう。', 'その わ の とちゅう に スイッチ を いれよう。', 'スイッチ を タップ して オン・オフ して みよう。'],
     explain: { kid: 'スイッチ を かいろ の とちゅう に いれる と、とおりみち を きったり つないだり できる ね。', adv: 'スイッチを回路に直列に入れると、回路の開閉を制御できます。' }, rewardStars: 3 },
-  { id: 'EM03', labId: 'electricity', title: 'かたほう を はずしても きえない あかり', icon: '💡',
+  { id: 'EM03', labId: 'electricity', title: 'かたほう を はずしても きえない あかり', icon: '💡', aim: 'でんきゅう 2つ を ひからせよう', rule: 'かたほう を はずしても きえない',
     description: 'まめでんきゅう 2つ を ひからせよう。ただし、どちら か を はずしても もう かたほう が ひかり つづける ように！',
     setup: () => [I('bat', 'battery', 0.15, 0.21), I('L1', 'bulb', 0.08, 0.08), I('L2', 'bulb', 0.22, 0.08)], palette: ['battery', 'switch'], goal: 'parallel_ok',
     hints: ['1ぽん の みち に ならべる と、かたほう を はずした とき もう かたほう も きえちゃう よ。', 'でんきゅう ひとつ ひとつ に、でんち から の わ を つくって みよう。'],

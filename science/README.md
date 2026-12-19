@@ -31,6 +31,7 @@ science/
     screen.js         共通の実験画面（Canvas・パレット・インスペクタ・操作・実験の流れ）
     home.js           研究所ホーム・研究室の部屋・保存した実験
     notebook.js       研究ノート・器具図鑑
+    pics.js           え（SVG）：カード と はじまり の え SCENE[id]、よそう の え CHOICE[id]、たしかめ の え CHECK[id]。え が ない id は もじ だけ で でる（新しい じっけん を 足したら ここ に え も 足す）
 ```
 物理計算（`physics.js`・`circuit.js`・`rigid.js`）は DOM を使わない純粋なモジュールで、Node からも読み込める。描画・入力（`screen.js`）にはミッション判定や物理法則を書かない。
 
@@ -44,7 +45,7 @@ science/
 - 器具定義：`{ id, labId, category, name, shape:{type:'box',w,h}|{type:'circle',r}(mm), mass(kg), mat, poles, ports:[{id,x,y}](mm), draw(ctx,inst,look), desc, principle, adv }`
 - 配置：`{ instanceId, instrumentId, position:{x,y}(m), rotation(rad), parameters, state }`、接続：`{ id, type:'electrical', from:{instanceId,portId}, to }`（将来 mechanical・rotation・rope・thermal を追加できる）
 - 実験：`{ id, title, question, predict:{q,c,result(sess)→選択肢の番号|null}, setup(), connections?(), locked?, palette, goal(条件id), guide, hints, explain:{kid,adv}, check:{q,c,a}, discoveryIds, rewardStars, next }`
-- ミッション：`{ id, title, description, setup(), zones?, locked, palette, goal, hints, explain, rewardStars }`（クリア判定は配置ではなくシミュレーション結果）
+- ミッション：`{ id, title, description, aim?, rule?, setup(), zones?, locked, palette, goal, hints, explain, rewardStars }`（`aim`・`rule` は はじまり の みじかい ことば。`goal` は クリア条件の id なので混ぜない）（クリア判定は配置ではなくシミュレーション結果）
 - 発見：`{ id, title, cond(sess), result(sess)→[文], kid, adv, instruments, missions }`。`sess.obs`（シミュレーションが出した観察）だけで判定する
 
 ## 物理モデル（近似）
