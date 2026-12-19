@@ -1368,6 +1368,8 @@ const UNLOCKS={
 };
 const secretOk=(i,n)=>i.secret?n>=i.secret&&(!i.after||S.owned.includes(i.after)):i.unlock?!!(UNLOCKS[i.unlock]&&UNLOCKS[i.unlock].ok()):false;
 const newSecrets=()=>{const n=passCount();return ITEMS.filter(i=>(i.secret||i.unlock)&&!S.owned.includes(i.id)&&secretOk(i,n)).sort((a,b)=>(a.secret||999)-(b.secret||999))};
+// つぎに あえる ひみつの なかま（テストの かいすう。おみせ で うすく みせる）
+const nextSecret=cat=>{const n=passCount();return ITEMS.filter(i=>i.secret&&(!cat||i.cat===cat)&&!S.owned.includes(i.id)&&!secretOk(i,n)).sort((a,b)=>a.secret-b.secret)[0]||null};
 // まだの ひみつの なかまの もらいかた（おみせ の シルエット）
 const lockHint=i=>i.unlock?(UNLOCKS[i.unlock]||{}).t+'ら':i.streak?`📅 ${i.streak}にち れんぞく`:`🏆 ${i.secret}かい ごうかく`;
 const parseKey=key=>{const [tid,l]=key.split('-');return{tid,lv:Number(l)-1}};
