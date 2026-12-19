@@ -5,10 +5,14 @@
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const DAY = 86400000;
-  const SUBJ = { sansu: '算数', kokugo: '国語', eigo: '英語', shakai: '社会（ちず）', prog: 'プログラミング' };
-  const PAGE = { sansu: '../sansu/index.html', kokugo: '../kokugo/index.html', eigo: '../eigo/index.html', shakai: '../chizu/index.html', prog: '../program/index.html' };
+  const SUBJ = { sansu: '算数', kokugo: '国語', eigo: '英語', shakai: '社会（ちず）', prog: 'プログラミング', rika: '理科（実験室）' };
+  const PAGE = { sansu: '../sansu/index.html', kokugo: '../kokugo/index.html', eigo: '../eigo/index.html', shakai: '../chizu/index.html', prog: '../program/index.html', rika: '../science/index.html' };
   const SHAKAI_TOPIC = { 'jp-region': '日本の地方', 'jp-pref': '都道府県の名前と場所', 'jp-goods': '都道府県の名産品', 'w-cont': '世界の大陸', 'w-country': '世界の国の名前と場所', 'w-flag': '国旗', 'w-goods': '世界の国の名産品', 'w-learn': '世界の国（ステップの練習）', 'w-learn-test': '世界の国（ステップのテスト）', 'j-learn': '都道府県（ステップの練習）', 'j-learn-test': '都道府県（ステップのテスト）', jplace: '都道府県の場所（テスト）', jgoods: '都道府県の名産品（テスト）', wplace: '世界の国の場所（テスト）', wflag: '国旗（テスト）', wgoods: '世界の国の名産品（テスト）' };
   const PROG_TOPIC = { seq: 'ならべて うごかす（1〜6）', loop: 'くりかえし（7〜12）', seq2: 'もっと ならべて（13〜20）', loop2: 'もっと くりかえし（21〜30）', ptest: 'テスト（3問のパズル）' };
+  // 理科（ふしぎな じっけんしつ）：実験・ミッション・自由研究は「活動」、mode 'check' だけが確認問題（正答率に入れる）
+  const RIKA_LAB = { magnet: '磁石の研究室', electricity: '電気の研究室' };
+  const RIKA_MODE = { experiment: 'はじめての実験', mission: '研究ミッション', free: '自由研究' };
+  const isQ = a => a.subject !== 'prog' && !(a.subject === 'rika' && a.mode !== 'check');   // 正誤問題として数えるもの
   const MODE = { practice: '練習', test: 'テスト', testprac: 'テスト練習', stage: 'ステージ' };
   const MIN_N = 5;          // これより少ない回答では 評価を断定しない
   const SUGGEST_N = 10;     // 復習提案に必要な 初回回答の数
@@ -22,6 +26,7 @@
     if (typeof KIDS_TOPIC !== 'undefined' && KIDS_TOPIC[topic]) return KIDS_TOPIC[topic];   // はじめての おべんきょう（ねんちょう）
     if (subject === 'prog') return PROG_TOPIC[topic] || topic;
     if (subject === 'shakai') return SHAKAI_TOPIC[topic] || topic;
+    if (subject === 'rika') return RIKA_LAB[topic] || topic;
     if (subject === 'eigo' && topic === 'dungeon') return 'イングリッシュダンジョン（復習テスト）';
     if (subject === 'eigo' && topic === 'treasure') return 'たからさがし（とびらのクイズ）';
     return topic;
@@ -135,19 +140,19 @@
   }
   function draw() {
     const R = rangeOf(period), atts = ALL.filter(a => inRange(a, R) && (!subjF || a.subject === subjF));
-    const insts = cache().insts, sum = LH.summarize(atts.filter(a => a.subject !== 'prog'));
+    const insts = cache().insts, sum = LH.summarize(atts.filter(isQ));
     const tAll = atts.reduce((n, a) => n + (a.activeMs || 0), 0);
     const days = []; for (let i = R[2] - 1; i >= 0; i--) days.push(LH.dayKey(startOfDay(Date.now()) - i * DAY));
     const dayMap = new Map(); for (const a of atts) { if (!dayMap.has(a.day)) dayMap.set(a.day, []); dayMap.get(a.day).push(a); }
     const byDay = d => dayMap.get(d) || [];
     const dayTime = days.map(d => byDay(d).reduce((n, a) => n + (a.activeMs || 0), 0) / 60000);
-    const dayQ = days.map(d => LH.instances(byDay(d).filter(a => a.subject !== 'prog')).filter(q => q.hasFirst).length);
-    const dayAcc = days.map(d => { const s = LH.summarize(byDay(d).filter(a => a.subject !== 'prog')); return s.questions >= 3 ? pct(s.firstOk, s.questions) : null; });
+    const dayQ = days.map(d => LH.instances(byDay(d).filter(isQ)).filter(q => q.hasFirst).length);
+    const dayAcc = days.map(d => { const s = LH.summarize(byDay(d).filter(isQ)); return s.questions >= 3 ? pct(s.firstOk, s.questions) : null; });
     const H = [];
     // こどもごと（docs/kids-profiles-spec.md）：2人 いる ときは うえで えらぶ
     if (typeof PROF !== 'undefined' && PROF && PROF.list.length > 1) H.push(`<div class="tabs" id="ktabs">${PROF.list.map(k => `<button data-k="${k.id}" class="${k.id === RKID ? 'on' : ''}">${String(k.name).replace(/[<&]/g, '')}（${PGRADE[k.grade] || ''}）</button>`).join('')}</div>`);
     H.push(`<div class="tabs" id="ptabs">${[['today', '今日'], ['7', '7日間'], ['30', '30日間'], ['all', '全期間']].map(([k, l]) => `<button data-p="${k}" class="${k === period ? 'on' : ''}">${l}</button>`).join('')}</div>`);
-    H.push(`<div class="tabs" id="stabs">${[['', 'すべての教科'], ['sansu', '算数'], ['kokugo', '国語'], ['eigo', '英語'], ['shakai', '社会'], ['prog', 'プログラミング']].map(([k, l]) => `<button data-s="${k}" class="${k === subjF ? 'on' : ''}">${l}</button>`).join('')}</div>`);
+    H.push(`<div class="tabs" id="stabs">${[['', 'すべての教科'], ['sansu', '算数'], ['kokugo', '国語'], ['eigo', '英語'], ['shakai', '社会'], ['prog', 'プログラミング'], ['rika', '理科']].map(([k, l]) => `<button data-s="${k}" class="${k === subjF ? 'on' : ''}">${l}</button>`).join('')}</div>`);
     if (!ALL.length) H.push(`<div class="card"><h2>まだ記録がありません</h2><p class="muted">さんすう・こくご・えいご・プログラミングで問題を解くと、ここに記録が表示されます。記録はこの端末の中だけに保存されます。</p></div>`);
 
     // 概要
@@ -168,7 +173,7 @@
     H.push(`<div class="card"><h2>初回正答率の推移</h2>${lineChart(days, dayAcc)}<p class="muted" style="margin:4px 0 0">1日3問以上解いた日だけ表示します。日によって問題の種類やレベル（練習・テスト）が違うため、上下だけで判断しないでください。</p></div>`);
 
     // 教科別・単元別
-    const subjects = subjF ? [subjF] : ['sansu', 'kokugo', 'eigo', 'shakai', 'prog'];
+    const subjects = subjF ? [subjF] : ['sansu', 'kokugo', 'eigo', 'shakai', 'prog', 'rika'];
     let sh = '';
     for (const s of subjects) {
       const a = atts.filter(x => x.subject === s); if (!a.length && subjF !== s) continue;
@@ -183,6 +188,7 @@
         sh += `<p class="muted">プログラミングは「ステージを開いて実行した回数」と「クリアできたか」で表示します（正誤問題とは性質が違うため、正答率には含めません）。</p></div>`;
         continue;
       }
+      if (s === 'rika') { sh += rikaHTML(a, tm); continue; }
       const ss = LH.summarize(a);
       sh += `<div class="subj"><h3>${SUBJ[s]}</h3><div class="row"><span>学習時間 <b>${fmtTime(tm)}</b></span><span>問題数 <b>${ss.questions}問</b></span><span>初回正答率 <b>${pctTxt(ss.firstOk, ss.questions)}</b></span><span>解き直し成功 <b>${ss.retryOk} / ${ss.firstWrong}</b></span></div>`;
       sh += LH.byTopic(a).sort((x, y) => y.questions - x.questions).map(t => hbar(topicName(s, t.topic), pct(t.firstOk, t.questions), t.questions, '初回')).join('');
@@ -248,6 +254,22 @@
       ${weak.length ? weak.map(x => hbar(`${x.kind}：${x.name}`, Math.round(x.acc * 100), x.n, '正答率')).join('') : '<p class="muted">いまのところ苦手な項目はありません。</p>'}`;
   }
 
+  // 理科：実験の活動（時間・完了・発見・試行錯誤）と 確認問題（初回正答率）を 分けて表示する
+  function rikaHTML(a, tm) {
+    const act = a.filter(x => x.mode !== 'check'), chk = a.filter(x => x.mode === 'check'), cs = LH.summarize(chk);
+    const P = x => x.params || {}, ids = (list, f = () => true) => new Set(list.filter(f).map(x => P(x).id)).size;
+    const exps = act.filter(x => x.mode === 'experiment'), mis = act.filter(x => x.mode === 'mission'), free = act.filter(x => x.mode === 'free');
+    const disc = act.reduce((n, x) => n + (P(x).discoveries || []).length, 0), changes = act.reduce((n, x) => n + (P(x).changes || 0), 0), hints = act.reduce((n, x) => n + (P(x).hints || 0), 0);
+    const pred = act.filter(x => P(x).predictOk != null), predOk = pred.filter(x => P(x).predictOk).length;
+    const labs = {}; for (const x of act) labs[x.topic] = (labs[x.topic] || 0) + (x.activeMs || 0);
+    let h = `<div class="subj"><h3>${SUBJ.rika}</h3><div class="row"><span>学習時間 <b>${fmtTime(tm)}</b></span><span>完了した実験 <b>${ids(exps, x => x.isCorrect)}種類</b></span><span>研究ミッション達成 <b>${ids(mis, x => x.isCorrect)} / ${ids(mis)}</b>（挑戦したもの）</span><span>発見した科学現象 <b>${disc}</b></span><span>自由研究 <b>${free.length}回</b></span></div>`;
+    h += `<div class="row"><span>条件を変えて試した回数 <b>${changes}回</b></span><span>ヒント <b>${hints}回</b></span><span>予想が結果と一致 <b>${predOk} / ${pred.length}</b></span><span>確認問題の初回正答率 <b>${pctTxt(cs.firstOk, cs.questions)}</b>（${cs.questions}問）</span></div>`;
+    h += Object.entries(labs).map(([k, ms]) => `<p class="muted" style="margin:2px 0">${esc(RIKA_LAB[k] || k)}：${fmtTime(ms)}</p>`).join('');
+    const rec = act.slice().sort((x, y) => y.ts - x.ts).slice(0, 5);
+    if (rec.length) h += `<p class="muted" style="margin:6px 0 2px">最近の研究活動</p><ul style="margin:0;padding-left:18px">${rec.map(x => `<li>${fmtDate(x.ts)} ${esc(RIKA_LAB[x.topic] || x.topic)}・${esc(RIKA_MODE[x.mode] || x.mode)}「${esc(x.questionText)}」${x.isCorrect ? '✔ 完了' : '（途中）'}${(P(x).discoveries || []).length ? ` 発見 ${(P(x).discoveries || []).length}` : ''}</li>`).join('')}</ul>`;
+    h += `<p class="muted">実験は「操作していた時間（30秒以上操作がない時間は含めない）」「完了・発見・条件を変えた回数」で表示します。試行錯誤の回数が多いことは、よく調べている印で、理解度が低いという意味ではありません。予想が外れることも学習の一部なので、正答率には含めません。正答率は実験のあとの確認問題だけで計算します。</p></div>`;
+    return h;
+  }
   function growth() {
     const now = startOfDay(Date.now()), wk = ALL.filter(a => a.ts >= now - 6 * DAY), prev = ALL.filter(a => a.ts >= now - 13 * DAY && a.ts < now - 6 * DAY);
     const msgs = [];
@@ -255,7 +277,7 @@
     // 単元ごとの初回正答率の変化（今週と先週、どちらも十分なとき）
     const tw = LH.byTopic(wk), tp = LH.byTopic(prev);
     for (const t of tw) {
-      if (t.subject === 'prog') continue;
+      if (t.subject === 'prog' || t.subject === 'rika') continue;
       const p = tp.find(x => x.subject === t.subject && x.topic === t.topic);
       if (p && t.questions >= MIN_N && p.questions >= MIN_N) {
         const d = pct(t.firstOk, t.questions) - pct(p.firstOk, p.questions);
@@ -271,7 +293,7 @@
     const newT = [...new Set(wk.map(a => a.subject + '|' + a.topic))].filter(k => !before.has(k));
     if (newT.length && ALL.some(a => a.ts < now - 6 * DAY)) msgs.push(`この7日間に新しい単元に挑戦しました：${newT.slice(0, 4).map(k => { const [s, t] = k.split('|'); return '「' + topicName(s, t) + '」'; }).join('')}`);
     // 解き直し
-    const ws = LH.summarize(wk.filter(a => a.subject !== 'prog')); if (ws.retryOk) msgs.push(`この7日間、まちがえたあと解き直して正解した問題が ${ws.retryOk}問 あります`);
+    const ws = LH.summarize(wk.filter(isQ)); if (ws.retryOk) msgs.push(`この7日間、まちがえたあと解き直して正解した問題が ${ws.retryOk}問 あります`);
     const pc = LH.instances(wk.filter(a => a.subject === 'prog')).filter(q => q.finalOk && !q.firstOk).length; if (pc) msgs.push(`プログラミングで、失敗してもあきらめずに ${pc}回 クリアしました`);
     const d7 = new Set(wk.map(a => a.day)).size; if (d7) msgs.push(`7日間のうち ${d7}日 勉強しました`);
     if (!prev.length && wk.length) msgs.push('先週の記録がないため、先週との比較はまだできません');
@@ -279,7 +301,7 @@
   }
 
   function suggestions() {
-    const now = startOfDay(Date.now()), recent = ALL.filter(a => a.ts >= now - 29 * DAY && a.subject !== 'prog');
+    const now = startOfDay(Date.now()), recent = ALL.filter(a => a.ts >= now - 29 * DAY && isQ(a));
     const out = [];
     for (const t of LH.byTopic(recent)) {
       if (t.questions < SUGGEST_N) continue;
@@ -310,7 +332,7 @@
   }
 
   function mistakes(insts, R) {
-    let list = insts.filter(q => q.hasFirst && !q.firstOk && q.ts >= R[0] && q.subject !== 'prog' && (!mistakeSubj || q.subject === mistakeSubj) && (!subjF || q.subject === subjF)).sort((x, y) => y.ts - x.ts);
+    let list = insts.filter(q => q.hasFirst && !q.firstOk && q.ts >= R[0] && isQ(q) && (!mistakeSubj || q.subject === mistakeSubj) && (!subjF || q.subject === subjF)).sort((x, y) => y.ts - x.ts);
     const n = list.length; if (!showAllMistakes) list = list.slice(0, 20);
     const items = list.map(q => {
       const lc = laterCheck(q, insts), final = q.retryOk ? '<span class="tag ok">解き直しで正解</span>' : q.retries ? '<span class="tag ng">解き直したが不正解</span>' : q.canRetry ? '<span class="tag wait">未再挑戦</span>' : '<span class="tag">解き直しのない形式</span>';
@@ -319,7 +341,7 @@
         <div class="meta"><span>${SUBJ[q.subject]}・${esc(topicName(q.subject, q.topic))}・${MODE[q.mode] || ''}</span><span>${fmtDate(q.ts)}</span><span>再挑戦 ${q.retries}回</span></div>
         <div style="margin-top:4px">${final} ${lc.tag !== undefined ? `<span class="tag ${lc.tag}">${lc.text}</span>` : ''}</div></div>`;
     }).join('');
-    return `<div class="filters"><select id="msub"><option value="">すべて</option>${['sansu', 'kokugo', 'eigo', 'shakai'].map(s => `<option value="${s}" ${s === mistakeSubj ? 'selected' : ''}>${SUBJ[s]}</option>`).join('')}</select><span class="muted" style="align-self:center">${n}問（この期間に初回でまちがえた問題）</span></div>
+    return `<div class="filters"><select id="msub"><option value="">すべて</option>${['sansu', 'kokugo', 'eigo', 'shakai', 'rika'].map(s => `<option value="${s}" ${s === mistakeSubj ? 'selected' : ''}>${SUBJ[s]}</option>`).join('')}</select><span class="muted" style="align-self:center">${n}問（この期間に初回でまちがえた問題）</span></div>
       <div class="list">${items || '<p class="muted">この期間にまちがえた問題はありません。</p>'}</div>
       ${n > list.length ? `<div class="btns"><button class="btn sub" id="mmore">すべて表示（${n}問）</button></div>` : ''}`;
   }

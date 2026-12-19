@@ -114,9 +114,10 @@
       try {
         const key = a.questionInstanceId + '#' + a.attemptNumber;
         if (!a.questionInstanceId || seen.has(key)) return null; seen.add(key);
-        const t = now(), cap = a.reading || a.subject === 'prog' ? IDLE_READING_MS : IDLE_MS;
+        const t = now(), cap = a.capMs > 0 ? a.capMs : a.reading || a.subject === 'prog' ? IDLE_READING_MS : IDLE_MS;
         const st = begun.has(a.questionInstanceId) ? begun.get(a.questionInstanceId) : activeNow();
-        const raw = Math.max(0, activeNow() - st);
+        // measuredMs：よびだしがわ が はかった「さわって いた じかん」（りかの じっけん など ながい かつどう。ほうちは ふくまない）
+        const raw = typeof a.measuredMs === 'number' && a.measuredMs >= 0 ? a.measuredMs : Math.max(0, activeNow() - st);
         begun.set(a.questionInstanceId, activeNow()); // 解き直しは 前の回答から 数える
         const rec = {
           id: uid('a'), ts: t, timestamp: isoLocal(t), day: dayKey(t), sessionId: session ? session.id : null,

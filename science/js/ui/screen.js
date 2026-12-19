@@ -1,0 +1,404 @@
+/* じっけん がめん（きょうつう）：つくえ（Canvas）・どうぐ の いちらん・そうさ・じっけん の すすめかた。
+   ぶつり は labs/○○ の シミュレーション、ここ は え と そうさ だけ。 */
+import { SCI, saveSci, giveStars, Learn, say, sfx, points } from '../core/state.js';
+import { makeSession } from '../core/session.js';
+import { thumbURL, rr, circle } from '../core/draw.js';
+import { newId } from '../core/workspace.js';
+import { LAB } from '../labs/registry.js';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const POS = ['よそう と ちがった ね！ あたらしい はっけん だ！', 'あれ？ よそう と ちがった ね！ どうして こう なった の かな？', 'よそう と ちがう けっか も、だいじ な はっけん だよ！', 'ほかの もの でも ためして みよう！'];
+const STEP = 1 / 480;
+
+let X = null;   // いまの がめん
+
+export function openScreen(o, nav) {
+  closeScreen();
+  const lab = LAB[o.lab];
+  const def = o.def || null, kind = o.kind;
+  const ws0 = o.ws ? JSON.parse(JSON.stringify(o.ws)) : def ? { instances: def.setup(), connections: def.connections ? def.connections() : [] } : { instances: [], connections: [] };
+  const sess = makeSession({ lab, kind, def, ws: ws0, onDiscover: (d, stars) => banner(`✨ はっけん！「${d.title}」${stars ? ` ⭐＋${stars}` : ''}`, 'disc'), toast: t => toast(t) });
+  const sim = lab.createSim(sess); sess.sim = sim;
+  X = { lab, def, kind, sess, sim, nav, o, running: kind !== 'exp', sel: null, selWire: null, pend: null, rubber: null, drag: null, hintN: 0, done: !!(def && (kind === 'exp' ? SCI.exps[def.id]?.done : SCI.missions[def.id]?.done)), finished: false, dirty: false, saveId: o.saveId || null, raf: 0, acc: 0, last: 0, initial: JSON.parse(JSON.stringify(sess.ws)), opts: {} };
+  for (const t of lab.freeTools || []) X.opts[t.id] = t.id === 'flow' ? SCI.settings.flow : t.id === 'field' ? SCI.settings.field : !!t.def;
+  sess.wsObj.on((why) => { if (why === 'undo' || why === 'redo' || why === 'load' || why === 'add' || why === 'remove') sim.reset(); else if (!sim.realtime) sim.update(why); if (why !== 'state' || !sim.realtime) X.dirty = true; renderInsp(); });
+  new Set(sess.ws.instances.map(i => i.instrumentId)).forEach(id => { SCI.used[id] = (SCI.used[id] || 0) + 1; Learn.note('inst', id); });
+  Learn.start({ lab: lab.id, id: def ? def.id : 'free', mode: kind === 'exp' ? 'experiment' : kind === 'mis' ? 'mission' : 'free', title: def ? def.title : lab.name + '（じゆう けんきゅう）' });
+  saveSci();
+  render();
+  X.raf = requestAnimationFrame(loop);
+  if (kind === 'exp') introExp(); else if (kind === 'mis') introMission(); else msg(o.msg || 'すきな どうぐ を えらんで、じゆう に じっけん しよう！');
+  window.__sci.X = X;
+}
+export function closeScreen() { if (!X) return; cancelAnimationFrame(X.raf); try { X.ro && X.ro.disconnect(); } catch (e) { } Learn.finish(X.finished); X = null; }
+
+/* ---------- がめん の かたち ---------- */
+function render() {
+  const { lab, def, kind } = X;
+  const pal = kind === 'free' ? lab.palette : (def.palette || []);
+  const title = def ? def.title : 'じゆう けんきゅう';
+  $('#view').innerHTML = `<div class="xs ${pal.length ? 'haspal' : ''}" style="--lab:${lab.color};--labbg:${lab.bg}">
+  <header class="xtop"><button class="xb" data-x="back" aria-label="もどる">←</button><div class="xttl"><small>${esc(lab.short)} ・ ${kind === 'exp' ? 'はじめて の じっけん' : kind === 'mis' ? 'けんきゅう ミッション' : 'じゆう けんきゅう'}</small><b>${esc(title)}</b></div><span class="chip">⭐ <b id="xpts">${points()}</b></span><button class="xb" data-x="settings" aria-label="せってい">⚙️</button></header>
+  <div class="xbody">
+    ${pal.length ? `<aside class="xpal" id="xpal"><div class="xpalh">どうぐ</div>${pal.map(id => { const d = lab.instruments[id]; return `<button class="tool" data-x="add" data-a="${id}"><img src="${thumbURL(d)}" alt=""><span>${esc(d.name)}</span></button>`; }).join('')}</aside>` : ''}
+    <div class="xstage" id="xstage"><canvas id="xcv"></canvas><div class="xgoal" id="xgoal" hidden></div><div class="xinsp" id="xinsp" hidden></div><div class="xban" id="xban" hidden></div><div class="xtoast" id="xtoast" hidden></div></div>
+  </div>
+  <div class="xctrl" id="xctrl"></div>
+  <div class="xmsg"><div class="xmoko">${typeof charSVG === 'function' && typeof S !== 'undefined' ? charSVG(S.equip, 'happy', 'sway') : ''}</div><div class="xmsgb"><div id="xmsg"></div><div id="xobs"></div></div></div>
+</div>`;
+  ctrl();
+  const cv = $('#xcv'); X.cv = cv; X.ctx = cv.getContext('2d');
+  X.ro = new ResizeObserver(fit); X.ro.observe($('#xstage')); fit();
+  cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  $('#view').onclick = click;
+}
+function ctrl() {
+  const rt = X.sim.realtime, sp = SCI.settings.speed;
+  $('#xctrl').innerHTML = `${rt ? `<button class="cb ${X.running ? '' : 'go'}" data-x="run">${X.running ? '⏸<span>とめる</span>' : '▶<span>じっけん</span>'}</button>` : ''}
+   <button class="cb" data-x="undo" ${X.sess.wsObj.undoS.length ? '' : 'disabled'}>↶<span>もどす</span></button><button class="cb" data-x="redo" ${X.sess.wsObj.redoS.length ? '' : 'disabled'}>↷<span>すすむ</span></button>
+   <button class="cb" data-x="reset">🔄<span>はじめから</span></button>
+   ${X.kind !== 'free' ? `<button class="cb" data-x="hint">💡<span>ヒント</span></button>` : `<button class="cb" data-x="save">💾<span>ほぞん</span></button>`}
+   ${rt ? `<button class="cb" data-x="speed">${sp < 1 ? '🐢' : sp > 1 ? '🐇' : '🚶'}<span>${sp < 1 ? 'ゆっくり' : sp > 1 ? 'はやい' : 'ふつう'}</span></button>` : ''}
+   ${(X.lab.freeTools || []).map(t => `<button class="cb tog ${X.opts[t.id] ? 'on' : ''}" data-x="opt" data-a="${t.id}">👁<span>${t.id === 'field' ? 'さてつ' : 'ながれ'}</span></button>`).join('')}`;
+}
+function fit() {
+  if (!X) return; const st = $('#xstage'); if (!st) return;
+  const r = st.getBoundingClientRect(), dpr = Math.min(2.5, window.devicePixelRatio || 1);
+  X.cw = Math.max(50, r.width); X.ch = Math.max(50, r.height);
+  X.cv.width = Math.round(X.cw * dpr); X.cv.height = Math.round(X.ch * dpr); X.cv.style.width = X.cw + 'px'; X.cv.style.height = X.ch + 'px'; X.dpr = dpr;
+  // うえ は めあて（🎯）の ぶん あける。たてながで あまる ときは つくえ を うえ に よせて、した に ボタン の ばしょ を のこす
+  const D = X.lab.desk, top = 40, s = Math.min(X.cw * 0.97 / D.w, (X.ch - top - 6) / D.h);
+  const ox = (X.cw - D.w * s) / 2, oy = top + Math.min((X.ch - top - D.h * s) / 2, X.ch > X.cw ? 6 : 1e9);
+  X.V = { s, ox, oy, toPx: (x, y) => ({ x: ox + x * s, y: oy + y * s }), toM: (px, py) => ({ x: (px - ox) / s, y: (py - oy) / s }) };
+}
+
+/* ---------- まいフレーム ---------- */
+function loop(t) {
+  if (!X) return;
+  const dt = Math.min(0.05, X.last ? (t - X.last) / 1000 : 0); X.last = t;
+  try {
+    if (X.sim.realtime && X.running) {
+      X.acc += dt * SCI.settings.speed; let n = 0;
+      while (X.acc >= STEP && n < 30) { X.sim.step(STEP); X.acc -= STEP; n++; }
+      if (n >= 30) X.acc = 0;
+    }
+    draw(dt);
+    X.tick = (X.tick || 0) + dt;
+    if (X.tick > 0.25) { X.tick = 0; slowTick(); }
+  } catch (e) { console.error(e); try { X.sim.reset(); } catch (e2) { } }   // けいさん の エラー で がめん を とめない
+  X.raf = requestAnimationFrame(loop);
+}
+function slowTick() {
+  if (!X) return;
+  const g = X.sess.goal();
+  const el = $('#xgoal');
+  if (g && el) { el.hidden = false; el.className = 'xgoal' + (g.done ? ' ok' : g.fail ? ' ng' : ''); el.textContent = (g.done ? '✔ ' : '🎯 ') + (g.fail || g.text); }
+  if (g && g.done && !X.finished && !X.popOpen) { X.finished = true; if (Learn.cur) Learn.cur.done = true; setTimeout(() => X && (X.kind === 'exp' ? finishExp() : finishMission()), 450); }
+  const ob = $('#xobs'); if (ob) { const h = X.lab.observeHTML(X.sess) + advNote(); if (ob._h !== h) { ob.innerHTML = h; ob._h = h; } }
+  if (X.sel && X.sim.realtime) { const t = $('#xinsp .it'); if (t) { const i = X.sess.wsObj.inst(X.sel); if (i) t.textContent = X.sim.info(i, adv()) || ''; } }
+}
+const adv = () => SCI.settings.level === 'adv';
+function advNote() {
+  if (!adv()) return '';
+  if (X.lab.id === 'electricity') return `<div class="adv">オーム の ほうそく：でんりゅう I ＝ でんあつ V ÷ ていこう R　／　でんりょく P ＝ V × I</div>`;
+  if (X.lab.id === 'magnet') return `<div class="adv">えらんだ もの に はたらく じきてきな ちから を ピンク の やじるし で しめす よ（ながさ は つよさ の めやす）</div>`;
+  return '';
+}
+
+/* ---------- え ---------- */
+function draw(dt) {
+  const { ctx, V, sess, sim, lab } = X; if (!V) return;
+  ctx.setTransform(X.dpr, 0, 0, X.dpr, 0, 0); ctx.clearRect(0, 0, X.cw, X.ch);
+  // つくえ
+  const D = lab.desk, p0 = V.toPx(0, 0), W = D.w * V.s, H = D.h * V.s;
+  ctx.save(); rr(ctx, p0.x, p0.y, W, H, 16);
+  ctx.fillStyle = lab.deskStyle === 'mat' ? '#cfe9d4' : '#f1dfbf'; ctx.fill(); ctx.clip();
+  ctx.lineWidth = 1;
+  for (let k = 0; k * 0.01 <= Math.max(D.w, D.h); k++) {
+    ctx.strokeStyle = lab.deskStyle === 'mat' ? (k % 5 ? 'rgba(60,130,80,.13)' : 'rgba(60,130,80,.3)') : (k % 5 ? 'rgba(150,110,60,.08)' : 'rgba(150,110,60,.18)');
+    const x = p0.x + k * 0.01 * V.s, y = p0.y + k * 0.01 * V.s;
+    ctx.beginPath(); ctx.moveTo(x, p0.y); ctx.lineTo(x, p0.y + H); ctx.stroke(); ctx.beginPath(); ctx.moveTo(p0.x, y); ctx.lineTo(p0.x + W, y); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.save(); rr(ctx, p0.x, p0.y, W, H, 16); ctx.strokeStyle = lab.deskStyle === 'mat' ? '#8cc79a' : '#d2b383'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+  const opt = { adv: adv(), sel: X.sel, selWire: X.selWire, dt, ...X.opts };
+  sim.drawUnder && sim.drawUnder(ctx, V, opt);
+  sim.drawField && sim.drawField(ctx, V, opt);
+  sim.drawWires && sim.drawWires(ctx, V, opt);
+  // どうぐ
+  for (const inst of sess.ws.instances) {
+    const d = lab.instruments[inst.instrumentId]; if (!d) continue;
+    const p = V.toPx(inst.position.x, inst.position.y);
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(inst.rotation); ctx.scale(V.s / 1000, V.s / 1000);
+    ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowOffsetY = 1.5; ctx.shadowBlur = 2;
+    try { d.draw(ctx, inst, { res: sim.res && sim.res(inst.instanceId), t: performance.now() / 1000 }); } catch (e) { }
+    ctx.restore();
+  }
+  // えらんで いる もの
+  if (X.sel) {
+    const inst = sess.wsObj.inst(X.sel), d = inst && lab.instruments[inst.instrumentId];
+    if (d) {
+      const p = V.toPx(inst.position.x, inst.position.y), k = V.s / 1000;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(inst.rotation); ctx.setLineDash([6, 5]); ctx.strokeStyle = '#ff5fa0'; ctx.lineWidth = 2.5;
+      if (d.shape.type === 'circle') { circle(ctx, 0, 0, d.shape.r * k + 6); ctx.stroke(); } else { rr(ctx, -d.shape.w * k / 2 - 6, -d.shape.h * k / 2 - 6, d.shape.w * k + 12, d.shape.h * k + 12, 8); ctx.stroke(); }
+      ctx.setLineDash([]);
+      if (!sess.locked.has(inst.instanceId) && !d.fixedRot) { const hy = -(d.shape.type === 'circle' ? d.shape.r : d.shape.h / 2) * k - 26; ctx.strokeStyle = '#ff5fa0'; ctx.beginPath(); ctx.moveTo(0, hy + 12); ctx.lineTo(0, -(d.shape.type === 'circle' ? d.shape.r : d.shape.h / 2) * k - 6); ctx.stroke(); circle(ctx, 0, hy, 12); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ff5fa0'; ctx.font = '800 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('↻', 0, hy + 1); }
+      ctx.restore();
+    }
+  }
+  // たんし（でんき）
+  if (lab.electrical) {
+    for (const inst of sess.ws.instances) {
+      const d = lab.instruments[inst.instrumentId]; if (!d || !d.ports) continue;
+      for (const port of d.ports) {
+        const w = lab.portWorld(inst, port), p = V.toPx(w.x, w.y), on = X.pend && X.pend.instanceId === inst.instanceId && X.pend.portId === port.id;
+        ctx.save(); circle(ctx, p.x, p.y, on ? 10 : 7); ctx.fillStyle = on ? '#ff5fa0' : port.id === 'pos' ? '#e2483d' : port.id === 'neg' ? '#33333a' : '#c9a24a'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
+        if (on) { ctx.globalAlpha = 0.35; circle(ctx, p.x, p.y, 18 + 3 * Math.sin(performance.now() / 150)); ctx.fill(); }
+        ctx.restore();
+      }
+    }
+    if (X.pend && X.rubber) { const inst = sess.wsObj.inst(X.pend.instanceId); if (inst) { const port = lab.instruments[inst.instrumentId].ports.find(p => p.id === X.pend.portId), w = lab.portWorld(inst, port), p = V.toPx(w.x, w.y); ctx.save(); ctx.strokeStyle = 'rgba(255,95,160,.8)'; ctx.lineWidth = 4; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(X.rubber.x, X.rubber.y); ctx.stroke(); ctx.restore(); } }
+  }
+  sim.drawOver && sim.drawOver(ctx, V, opt);
+  if (sim.realtime && !X.running) { ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.85)'; rr(ctx, X.cw / 2 - 70, 10, 140, 30, 15); ctx.fill(); ctx.fillStyle = '#8a6a6a'; ctx.font = '800 14px "M PLUS Rounded 1c",system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⏸ とまって いるよ', X.cw / 2, 25); ctx.restore(); }
+}
+
+/* ---------- そうさ ---------- */
+const evp = e => { const r = X.cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+function hitInst(p) {
+  const { V, lab, sess } = X, list = sess.ws.instances;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const inst = list[i], d = lab.instruments[inst.instrumentId]; if (!d) continue;
+    const c = V.toPx(inst.position.x, inst.position.y), dx = p.x - c.x, dy = p.y - c.y, k = V.s / 1000, pad = 8;
+    const ca = Math.cos(-inst.rotation), sa = Math.sin(-inst.rotation), lx = dx * ca - dy * sa, ly = dx * sa + dy * ca;
+    if (d.shape.type === 'circle' ? Math.hypot(lx, ly) <= d.shape.r * k + pad : Math.abs(lx) <= d.shape.w * k / 2 + pad && Math.abs(ly) <= d.shape.h * k / 2 + pad) return inst;
+  }
+  return null;
+}
+function hitPort(p) {
+  const { V, lab, sess } = X; if (!lab.electrical) return null; let best = null;
+  for (const inst of sess.ws.instances) { const d = lab.instruments[inst.instrumentId]; for (const port of d.ports || []) { const w = lab.portWorld(inst, port), q = V.toPx(w.x, w.y), dd = Math.hypot(q.x - p.x, q.y - p.y); if (dd < 22 && (!best || dd < best.d)) best = { d: dd, instanceId: inst.instanceId, portId: port.id }; } }
+  return best;
+}
+function hitHandle(p) {
+  if (!X.sel || X.sess.locked.has(X.sel)) return false; const inst = X.sess.wsObj.inst(X.sel), d = inst && X.lab.instruments[inst.instrumentId]; if (!d) return false;
+  const k = X.V.s / 1000, hy = -(d.shape.type === 'circle' ? d.shape.r : d.shape.h / 2) * k - 26, c = X.V.toPx(inst.position.x, inst.position.y);
+  const hx = c.x - Math.sin(inst.rotation) * hy, hy2 = c.y + Math.cos(inst.rotation) * hy; return Math.hypot(p.x - hx, p.y - hy2) < 22;
+}
+function hitWire(p) {
+  const { sim, sess } = X; if (!sim.paths) return null;
+  for (const c of sess.ws.connections) { const P = sim.paths.get(c.id); if (!P) continue; for (let t = 0; t <= 1; t += 0.04) { const q = P(t); if (Math.hypot(q.x - p.x, q.y - p.y) < 13) return c.id; } }
+  return null;
+}
+function down(e) {
+  if (!X) return; Learn.poke(); e.preventDefault(); try { X.cv.setPointerCapture(e.pointerId); } catch (er) { }
+  const p = evp(e), now = performance.now();
+  const port = hitPort(p);
+  if (port) {
+    if (X.pend && (X.pend.instanceId !== port.instanceId || X.pend.portId !== port.portId)) { connect(X.pend, port); X.pend = null; X.rubber = null; return; }
+    X.pend = port; X.rubber = p; X.drag = { mode: 'port', p0: p, t0: now }; X.sel = null; X.selWire = null; renderInsp(); sfx('click'); return;
+  }
+  if (hitHandle(p)) { X.drag = { mode: 'rot', id: X.sel, p0: p, t0: now, started: false }; return; }
+  const inst = hitInst(p);
+  if (inst) {
+    X.sel = inst.instanceId; X.selWire = null; X.pend = null; renderInsp(); sfx('tap');
+    const w = X.V.toM(p.x, p.y);
+    X.drag = { mode: X.sess.locked.has(inst.instanceId) ? 'look' : 'move', id: inst.instanceId, p0: p, t0: now, off: { x: w.x - inst.position.x, y: w.y - inst.position.y }, started: false };
+    return;
+  }
+  const wid = hitWire(p);
+  if (wid) { X.selWire = wid; X.sel = null; X.pend = null; renderInsp(); sfx('tap'); return; }
+  X.sel = null; X.selWire = null; X.pend = null; X.rubber = null; renderInsp();
+}
+function move(e) {
+  if (!X || !X.drag) return; Learn.poke();
+  const p = evp(e), D = X.drag;
+  if (D.mode === 'port') { X.rubber = p; return; }
+  if (!D.started && Math.hypot(p.x - D.p0.x, p.y - D.p0.y) < 6) return;
+  const inst = X.sess.wsObj.inst(D.id); if (!inst) return;
+  if (D.mode === 'look') return;
+  if (!D.started) { D.started = true; X.sess.wsObj.commit(); Learn.note('changes'); SCI.stats.changes++; X.dirty = true; }
+  if (D.mode === 'move') {
+    const w = X.V.toM(p.x, p.y), Dk = X.lab.desk; let x = w.x - D.off.x, y = w.y - D.off.y;
+    x = Math.max(0.005, Math.min(Dk.w - 0.005, x)); y = Math.max(0.005, Math.min(Dk.h - 0.005, y));
+    if (X.sim.realtime) X.sim.setDrag(D.id, x, y); else { inst.position.x = x; inst.position.y = y; X.sim.update('move'); }
+  } else if (D.mode === 'rot') {
+    const c = X.V.toPx(inst.position.x, inst.position.y); let a = Math.atan2(p.y - c.y, p.x - c.x) + Math.PI / 2;
+    const sn = Math.PI / 12; a = Math.round(a / sn) * sn; inst.rotation = a;
+    if (X.sim.realtime) { const en = X.sim.entry(D.id); if (en) { en.body.a = a; en.body.w = 0; } } else X.sim.update('rotate');
+  }
+}
+function up(e) {
+  if (!X || !X.drag) return; const D = X.drag; X.drag = null; const p = evp(e);
+  if (D.mode === 'port') {
+    const port = hitPort(p);
+    if (port && X.pend && (port.instanceId !== X.pend.instanceId || port.portId !== X.pend.portId)) { connect(X.pend, port); X.pend = null; X.rubber = null; }
+    else X.rubber = null;
+    return;
+  }
+  const inst = X.sess.wsObj.inst(D.id);
+  if (D.mode === 'move' && X.sim.realtime) X.sim.endDrag(D.id);
+  if (!D.started && inst && performance.now() - D.t0 < 450 && X.sim.onTap) { if (X.sim.onTap(inst)) { sfx('click'); Learn.note('changes'); renderInsp(); ctrl(); } }
+  if (D.started) { ctrl(); renderInsp(); }
+}
+function connect(a, b) {
+  if (a.instanceId === b.instanceId && a.portId === b.portId) return;
+  const c = X.sess.wsObj.connect(a, b);
+  if (c) { sfx('place'); Learn.note('changes'); SCI.stats.changes++; ctrl(); } else toast('もう つながって いるよ');
+}
+
+/* ---------- インスペクタ（えらんだ もの の ボタン）---------- */
+function renderInsp() {
+  if (!X) return; const el = $('#xinsp'); if (!el) return;
+  if (X.selWire) { el.hidden = false; el.innerHTML = `<b>でんせん</b><div class="ib"><button data-x="unwire">✂️ はずす</button></div>`; return; }
+  const inst = X.sel && X.sess.wsObj.inst(X.sel); if (!inst) { el.hidden = true; return; }
+  const d = X.lab.instruments[inst.instrumentId], lock = X.sess.locked.has(inst.instanceId);
+  el.hidden = false;
+  el.innerHTML = `<b>${esc(d.name)}${lock ? ' <small>（うごかせない）</small>' : ''}</b><div class="it">${esc(X.sim.info ? X.sim.info(inst, adv()) : '')}</div>
+   <div class="ib">${lock ? '' : `<button data-x="rot" data-a="-1" aria-label="ひだり に まわす">↺</button><button data-x="rot" data-a="1" aria-label="みぎ に まわす">↻</button><button data-x="dup">📋 コピー</button><button data-x="del">🗑️ けす</button>`}
+   ${inst.state.broken ? `<button data-x="repair">💡 あたらしく する</button>` : ''}<button data-x="about">❓</button></div>`;
+}
+
+/* ---------- ボタン ---------- */
+function click(e) {
+  const b = e.target.closest('[data-x]'); if (!b || !X) return; Learn.poke();
+  const a = b.dataset.a, W = X.sess.wsObj;
+  const f = {
+    back: () => leave(),
+    settings: () => X.nav.settings(() => { ctrl(); renderInsp(); }),
+    run: () => { X.running = !X.running; if (X.running) { Learn.note('runs'); SCI.stats.runs++; } ctrl(); sfx('tap'); },
+    undo: () => { if (W.undo()) { X.sel = null; X.selWire = null; renderInsp(); ctrl(); sfx('tap'); } },
+    redo: () => { if (W.redo()) { X.sel = null; X.selWire = null; renderInsp(); ctrl(); sfx('tap'); } },
+    reset: () => pop(`<h3>はじめから に する？</h3><div>おいた どうぐ が さいしょ の ばしょ に もどるよ</div><div class="btns"><button class="big gray" data-x="pclose">やめる</button><button class="big" data-x="doreset">はじめから</button></div>`),
+    doreset: () => { closePop(); W.commit(); const keep = W.undoS.slice(); W.load(X.initial); W.undoS = keep; X.sel = null; X.selWire = null; X.pend = null; X.sim.reset(); renderInsp(); ctrl(); sfx('tap'); },
+    hint: () => { const h = (X.def && X.def.hints) || []; if (!h.length) return; const t = h[Math.min(X.hintN, h.length - 1)]; X.hintN++; Learn.note('hints'); SCI.stats.hints++; msg('💡 ' + t); },
+    speed: () => { const s = SCI.settings.speed; SCI.settings.speed = s === 1 ? 2 : s === 2 ? 0.5 : 1; saveSci(); ctrl(); },
+    opt: () => { X.opts[a] = !X.opts[a]; if (a === 'flow') SCI.settings.flow = X.opts[a]; if (a === 'field') SCI.settings.field = X.opts[a]; saveSci(); ctrl(); if (X.opts[a] && a === 'field') msg('さてつ を まいた ように、じば の むき を せん で みせて いるよ。こい ところ ほど じば が つよい。'); if (X.opts[a] && a === 'flow') msg('きいろい つぶ は、でんき が ながれる むき（＋ → －）を しめす しるし だよ。ほんとう は め に みえないよ。'); },
+    save: () => saveFree(),
+    add: () => addTool(a),
+    rot: () => { const inst = W.inst(X.sel); if (!inst) return; W.rotate(X.sel, (+a) * Math.PI / 4); Learn.note('changes'); SCI.stats.changes++; X.sim.reset(); renderInsp(); ctrl(); sfx('tap'); },
+    dup: () => { const n = W.duplicate(X.sel); if (n) { X.sel = n.instanceId; SCI.used[n.instrumentId] = (SCI.used[n.instrumentId] || 0) + 1; Learn.note('inst', n.instrumentId); renderInsp(); ctrl(); sfx('place'); } else toast('もう おけないよ'); },
+    del: () => { W.remove(X.sel); X.sel = null; renderInsp(); ctrl(); sfx('tap'); },
+    unwire: () => { W.disconnect(X.selWire); X.selWire = null; renderInsp(); ctrl(); sfx('tap'); },
+    repair: () => { const inst = W.inst(X.sel); if (inst && X.sim.repair) X.sim.repair(inst); renderInsp(); ctrl(); },
+    about: () => { const inst = W.inst(X.sel); if (!inst) return; const d = X.lab.instruments[inst.instrumentId]; pop(`<img class="pthumb" src="${thumbURL(d, 160)}" alt=""><h3>${esc(d.name)}</h3><div class="ptxt">${esc(d.desc || '')}</div><div class="ptxt">🔬 ${esc(d.principle || '')}</div>${adv() && d.adv ? `<div class="ptxt adv">${esc(d.adv)}</div>` : ''}<div class="btns"><button class="big" data-x="pclose">とじる</button></div>`); },
+    pclose: () => closePop(),
+  }[b.dataset.x];
+  if (f) f();
+  else if (X.popAct && X.popAct[b.dataset.x]) X.popAct[b.dataset.x](a, b);
+}
+function addTool(id) {
+  const W = X.sess.wsObj, D = X.lab.desk;
+  const n = W.instances.length, x = D.w * (0.35 + 0.3 * ((n * 0.37) % 1)), y = D.h * (0.35 + 0.3 * ((n * 0.61) % 1));
+  const i = W.add(id, x, y); if (!i) return toast('もう おけないよ（いちど に 40こ まで）');
+  X.sel = i.instanceId; X.selWire = null; SCI.used[id] = (SCI.used[id] || 0) + 1; Learn.note('inst', id); Learn.note('changes'); SCI.stats.changes++; saveSci();
+  renderInsp(); ctrl(); sfx('place');
+}
+
+/* ---------- メッセージ・おしらせ ---------- */
+function msg(t, speak = true) { const el = $('#xmsg'); if (el) el.textContent = t; if (speak) say(t); }
+function toast(t) { const el = $('#xtoast'); if (!el) return; el.textContent = t; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { el.hidden = true; }, 2200); }
+function banner(t) { const el = $('#xban'); if (!el) return; el.textContent = t; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); sfx('find'); say(t.replace(/⭐＋\d+/, '')); const pe = $('#xpts'); if (pe) pe.textContent = points(); clearTimeout(banner.h); banner.h = setTimeout(() => { el.hidden = true; }, 3600); }
+function pop(html, act = {}) { X.popOpen = true; X.popAct = act; const o = $('#ov'); o.innerHTML = `<div class="pop xpop">${html}</div>`; o.classList.remove('hide'); }
+function closePop() { if (X) { X.popOpen = false; X.popAct = null; } const o = $('#ov'); o.classList.add('hide'); o.innerHTML = ''; }
+// ポップアップ の ボタン（#ov は #view の そと なので ここで うける）
+document.addEventListener('click', e => { const o = $('#ov'); if (!X || !o || !o.contains(e.target)) return; const b = e.target.closest('[data-x]'); if (!b) return; e.stopPropagation(); if (b.dataset.x === 'pclose' || b.dataset.x === 'doreset' || b.dataset.x === 'about') return click(e); if (X.popAct && X.popAct[b.dataset.x]) X.popAct[b.dataset.x](b.dataset.a, b); }, true);
+const moko = (mood = 'happy') => typeof charSVG === 'function' && typeof S !== 'undefined' ? `<div class="pmoko">${charSVG(S.equip, mood, mood === 'happy' ? 'hop' : 'sway')}</div>` : '';
+
+/* ---------- はじめて の じっけん の ながれ ---------- */
+function introExp() {
+  const d = X.def;
+  msg(d.question, false);
+  pop(`${moko('normal')}<h3>${esc(d.question)}</h3><div class="ptxt"><b>よそう して みよう！</b><br>${esc(d.predict.q)}</div><div class="pchoice">${d.predict.c.map((c, k) => `<button class="big sub" data-x="pred" data-a="${k}">${esc(c)}</button>`).join('')}</div>`,
+    { pred: k => { X.pred = +k; Learn.predict(d.predict.c[k], null); closePop(); X.running = true; ctrl(); msg(d.guide); sfx('tap'); } });
+  say(d.question + '。' + d.predict.q);
+}
+function finishExp() {
+  const d = X.def; let r = null; try { r = d.predict.result(X.sess); } catch (e) { }
+  const ok = X.pred != null && r != null && X.pred === r;
+  Learn.predict(X.pred != null ? d.predict.c[X.pred] : null, r == null ? null : ok);
+  const rec = SCI.exps[d.id] = { ...(SCI.exps[d.id] || {}), done: true, at: SCI.exps[d.id]?.at || Date.now(), last: Date.now(), predict: X.pred, predictOk: r == null ? null : ok, tries: (SCI.exps[d.id]?.tries || 0) + 1 };
+  saveSci();
+  const head = r == null ? 'じっけん できた ね！' : ok ? 'よそう どおり！ すごい！' : POS[Math.floor(Math.random() * POS.length)];
+  pop(`${moko('happy')}<h3>${esc(head)}</h3>
+    ${X.pred != null ? `<div class="pres"><span>よそう</span><b>${esc(d.predict.c[X.pred])}</b></div>` : ''}${r != null ? `<div class="pres res"><span>けっか</span><b>${esc(d.predict.c[r])}</b></div>` : ''}
+    <div class="ptxt">${esc(d.explain.kid)}</div>${adv() ? `<div class="ptxt adv">${esc(d.explain.adv)}</div>` : ''}
+    <div class="btns"><button class="big" data-x="tocheck">つぎへ ▶</button></div>`, { tocheck: () => checkQ(rec) });
+  say(head + '。' + d.explain.kid); sfx('ok');
+}
+function checkQ(rec) {
+  const d = X.def, q = { ...d.check, iid: null }; let n = 0;
+  const show = () => pop(`<h3>🧪 たしかめ クイズ</h3><div class="ptxt">${esc(q.q)}</div><div class="pchoice">${q.c.map((c, k) => `<button class="big sub" data-x="ans" data-a="${k}">${esc(c)}</button>`).join('')}</div>`, {
+    ans: k => {
+      k = +k; n++; const good = k === q.a;
+      Learn.check(q, X.lab.id, d.id, q.c[k], good, n);
+      if (n === 1) { rec.checkOk = good; saveSci(); }
+      if (good) { sfx('ok'); pop(`${moko('happy')}<h3>せいかい！</h3><div class="ptxt">${esc(q.c[q.a])}</div><div class="btns"><button class="big" data-x="todone">つぎへ ▶</button></div>`, { todone: () => doneExp() }); say('せいかい！'); }
+      else { sfx('ng'); pop(`<h3>おしい！</h3><div class="ptxt">こたえ は「${esc(q.c[q.a])}」だよ。じっけん を おもいだして みよう。</div><div class="btns"><button class="big gray" data-x="again">もういちど</button><button class="big" data-x="todone">つぎへ ▶</button></div>`, { again: show, todone: () => doneExp() }); }
+    },
+  });
+  show(); say(q.q);
+}
+function rewardLine(n, t) { return n ? `<div class="prew">⭐＋${n}　${esc(t)}</div>` : ''; }
+function doneExp() {
+  const d = X.def, lab = X.lab;
+  const s1 = giveStars(d.rewardStars || 2, 'exp:' + d.id);
+  const allE = lab.experiments.every(e => SCI.exps[e.id]?.done), s2 = allE ? giveStars(10, 'labexp:' + lab.id) : 0;
+  if (Learn.cur) Learn.cur.stars = (Learn.cur.stars || 0) + s1 + s2;
+  const disc = X.sess.newDisc.map(id => lab.discoveries.find(x => x.id === id)).filter(Boolean);
+  const next = d.next && lab.missions.find(m => m.id === d.next);
+  pop(`${moko('happy')}<h3>じっけん かんりょう！</h3>${rewardLine(s1, 'はじめて の じっけん')}${rewardLine(s2, 'この けんきゅうしつ の じっけん を ぜんぶ クリア！')}
+    ${disc.length ? `<div class="pdisc">📓 けんきゅう ノート に のったよ<br>${disc.map(x => `<b>「${esc(x.title)}」</b>`).join('<br>')}</div>` : ''}
+    ${!s1 ? '<div class="ptxt">もう いちど できた ね！ ほかの ほうほう も ためして みよう</div>' : ''}
+    <div class="pchoice"><button class="big gray" data-x="stay">このまま じっけん する</button>${next ? `<button class="big sub" data-x="gonext">ミッション「${esc(next.title)}」へ</button>` : ''}<button class="big" data-x="golab">けんきゅうしつ に もどる</button></div>`,
+    { stay: () => { closePop(); msg('じゆう に ためして みよう！ ほかの はっけん が ある かも'); }, gonext: () => X.nav.open({ lab: lab.id, kind: 'mis', def: next }), golab: () => X.nav.lab(lab.id) });
+  const pe = $('#xpts'); if (pe) pe.textContent = points();
+}
+
+/* ---------- ミッション ---------- */
+function introMission() {
+  const d = X.def;
+  pop(`${moko('normal')}<h3>${esc(d.title)}</h3><div class="ptxt">${esc(d.description)}</div><div class="ptxt small">こたえ は ひとつ じゃ ない よ。じぶん の やりかた で ためそう！</div><div class="btns"><button class="big" data-x="go">はじめる ▶</button></div>`, { go: () => { closePop(); msg(d.description, false); sfx('tap'); } });
+  say(d.title + '。' + d.description);
+}
+function finishMission() {
+  const d = X.def, lab = X.lab;
+  SCI.missions[d.id] = { ...(SCI.missions[d.id] || {}), done: true, at: SCI.missions[d.id]?.at || Date.now(), last: Date.now(), tries: (SCI.missions[d.id]?.tries || 0) + 1 };
+  saveSci();
+  const s1 = giveStars(d.rewardStars || 3, 'mis:' + d.id);
+  const allM = lab.missions.every(m => SCI.missions[m.id]?.done), s2 = allM ? giveStars(10, 'labmis:' + lab.id) : 0;
+  if (Learn.cur) Learn.cur.stars = (Learn.cur.stars || 0) + s1 + s2;
+  sfx('ok');
+  pop(`${moko('happy')}<h3>ミッション クリア！</h3>${rewardLine(s1, 'はじめて の クリア')}${rewardLine(s2, 'この けんきゅうしつ の ミッション を ぜんぶ クリア！')}
+    <div class="ptxt">${esc(d.explain.kid)}</div>${adv() ? `<div class="ptxt adv">${esc(d.explain.adv)}</div>` : ''}
+    <div class="pchoice"><button class="big gray" data-x="stay">このまま あそぶ</button><button class="big sub" data-x="retry">べつ の ほうほう で ためす</button><button class="big" data-x="golab">けんきゅうしつ に もどる</button></div>`,
+    { stay: () => closePop(), retry: () => X.nav.open({ lab: lab.id, kind: 'mis', def: d }), golab: () => X.nav.lab(lab.id) });
+  say('ミッション クリア！ ' + d.explain.kid);
+  const pe = $('#xpts'); if (pe) pe.textContent = points();
+}
+
+/* ---------- じゆう けんきゅう の ほぞん ---------- */
+function saveFree(then) {
+  const cur = X.saveId && SCI.free.find(f => f.id === X.saveId);
+  const name = cur ? cur.name : `${X.lab.short} の じっけん ${SCI.free.filter(f => f.lab === X.lab.id).length + 1}`;
+  pop(`<h3>💾 じっけん を ほぞん</h3><div class="ptxt">なまえ</div><input id="fname" class="fname" maxlength="20" value="${esc(name)}"><div class="pchoice">${cur ? `<button class="big" data-x="sv" data-a="over">うわがき ほぞん</button><button class="big sub" data-x="sv" data-a="new">べつ に ほぞん</button>` : `<button class="big" data-x="sv" data-a="new">ほぞん する</button>`}<button class="big gray" data-x="pclose">やめる</button></div>`,
+    { sv: mode => {
+      if (SCI.free.length >= 60 && mode === 'new') return toast('ほぞん は 60こ まで だよ');
+      const nm = (($('#fname') || {}).value || name).trim().slice(0, 20) || name;
+      const ws = JSON.parse(JSON.stringify(X.sess.ws));
+      if (mode === 'over' && cur) Object.assign(cur, { name: nm, ws, at: Date.now() });
+      else { const f = { id: newId('f'), name: nm, lab: X.lab.id, at: Date.now(), ws }; SCI.free.unshift(f); X.saveId = f.id; }
+      saveSci(); X.dirty = false; closePop(); toast('ほぞん した よ！'); sfx('ok'); if (then) then();
+    } });
+}
+function leave() {
+  const go = () => { const lab = X.lab.id; X.nav.lab(lab); };
+  if (X.kind === 'free' && X.dirty && X.sess.ws.instances.length) {
+    pop(`<h3>ほぞん する？</h3><div class="ptxt">つくった じっけん を ほぞん して おく？</div><div class="pchoice"><button class="big" data-x="ys">ほぞん する</button><button class="big gray" data-x="nos">ほぞん しない</button><button class="big sub" data-x="pclose">もどらない</button></div>`,
+      { ys: () => saveFree(go), nos: () => { closePop(); go(); } });
+    return;
+  }
+  go();
+}
+export const screenState = () => X;

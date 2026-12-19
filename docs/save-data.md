@@ -43,7 +43,7 @@
 - `baseRoom`（`{wall,floor,furn}`）・`roomOwner`（まちの家の id か null）：おへやと まちの家の なかを つなぐ（`common/roomlink.js`。家の ない キャラの おへやを `baseRoom` に とっておく）。2026-11 追加。
 - `baseRooms`（`[{kind,wall,floor,furn,guests}|null]`、モコの おうちの 2ばんめ いこうの へや）・`baseRoomMax`（2〜4。おみせで ひろげる）・`roomAt`（いま みている へや）：へやを ふやす（docs/house-rooms-spec.md）。1ばんめ の へや は いままでどおり `equip.wall`・`equip.floor`・`furn`。2026-11 追加。まちの いえ は `moko-town-v1` の `objects[].rooms`（おなじ かたち）。
 - バックアップ：⚙️設定 →「データの ひきつぎ」。`S` を JSON → Base64 にしたコード。読込は `merge()` を通す。
-- まるごと バックアップ：⚙️設定 →「まるごと バックアップ（ファイル）」。`{format:'moko-house-backup', version:1, savedAt, data:{moko-math-v1, piko-prog-v1, abc-adventure-v1, robomoko-build-v1, moko-town-v1, moko-dungeon-v1（2026-11 に追加。前のファイルには ない）, moko-oekaki-v1, moko-chizu-v1（2026-11 に追加）}, history:学習記録}` の JSON ファイル。
+- まるごと バックアップ：⚙️設定 →「まるごと バックアップ（ファイル）」。`{format:'moko-house-backup', version:1, savedAt, data:{moko-math-v1, piko-prog-v1, abc-adventure-v1, robomoko-build-v1, moko-town-v1, moko-dungeon-v1（2026-11 に追加。前のファイルには ない）, moko-oekaki-v1, moko-chizu-v1（2026-11 に追加）, moko-science-v1（2026-12 に追加）}, history:学習記録}` の JSON ファイル。
   復元は 中身を確認してから、ファイルにある部屋のデータを それぞれの保存キーに書き戻す（おうちは `merge()`＋`save()`、ほかは `t` を今にして localStorage と IndexedDB へ）。学習記録は今の記録に足す（同じIDは足さない）。
 
 ## 互換ルール（変更時に必ず守る）
@@ -82,3 +82,7 @@ localStorage と IndexedDB（`moko-dungeon`/`kv`）。形は `dungeon/README.md`
 ## こどもごとに あそぶ（2026-12。docs/kids-profiles-spec.md）
 - `moko-profiles-v1`（localStorage ＋ IndexedDB `moko-house`/`kv`）：`{v, t, cur, list:[{id:'p1'|'p2', name, grade:'nencho'|'g1'|'g2', color, at}]}`。ない ＝ 1人（いままでと おなじ）。
 - 1人目（p1）は いままでの キー の まま。2人目（p2）は ぜんぶの キー の うしろ に `@p2`（`moko-math-v1@p2`、IndexedDB `moko-house`/`kv` の `moko-math-v1@p2`、学習履歴 の データベース `moko-learning-history@p2` など）。キー は core.js の `PKEY()` で つくる。
+
+## ふしぎな じっけんしつ（`moko-science-v1`）
+localStorage と IndexedDB（`moko-science`/`kv`）。2人目は `@p2`。`{ v:1, schema:1, t, settings:{level:'easy'|'adv', voice, sfx, flow, field, speed}, exps:{M01:{done,at,last,predict,predictOk,checkOk,tries}}, missions:{MM01:{done,at,last,tries}}, disc:{はっけんid:{at,lab,ws,result,mode,from}}, used:{どうぐid:かず}, free:[{id,name,lab,at,ws}]（60まで）, rewards:{ごほうびの キー:じこく}, stats:{changes,runs,hints} }`。ws は `science/README.md` の形（器具の配置・接続）。読み込みは `normSci()`（足りない項目は初期値。壊れていたら初期値で始め、ほかの へやの データには さわらない）。⭐ は `moko-math-v1` の `points` に足すだけ。2026-12 追加。
+

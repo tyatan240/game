@@ -16,6 +16,7 @@ machi/          モコの まち：2Dの まちづくり（ES Modules＋core.js�
 eigo/           えいご：「ぼうけん（abc/）」か「べんきょう（練習＋🏆テスト・きょうの ふくしゅう）」を選ぶ部屋。ワールド3・はじめの おと の問題も。core.js ＋ abc のデータ・絵・音声を module で使う
 hajime/         はじめての おべんきょう：ねんちょう むけ（かず・ひらがな・かんがえる 16しゅるい（50おん ぜんぶの ことば・ふたつの ことば「ぞうが あるく」） × ★1〜★3・テスト なしで とけば もくひょう・ゆびで たどる めいろ。よみあげ つき。2人目が ねんちょう の とき おべんきょう に でる。docs/kids-profiles-spec.md §7・§9・§11・§12）
 chizu/          ちずの へや：にほん（47都道府県・めいぶつ）と せかい（くに・こっき）の ちずクイズ＋🏆テスト（にほん：ばしょ・めいぶつ、せかい：ばしょ・こっき・めいぶつ）（地図は Natural Earth から chizu/tools/make-maps.py で生成。おべんきょうの カードから入る。⭐・学習レポート「社会」。docs/chizu-spec.md）
+science/        モコの ふしぎな じっけんしつ：じしゃく・でんき の 科学サンドボックス（器具を置いて動かす。磁極モデル・回路の節点解析。はじめての実験・研究ミッション・自由研究・研究ノート・器具図鑑。ES Modules＋core.js。おべんきょうの カードから入る。science/README.md・docs/science-spec.md）
 oekaki/         モコの おえかき：かいた キャラが「おえかきの たまご」→ ペット（core.js＋pet.js。スタンプ stamps.js。docs/oekaki-spec.md）
 dungeon/        モコの イングリッシュダンジョン：英語の名前の ターン制ダンジョン（ES Modules＋core.js。おべんきょうの カードから入る。dungeon/README.md）
 abc/            ABCぼうけん：英語の2Dアドベンチャー（独立モジュール、ES Modules。eigo/ の「ぼうけん」から入る）
@@ -51,6 +52,7 @@ docs/           詳細仕様（下記）
 - `docs/chizu-learn-spec.md` … ちずの へや：せかいの くにを まなぶ（ステップ・れんしゅう・🏆テスト・ぼうけん「りょこう すごろく」（すんでいる ところ から サイコロ・ライバル ド・ロボー）・パスポート）の仕様 v0.5（実装済み：せかい ステップ0〜6・にほん ステップ1〜10（きんきから）・であう・れんしゅう・🏆テスト・パスポート・🎲 りょこう すごろく（すんでいる ところ・りょこう／ひっこし・ド・ロボー・おみやげ だな。ひっこし先の めいぶつが まちの そとの けしきに））
 - `docs/house-rooms-spec.md` … おうちの へやを ふやす（いえごとの へやの かず・へやの しゅるい・きりかえ）・あたらしい なかま 10にん（ルルカナ・ルルカナダーク を ふくむ）の仕様 v0.2（第1〜3段階 実装済み：いえごとの へやの かず・きりかえ・モコの おうちを ひろげる・キッチン／おふろ／おしろ／とう の かぐ・あそびに くる なかま・あたらしい なかま 10にん）
 - `docs/kids-profiles-spec.md` … こどもごとに あそぶ（プレイヤー きりかえ・`moko-profiles-v1`・2人目いこうは キーに `@id`）・がくねん（ねんちゅう〜2ねん）・ようちえん レベルの もんだい の仕様 v0.3（第1〜3段階 実装済み：2人まで・きりかえ・⚙️の こども・はなまるの だれに・学習レポートの こども タブ・はじめての おべんきょう（hajime/）・ねんちょう の もくひょう・ぜんぶの へやが こどもごと）
+- `docs/science-spec.md` … モコの ふしぎな じっけんしつ（理科の科学サンドボックス）の仕様 v1.0 要約・決定事項（Phase 1A 実装済み：じしゃく・でんき。構成・物理モデル・データの形は `science/README.md`）
 - `docs/memory-game-spec.md` … モコの きおく ゲーム（くだものの おさら・マスの きおく・ペアさがし）の仕様 v0.1（未実装）
 - `docs/abc-kotoba-mahou-spec.md` … ABCぼうけん「ことばの まほう」＋「くみあわせ」の仕様・決定事項・実装メモ（実装済み）
 
@@ -63,7 +65,7 @@ docs/           詳細仕様（下記）
 `main` にマージすると GitHub Pages（main / root）が数分で反映。作業はブランチ → PR → ユーザーがマージ。
 
 ## ⚠️ 守ること（子どものデータを壊さない）
-1. 保存キーを変えない：`moko-math-v1`（localStorage と IndexedDB `moko-house`/`kv` の両方）、`piko-prog-v1`、`abc-adventure-v1`、`robomoko-build-v1`（localStorage と IndexedDB `robomoko-build`/`kv`）、`moko-town-v1`（localStorage と IndexedDB `moko-town`/`kv`）、`moko-dungeon-v1`（localStorage と IndexedDB `moko-dungeon`/`kv`）、IndexedDB `moko-learning-history`（学習履歴）、IndexedDB `moko-oekaki`/`kv`/`moko-oekaki-v1`（おえかきの え。大きいので localStorage には入れない）、`moko-chizu-v1`（localStorage と IndexedDB `moko-chizu`/`kv`）
+1. 保存キーを変えない：`moko-math-v1`（localStorage と IndexedDB `moko-house`/`kv` の両方）、`piko-prog-v1`、`abc-adventure-v1`、`robomoko-build-v1`（localStorage と IndexedDB `robomoko-build`/`kv`）、`moko-town-v1`（localStorage と IndexedDB `moko-town`/`kv`）、`moko-dungeon-v1`（localStorage と IndexedDB `moko-dungeon`/`kv`）、IndexedDB `moko-learning-history`（学習履歴）、IndexedDB `moko-oekaki`/`kv`/`moko-oekaki-v1`（おえかきの え。大きいので localStorage には入れない）、`moko-chizu-v1`（localStorage と IndexedDB `moko-chizu`/`kv`）、`moko-science-v1`（localStorage と IndexedDB `moko-science`/`kv`）
    - こどもごと（docs/kids-profiles-spec.md）：1人目は 上の キー の まま、2人目は キーの うしろに `@p2`。あたらしく キーを よむ・かく ときは core.js の `PKEY()` を とおす
 2. データの形は追加のみ。新項目は `defState()` に初期値＋`merge()` で補う。項目名の変更・削除をしない
 3. `ITEMS` の `id` を変えない・消さない（未知の id は持ち物から外れる）
@@ -90,4 +92,5 @@ docs/           詳細仕様（下記）
 - イングリッシュダンジョン（`dungeon/`）：第2回まで（チュートリアル・1〜20階・ボス4体・敵14（かたい敵は魔法で）・魔法15（なかま×★）・装備12・持ち物の ふくろ（ぶき・たて・よろい・たべもの・ほん/どうぐ）・魔法は ねらいを見せてから使う・5階ごとの復習テスト→学習履歴 eigo/dungeon・2語の名前の敵・英語だけのヒント（じゅうたんの色と かんばん・weak:）・20階クリアで きせかえ `a_dcape`）。dungeon/README.md
 - たからさがしダンジョン（`dungeon/` の たからさがしモード）：第3段階まで（カード78まい・宝箱/床/ボス/かくし部屋/かくしボスから カード・めくる演出・アルバム・もじバッジ・かけらの カードガチャ・「しらべる」→ とびらのクイズ／えいごだけのヒント／もじあつめ→学習履歴 eigo/treasure・わな・コンプリートで きせかえ `h_treasure`）。保存は `moko-dungeon-v1` の `treasure`（docs/treasure-dungeon-spec.md）
 - 管理者モード（⚙️設定）：オンで ぜんぶ アンロック（`ADMIN()`、元の持ち物は `adminBackup`）。ごほうびを渡すときは `grantItem(id)` を使う（docs/architecture.md）
+- ふしぎな じっけんしつ（`science/`）：Phase 1A まで（じしゃく M01・M02・ミッション3／でんき E01・E03・ミッション3／自由研究・研究ノート・図鑑・ランク）。研究室は `science/js/labs/registry.js` に足す。学習記録は subject `rika`（実験の活動は正答率に入れない・確認問題は mode `check`）
 - iPad でホーム画面アプリが別スコープになる問題があったため、アイコンは必ずトップ（`/game/`）から追加してもらう
