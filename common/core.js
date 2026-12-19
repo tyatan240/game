@@ -315,7 +315,7 @@ const ITEMS=[
  {id:'c_lulucana',cat:'char',name:'ひかりの まほうつかい ルルカナ',secret:60},
  {id:'c_lulucanadark',cat:'char',name:'かげの まほうつかい ルルカナダーク',secret:70,after:'c_lulucana'},
  {id:'c_lion',cat:'char',name:'らいおんの おうじ レオ',secret:80},
- {id:'c_fawn',cat:'char',name:'こじかの ノエル',streak:60},
+ {id:'c_fawn',cat:'char',name:'こじかの ノエル',days:60}, // days＝べんきょう した ひ の あわせた かず（れんぞく で なくて いい。2026-12）
  {id:'c_owl',cat:'char',name:'ふくろうの はかせ ホーホ',unlock:'chizuPass'},
  {id:'c_dragon',cat:'char',name:'ドラゴンの こども ドララ',unlock:'treasure50'},
  {id:'o_queen',cat:'outfit',name:'ゆめの じょおうさまドレス',secret:40},
@@ -1358,7 +1358,7 @@ const testLimit=(tid,lv)=>Math.round(TLV[lv].n*TBASE[tid]*TLV[lv].mul*S.settings
 const testItem=key=>ITEMS.find(i=>i.test===key);
 // 🔒 ひみつの なかま：テストに ごうかく した かず（しゅるい×だんかい。れんしゅうは ふくまない）
 const passCount=(st=S)=>Object.values(st.tests||{}).filter(t=>t&&t.pass).length;
-const SECRETS=ITEMS.filter(i=>i.secret||i.unlock||(i.streak&&i.cat==='char')).sort((a,b)=>(a.secret||(a.streak?900:999))-(b.secret||(b.streak?900:999))); // ひみつの なかま（テスト・ほかの へや・がんばり カレンダー）
+const SECRETS=ITEMS.filter(i=>i.secret||i.unlock||((i.streak||i.days)&&i.cat==='char')).sort((a,b)=>(a.secret||(a.streak||a.days?900:999))-(b.secret||(b.streak||b.days?900:999))); // ひみつの なかま（テスト・ほかの へや・がんばり カレンダー）
 // あたらしく あえる ひみつの なかま（まだ もっていない もの）
 // ほかの へやの がんばり で あえる なかま（よむ だけ。docs/house-rooms-spec.md §2）
 const lsJSON=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
@@ -1371,7 +1371,7 @@ const newSecrets=()=>{const n=passCount();return ITEMS.filter(i=>(i.secret||i.un
 // つぎに あえる ひみつの なかま（テストの かいすう。おみせ で うすく みせる）
 const nextSecret=cat=>{const n=passCount();return ITEMS.filter(i=>i.secret&&(!cat||i.cat===cat)&&!S.owned.includes(i.id)&&!secretOk(i,n)).sort((a,b)=>a.secret-b.secret)[0]||null};
 // まだの ひみつの なかまの もらいかた（おみせ の シルエット）
-const lockHint=i=>i.unlock?(UNLOCKS[i.unlock]||{}).t+'ら':i.streak?`📅 ${i.streak}にち れんぞく`:`🏆 ${i.secret}かい ごうかく`;
+const lockHint=i=>i.unlock?(UNLOCKS[i.unlock]||{}).t+'ら':i.days?`📅 あわせて ${i.days}にち`:i.streak?`📅 ${i.streak}にち れんぞく`:`🏆 ${i.secret}かい ごうかく`;
 const parseKey=key=>{const [tid,l]=key.split('-');return{tid,lv:Number(l)-1}};
 const testUnlocked=key=>{const {tid,lv}=parseKey(key);return lv===0||ADMIN()||!!(S.tests[tid+'-'+lv]||{}).pass};
 const passRule=L=>L.need===L.n?'ぜんもん せいかい':`${L.need}もん いじょう せいかい`;
