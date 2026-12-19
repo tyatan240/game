@@ -129,3 +129,41 @@ export const ICON = {
 };
 
 export const scene = id => SCENE[id] || '';
+
+/* ---------- やりかた の え（うごく。SVG の アニメーション） ---------- */
+// ゆび（ゆびさき が 0,0）
+const finger = (c = '#ffe0c8') => `<path d="M0 0c-1.8 0-3 1.4-3 3v11l-3.5-2.6c-1.8-1.3-4.2.9-2.8 2.8l6.8 8.8h11.5l2.8-9.5v-6c0-1.8-3-1.8-3 0v-1c0-1.8-3-1.8-3 0v-1c0-1.8-3-1.8-3 0V3c0-1.6-1.2-3-2.8-3z" fill="${c}" stroke="#b07a5a" stroke-width="1.2" stroke-linejoin="round"/>`;
+const anim = (values, dur = 2.6, kt = '0;.15;.6;.85;1') => `<animateTransform attributeName="transform" type="translate" values="${values}" keyTimes="${kt}" dur="${dur}s" repeatCount="indefinite"/>`;
+// もの を ゆび で はこぶ（from → to、とまって もどる）
+const carry = (obj, fx, fy, tx, ty, dur) => `<g>${anim(`${fx} ${fy};${fx} ${fy};${tx} ${ty};${tx} ${ty};${fx} ${fy}`, dur)}${obj}<g transform="translate(4 3)">${finger()}</g></g>`;
+const tapAt = (x, y, dur = 1.4) => `<g transform="translate(${x} ${y})"><circle r="6" fill="none" stroke="#f08a20" stroke-width="2"><animate attributeName="r" values="2;9;9" keyTimes="0;.5;1" dur="${dur}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0;0" keyTimes="0;.5;1" dur="${dur}s" repeatCount="indefinite"/></circle><g transform="translate(2 2)">${finger()}</g></g>`;
+const HB = (body, bg = '#f4fbf2') => svg('0 0 120 72', `<rect x="1" y="1" width="118" height="70" rx="10" fill="${bg}" stroke="#d8e8d4" stroke-width="1.5"/>${body}`);
+
+const howWire = (lit = true) => HB(battery(32, 50, 1) + bulb(92, 30, false, 1) + `<g opacity="0">${bulb(92, 30, true, 1)}<animate attributeName="opacity" values="0;0;1;1" keyTimes="0;.7;.75;1" dur="3s" repeatCount="indefinite"/></g>` +
+  `<circle cx="52" cy="50" r="3.2" fill="#e8504a"/><circle cx="96" cy="41" r="3.2" fill="#e8504a"/><circle cx="12" cy="50" r="3.2" fill="#3a3a4a"/><circle cx="88" cy="41" r="3.2" fill="#3a3a4a"/>` +
+  `<path d="M52 50 H96 V41" fill="none" stroke="#e8504a" stroke-width="2.6" stroke-dasharray="60" stroke-dashoffset="60"><animate attributeName="stroke-dashoffset" values="60;60;0;0" keyTimes="0;.1;.35;1" dur="3s" repeatCount="indefinite"/></path>` +
+  `<path d="M12 50 V62 H80 V48 L88 41" fill="none" stroke="#3a3a4a" stroke-width="2.6" stroke-dasharray="110" stroke-dashoffset="110"><animate attributeName="stroke-dashoffset" values="110;110;0;0" keyTimes="0;.4;.65;1" dur="3s" repeatCount="indefinite"/></path>` +
+  `<g>${anim('52 50;96 41;12 50;88 41;88 41', 3, '0;.35;.4;.65;1')}<g transform="translate(1 1)">${finger()}</g></g>`, '#fffaf0');
+
+export const HOW = {
+  M01: HB(nail(98, 36, 26) + clip(98, 56, .8) + carry(bar(0, 0, 34, 11, 0, 'S'), 26, 36, 70, 36)),
+  M02: HB(bar(92, 36, 36, 12, 0, 'N') + carry(bar(0, 0, 36, 12, 0, 'S'), 22, 36, 50, 36)),
+  rotate: HB(`<g transform="translate(46 36)"><g>${bar(0, 0, 40, 13, 0, 'S')}<animateTransform attributeName="transform" type="rotate" values="0;0;180;180" keyTimes="0;.3;.7;1" dur="2.6s" repeatCount="indefinite"/></g></g><g transform="translate(96 36)"><circle r="13" fill="#fff" stroke="#8a6ac8" stroke-width="2"/>${T(0, .5, '↻', '#8a6ac8', 16, 900)}</g>` + tapAt(98, 38, 2.6)),
+  E01: howWire(),
+  E03: HB(battery(30, 58, .8) + `<path d="M46 58 H100 V44" fill="none" stroke="#e8504a" stroke-width="2.4"/><path d="M14 58 V22 H34" fill="none" stroke="#e8504a" stroke-width="2.4"/>` + `<rect x="34" y="17" width="8" height="10" rx="2" fill="#9aa0aa" stroke="#555b66"/><rect x="74" y="17" width="8" height="10" rx="2" fill="#9aa0aa" stroke="#555b66"/><path d="M82 22 H92 V30" fill="none" stroke="#e8504a" stroke-width="2.4"/>` + bulb(96, 36, false, .7) + carry(pencil(0, 0), 58, 52, 58, 22, 2.6), '#fffaf0'),
+  MM01: HB(glass(56, 6, 8, 60) + `<g>${anim('84 52;84 52;84 22;84 22;84 52')}${clip(0, 0, 1.1)}</g>` + carry(bar(0, 0, 34, 11, 90, 'N'), 36, 52, 36, 22)),
+  MM03: HB(sandbox(52, 40, 80, 46) + `<g>${anim('48 44;48 44;48 44;100 18;48 44', 3, '0;.3;.45;.85;1')}${nail(0, 0, 22, 15)}</g>` + `<g>${anim('100 12;48 34;48 34;100 12;100 12', 3, '0;.3;.45;.85;1')}${bar(0, 0, 32, 10, 0, 'S')}<g transform="translate(4 3)">${finger()}</g></g>`, '#fbf6ea'),
+  EM02: HB(sw(40, 44, true) + bulb(90, 36, false, 1) + `<g>${bulb(90, 36, true, 1)}<animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;.45;.5;.95;1" dur="2.8s" repeatCount="indefinite"/></g>` + tapAt(46, 46, 1.4), '#fffaf0'),
+  add: HB(`<rect x="6" y="10" width="26" height="52" rx="6" fill="#fff" stroke="#d8cdea" stroke-width="1.5"/>` + bar(19, 22, 18, 7, 0, 'S') + nail(19, 38, 16) + clip(19, 52, .6) + carry(bar(0, 0, 30, 10, 0, 'S'), 19, 22, 80, 36)),
+};
+HOW.MM02 = HOW.rotate; HOW.EM01 = HOW.E01; HOW.EM03 = HOW.E01; HOW.free_magnet = HOW.add;
+HOW.free_electricity = HB(`<rect x="6" y="10" width="26" height="52" rx="6" fill="#fff" stroke="#f0dfb8" stroke-width="1.5"/>` + battery(19, 24, .5) + bulb(19, 48, false, .55) + carry(bulb(0, 0, false, .8), 19, 48, 84, 40), '#fffaf0');
+
+/* ---------- けっか の しるし（ためした もの の いちらん） ---------- */
+export const MARK = {
+  yes: svg('0 0 24 24', '<circle cx="12" cy="12" r="9" fill="none" stroke="#e0407a" stroke-width="3.4"/>'),
+  no: svg('0 0 24 24', '<path d="M5 5 L19 19 M19 5 L5 19" stroke="#3a7ac8" stroke-width="3.4" stroke-linecap="round"/>'),
+  wait: svg('0 0 24 24', '<circle cx="12" cy="12" r="10" fill="#f1ecf6"/><text x="12" y="13" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="900" fill="#b8a8cc" font-family="sans-serif">?</text>'),
+  lit: svg('0 0 24 24', bulb(12, 15, true, .7)),
+  dark: svg('0 0 24 24', bulb(12, 15, false, .7)),
+};

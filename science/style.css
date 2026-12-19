@@ -164,3 +164,22 @@ body.sci{background:#f3efff;overflow:hidden}
 .paim svg{width:28px;height:28px;flex:none}
 .paim b{font-size:16px}
 @media (max-width:420px){.pgrid{grid-template-columns:repeat(2,1fr);gap:10px}.pcard b{font-size:14px}}
+
+/* じっけん ちゅう：やりかた の え・けっか の しるし・ボタン */
+.xmoko.how{width:116px}
+.xmoko.how svg{border-radius:10px}
+.obsgrid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.obsgrid span{flex-direction:column;align-items:center;gap:1px;padding:4px 2px 3px;border-radius:12px;position:relative;flex-wrap:nowrap;text-align:center}
+.obsgrid img{width:34px;height:34px}
+.obsgrid em{font-style:normal;font-size:10px;line-height:1.2;color:#7a6a6a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.obsgrid i{position:absolute;right:2px;top:2px;width:20px;height:20px}
+.obsgrid i svg{width:100%;height:100%;display:block}
+.obsgrid b{margin:0;font-size:11px;min-height:1.2em}
+.obsgrid .yes{box-shadow:0 0 0 2px #f6b8cc inset}.obsgrid .no{box-shadow:0 0 0 2px #b8d4f4 inset}
+.xctrl .cb{flex:1 1 0;min-width:44px;padding:2px 2px}
+.xctrl .cb span{white-space:nowrap}
+.xmsg{flex-wrap:wrap;align-items:center}
+#xobs{flex:1 0 100%;min-width:0}#xobs:empty{display:none}
+.obsgrid{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));margin-top:0}
+.obsgrid img{width:52px;height:30px;object-fit:contain}
+@media (orientation:portrait){.xmsg{max-height:40vh}}

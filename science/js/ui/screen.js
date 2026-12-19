@@ -1,7 +1,7 @@
 /* じっけん がめん（きょうつう）：つくえ（Canvas）・どうぐ の いちらん・そうさ・じっけん の すすめかた。
    ぶつり は labs/○○ の シミュレーション、ここ は え と そうさ だけ。 */
 import { SCI, saveSci, giveStars, Learn, say, sfx, points } from '../core/state.js';
-import { SCENE, CHOICE, CHECK, ICON } from './pics.js';
+import { SCENE, CHOICE, CHECK, ICON, HOW } from './pics.js';
 import { makeSession } from '../core/session.js';
 import { thumbURL, rr, circle } from '../core/draw.js';
 import { newId } from '../core/workspace.js';
@@ -29,7 +29,7 @@ export function openScreen(o, nav) {
   saveSci();
   render();
   X.raf = requestAnimationFrame(loop);
-  if (kind === 'exp') introExp(); else if (kind === 'mis') introMission(); else msg(o.msg || 'すきな どうぐ を えらんで、じゆう に じっけん しよう！');
+  if (kind === 'exp') introExp(); else if (kind === 'mis') introMission(); else msg(o.msg || 'すきな どうぐ を えらんで、じゆう に じっけん しよう！', true, o.msg ? null : howPic());
   window.__sci.X = X;
 }
 export function closeScreen() { if (!X) return; cancelAnimationFrame(X.raf); try { X.ro && X.ro.disconnect(); } catch (e) { } Learn.finish(X.finished); X = null; }
@@ -46,7 +46,7 @@ function render() {
     <div class="xstage" id="xstage"><canvas id="xcv"></canvas><div class="xgoal" id="xgoal" hidden></div><div class="xinsp" id="xinsp" hidden></div><div class="xban" id="xban" hidden></div><div class="xtoast" id="xtoast" hidden></div></div>
   </div>
   <div class="xctrl" id="xctrl"></div>
-  <div class="xmsg"><div class="xmoko">${typeof charSVG === 'function' && typeof S !== 'undefined' ? charSVG(S.equip, 'happy', 'sway') : ''}</div><div class="xmsgb"><div id="xmsg"></div><div id="xobs"></div></div></div>
+  <div class="xmsg"><div class="xmoko" id="xside">${MOKO()}</div><div class="xmsgb"><div id="xmsg"></div></div><div id="xobs"></div></div>
 </div>`;
   ctrl();
   const cv = $('#xcv'); X.cv = cv; X.ctx = cv.getContext('2d');
@@ -273,7 +273,7 @@ function click(e) {
     redo: () => { if (W.redo()) { X.sel = null; X.selWire = null; renderInsp(); ctrl(); sfx('tap'); } },
     reset: () => pop(`<h3>はじめから に する？</h3><div>おいた どうぐ が さいしょ の ばしょ に もどるよ</div><div class="btns"><button class="big gray" data-x="pclose">やめる</button><button class="big" data-x="doreset">はじめから</button></div>`),
     doreset: () => { closePop(); W.commit(); const keep = W.undoS.slice(); W.load(X.initial); W.undoS = keep; X.sel = null; X.selWire = null; X.pend = null; X.sim.reset(); renderInsp(); ctrl(); sfx('tap'); },
-    hint: () => { const h = (X.def && X.def.hints) || []; if (!h.length) return; const t = h[Math.min(X.hintN, h.length - 1)]; X.hintN++; Learn.note('hints'); SCI.stats.hints++; msg('💡 ' + t); },
+    hint: () => { const h = (X.def && X.def.hints) || []; if (!h.length) return; const t = h[Math.min(X.hintN, h.length - 1)]; X.hintN++; Learn.note('hints'); SCI.stats.hints++; msg('💡 ' + t, true, /まわ/.test(t) ? HOW.rotate : howPic()); },
     speed: () => { const s = SCI.settings.speed; SCI.settings.speed = s === 1 ? 2 : s === 2 ? 0.5 : 1; saveSci(); ctrl(); },
     opt: () => { X.opts[a] = !X.opts[a]; if (a === 'flow') SCI.settings.flow = X.opts[a]; if (a === 'field') SCI.settings.field = X.opts[a]; saveSci(); ctrl(); if (X.opts[a] && a === 'field') msg('さてつ を まいた ように、じば の むき を せん で みせて いるよ。こい ところ ほど じば が つよい。'); if (X.opts[a] && a === 'flow') msg('きいろい つぶ は、でんき が ながれる むき（＋ → －）を しめす しるし だよ。ほんとう は め に みえないよ。'); },
     save: () => saveFree(),
@@ -298,7 +298,13 @@ function addTool(id) {
 }
 
 /* ---------- メッセージ・おしらせ ---------- */
-function msg(t, speak = true) { const el = $('#xmsg'); if (el) el.textContent = t; if (speak) say(t); }
+const MOKO = () => typeof charSVG === 'function' && typeof S !== 'undefined' ? charSVG(S.equip, 'happy', 'sway') : '';
+// pic：やりかた の え（うごく）。なければ モコ
+function msg(t, speak = true, pic = null) {
+  const el = $('#xmsg'); if (el) el.textContent = t; if (speak) say(t);
+  const sd = $('#xside'); if (sd) { const how = !!pic; if (sd._how !== (pic || '')) { sd.innerHTML = pic || MOKO(); sd._how = pic || ''; } sd.className = how ? 'xmoko how' : 'xmoko'; }
+}
+const howPic = () => HOW[X.kind === 'free' ? 'free_' + X.lab.id : X.def && X.def.id] || null;
 function toast(t) { const el = $('#xtoast'); if (!el) return; el.textContent = t; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { el.hidden = true; }, 2200); }
 function banner(t) { const el = $('#xban'); if (!el) return; el.textContent = t; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); sfx('find'); say(t.replace(/⭐＋\d+/, '')); const pe = $('#xpts'); if (pe) pe.textContent = points(); clearTimeout(banner.h); banner.h = setTimeout(() => { el.hidden = true; }, 3600); }
 function pop(html, act = {}) { X.popOpen = true; X.popAct = act; const o = $('#ov'); o.innerHTML = `<div class="pop xpop">${html}</div>`; o.classList.remove('hide'); }
@@ -317,7 +323,7 @@ function introExp() {
   const d = X.def;
   msg(d.question, false);
   pop(`${sceneBox(d.id)}<div class="ptag">よそう しよう</div><h3>${esc(d.predict.q)}</h3>${choices(d.predict.c, CHOICE[d.id], 'pred')}`,
-    { pred: k => { X.pred = +k; Learn.predict(d.predict.c[k], null); closePop(); X.running = true; ctrl(); msg(d.guide); sfx('tap'); } });
+    { pred: k => { X.pred = +k; Learn.predict(d.predict.c[k], null); closePop(); X.running = true; ctrl(); msg(d.guide, true, howPic()); sfx('tap'); } });
   say(d.predict.q);
 }
 function finishExp() {
@@ -366,7 +372,7 @@ function doneExp() {
 function introMission() {
   const d = X.def;
   const aim = d.aim || d.description;
-  pop(`${sceneBox(d.id)}<h3>${esc(d.title)}</h3><div class="paim"><span>${ICON.goal}<b>${esc(aim)}</b></span>${d.rule ? `<span class="rule">${/さわ/.test(d.rule) ? ICON.rule : ICON.note}<b>${esc(d.rule)}</b></span>` : ''}</div><div class="ptxt small">やりかた は じゆう！</div><div class="btns"><button class="big" data-x="go">はじめる ▶</button></div>`, { go: () => { closePop(); msg(aim + (d.rule ? '（' + d.rule + '）' : ''), false); sfx('tap'); } });
+  pop(`${sceneBox(d.id)}<h3>${esc(d.title)}</h3><div class="paim"><span>${ICON.goal}<b>${esc(aim)}</b></span>${d.rule ? `<span class="rule">${/さわ/.test(d.rule) ? ICON.rule : ICON.note}<b>${esc(d.rule)}</b></span>` : ''}</div><div class="ptxt small">やりかた は じゆう！</div><div class="btns"><button class="big" data-x="go">はじめる ▶</button></div>`, { go: () => { closePop(); msg(aim + (d.rule ? '（' + d.rule + '）' : ''), false, howPic()); sfx('tap'); } });
   say(d.title + '。' + aim + (d.rule ? '。' + d.rule : ''));
 }
 function finishMission() {

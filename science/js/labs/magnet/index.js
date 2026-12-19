@@ -1,5 +1,6 @@
 /* じしゃくの けんきゅうしつ：どうぐ・じっけん・ミッション・はっけん と、シミュレーション（まいフレーム うごく）。 */
 import { MATERIALS, G } from '../../core/materials.js';
+import { MARK } from '../../ui/pics.js';
 import { makeBody, stepBodies, worldToLocal } from '../../core/rigid.js';
 import { applyMagneticForces, fieldAt, stepNeedle, polesOf, EARTH } from './physics.js';
 import { INSTRUMENTS, INST } from './instruments.js';
@@ -267,7 +268,7 @@ const missions = [
 function observeHTML(sess) {
   if (sess.def && sess.def.id === 'M01') {
     const r = results(sess);
-    return `<div class="obsgrid">${SAMPLES.map(k => `<span class="${k in r ? (r[k] ? 'yes' : 'no') : ''}"><img src="${sess.thumb(DEF[k])}" alt="">${DEF[k].name}<b>${k in r ? (r[k] ? 'ついた！' : 'つかない') : '…'}</b></span>`).join('')}</div>`;
+    return `<div class="obsgrid">${SAMPLES.map(k => `<span class="${k in r ? (r[k] ? 'yes' : 'no') : ''}"><img src="${sess.thumb(DEF[k])}" alt=""><em>${DEF[k].name}</em><i>${k in r ? (r[k] ? MARK.yes : MARK.no) : MARK.wait}</i><b>${k in r ? (r[k] ? 'つく' : 'つかない') : ''}</b></span>`).join('')}</div>`;
   }
   return '';
 }

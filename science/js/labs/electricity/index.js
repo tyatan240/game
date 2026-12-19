@@ -1,5 +1,6 @@
 /* でんきの けんきゅうしつ：どうぐ・じっけん・ミッション・はっけん と、かいろ の シミュレーション（かわった とき だけ けいさん）。 */
 import { solveCircuit, groups } from './circuit.js';
+import { MARK } from '../../ui/pics.js';
 import { INSTRUMENTS, INST, BULB } from './instruments.js';
 import { MATERIALS } from '../../core/materials.js';
 import { localToWorld, worldToLocal } from '../../core/rigid.js';
@@ -281,7 +282,7 @@ const missions = [
 function observeHTML(sess) {
   if (sess.def && sess.def.id === 'E03') {
     const r = matRes(sess);
-    return `<div class="obsgrid">${SAMPLES.map(k => `<span class="${k in r ? (r[k] ? 'yes' : 'no') : ''}"><img src="${sess.thumb(INST[k])}" alt="">${INST[k].name}<b>${k in r ? (r[k] ? 'とおした！' : 'とおさない') : '…'}</b></span>`).join('')}</div>`;
+    return `<div class="obsgrid">${SAMPLES.map(k => `<span class="${k in r ? (r[k] ? 'yes' : 'no') : ''}"><img src="${sess.thumb(INST[k])}" alt=""><em>${INST[k].name}</em><i>${k in r ? (r[k] ? MARK.lit : MARK.dark) : MARK.wait}</i><b>${k in r ? (r[k] ? 'とおす' : 'とおさない') : ''}</b></span>`).join('')}</div>`;
   }
   return '';
 }
