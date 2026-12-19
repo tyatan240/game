@@ -2192,7 +2192,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.evaluate(() => { S.settings.sound = false; closePop(); ACT.go('home'); secretCheck(); }); await p.waitForTimeout(200);
     ok(await p.isVisible('.pop') && /ひみつの (なかま|アイテム)/.test(await p.textContent('.pop')), 'おうちに もどると ひみつの なかま・アイテムが くる');
     await p.evaluate(() => { closePop(); shopCat = 'char'; ACT.go('shop'); });
-    ok(/りすの クルミ/.test(await p.textContent('#view')) && /にち れんぞく/.test(await p.textContent('#view')) && await p.evaluate(() => ITEM.c_polar.gacha === 'sr'), 'おみせ：クルミ（⭐）・ノエル（がんばり 60にち）・ユキは ガチャ');
+    ok(/りすの クルミ/.test(await p.textContent('#view')) && /あわせて 60にち/.test(await p.textContent('#view')) && await p.evaluate(() => ITEM.c_polar.gacha === 'sr'), 'おみせ：クルミ（⭐）・ノエル（あわせて 60にち）・ユキは ガチャ');
     await p.evaluate(() => { S.owned.push('c_lulucanadark'); S.equip.char = 'c_lulucana'; S.baseRooms = [{ kind: 'play', wall: 'w_cream', floor: 'f_wood', furn: [], guests: ['c_lulucanadark'] }]; S.roomAt = 1; save(); ACT.go('home'); ACT.pet(); });
     ok(/ふたりで ひとつ/.test(await p.textContent('.room')), 'ルルカナ と ルルカナダーク が おなじ へや → とくべつな セリフ');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
