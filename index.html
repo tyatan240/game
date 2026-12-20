@@ -287,7 +287,7 @@ function nenStudy(card){
  ${p2Card(card('eigo/index.html','🔤','#fff0d6','えいご','#d9822b','れんしゅう・🏆テスト'),'eigo')}
  ${p2Card(card('program/index.html','🤖','#dff3fc','プログラミング','#2b7fa8','ロボットの ピコを うごかそう'),'program')}
  ${p2Card(card('chizu/index.html','🗾','#e0f0ff','ちずの へや','#3a7ac8','けん・くにと めいぶつ'),'chizu')}
- ${p2Card(card('science/index.html',SCI_ICON,'#efe8ff','ふしぎな じっけんしつ','#6a4ac8','じしゃく・でんき・ひかり・からくり の じっけん'),'science')}
+ ${p2Card(card('science/index.html',SCI_ICON,'#efe8ff','ふしぎな じっけんしつ','#6a4ac8','じしゃく・でんき・ひかり・からくり・みず の じっけん'),'science')}
  ${p2Card(lockCard(card('dungeon/index.html','⚔️','#ece6ff','イングリッシュ ダンジョン','#6a4ac8','えいごの ダンジョン')),'dungeon')}</details>`}
 // ふしぎな じっけんしつ の アイコン（フラスコ・じしゃく・まめでんきゅう）
 const SCI_ICON='<svg viewBox="0 0 64 64" width="40" height="40"><path d="M22 6h14M25 6v16L12 46a6 6 0 0 0 5 9h24a6 6 0 0 0 5-9L33 22V6" fill="#e8f7ff" stroke="#5a8ab8" stroke-width="3" stroke-linejoin="round"/><path d="M16 42l9-13h8l9 13z" fill="#9fe0a6"/><path d="M44 8h6v10a3 3 0 0 0 6 0V8h6v10a9 9 0 0 1-18 0z" fill="#c9cdd6" stroke="#7a808c" stroke-width="2"/><rect x="44" y="8" width="6" height="5" fill="#ef5a5a"/><rect x="56" y="8" width="6" height="5" fill="#4f86e8"/><circle cx="52" cy="44" r="7" fill="#fff1a0" stroke="#e0a020" stroke-width="2"/><rect x="49" y="51" width="6" height="5" rx="1" fill="#c9c9c9"/></svg>';
@@ -302,7 +302,7 @@ function study(){
  ${card('eigo/index.html','🔤','#fff0d6','えいご','#d9822b','ぼうけん（ABCぼうけん）と、れんしゅう・🏆テスト')}
  ${p2Card(lockCard(card('dungeon/index.html','⚔️','#ece6ff','イングリッシュ ダンジョン','#6a4ac8','えいごの なまえの てきや アイテム。ダンジョンの おくへ すすもう！')),'dungeon')}
  ${p2Card(card('chizu/index.html','🗾','#e0f0ff','ちずの へや','#3a7ac8','にほんの けん・せかいの くにと めいぶつを おぼえよう'),'chizu')}
- ${p2Card(card('science/index.html',SCI_ICON,'#efe8ff','ふしぎな じっけんしつ','#6a4ac8','じしゃく・でんき・ひかり・からくり の じっけん。あそんで、ためして、はっけん しよう'),'science')}
+ ${p2Card(card('science/index.html',SCI_ICON,'#efe8ff','ふしぎな じっけんしつ','#6a4ac8','じしゃく・でんき・ひかり・からくり・みず の じっけん。あそんで、ためして、はっけん しよう'),'science')}
  ${p2Card(lockCard(card('oekaki/index.html','🎨','#ffe6f0','おえかき','#d0628e','じぶんで かいた キャラが たまごに なって ペットに なるよ')),'oekaki')}`}
 // きょうの もくひょうが ぜんぶ おわるまで かぎ（イングリッシュダンジョン・おえかき）
 function lockCard(h){if(!roomLocked())return h;return h.replace(/^<a class="study" href="[^"]*"/,'<a class="study locked" data-act="lockedRoom"').replace('<span>','<span>🔒 きょうの もくひょうを ぜんぶ できたら あそべるよ<br>')}

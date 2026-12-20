@@ -35,7 +35,7 @@ export function homeHTML() {
       <button class="hb" data-h="zukan">🔧<b>どうぐ ずかん</b><small>つかった どうぐ</small></button>
       <button class="hb" data-h="saved">💾<b>ほぞん した じっけん</b><small>${SCI.free.length}こ</small></button>
     </div>
-    <p class="muted">じしゃく・でんき・ひかり・からくり の けんきゅうしつ で あそべるよ。ほかの へや は じゅんび ちゅう！</p>
+    <p class="muted">じしゃく・でんき・ひかり・からくり・みず の けんきゅうしつ で あそべるよ。ほかの へや は じゅんび ちゅう！</p>
   </main></div>`;
 }
 function labProg(id) {

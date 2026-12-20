@@ -3,13 +3,14 @@ import magnet from './magnet/index.js';
 import electricity from './electricity/index.js';
 import optics from './optics/index.js';
 import mechanics from './mechanics/index.js';
+import water from './water/index.js';
 
 export const LABS = [
   { id: 'magnet', ready: true, mod: magnet },
   { id: 'electricity', ready: true, mod: electricity },
   { id: 'optics', ready: true, mod: optics },
   { id: 'mechanics', ready: true, mod: mechanics },
-  { id: 'water', ready: false, name: 'みず と おんど の けんきゅうしつ', short: 'みず', color: '#3a9ad8', bg: '#e0f2ff', topic: 'うく・しずむ・とける・こおる' },
+  { id: 'water', ready: true, mod: water },
   { id: 'biology', ready: false, name: 'しょくぶつ の けんきゅうしつ', short: 'しょくぶつ', color: '#4aa860', bg: '#e6f6e6', topic: 'はつが・せいちょう・ひかり・みず' },
   { id: 'space', ready: false, name: 'うちゅう の けんきゅうしつ', short: 'うちゅう', color: '#5a5ac8', bg: '#e6e6fa', topic: 'ひる と よる・つき・きせつ' },
 ];

@@ -106,6 +106,7 @@ function advNote() {
   if (!adv()) return '';
   if (X.lab.id === 'electricity') return `<div class="adv">オーム の ほうそく：でんりゅう I ＝ でんあつ V ÷ ていこう R　／　でんりょく P ＝ V × I</div>`;
   if (X.lab.id === 'optics') return `<div class="adv">はんしゃ：はいる かくど ＝ はねかえる かくど（てんせん は ほうせん）　／　くっせつ：n₁ sinθ₁ ＝ n₂ sinθ₂</div>`;
+  if (X.lab.id === 'water') return `<div class="adv">うく・しずむ：みつど（おなじ かさ の おもさ）が みず より ちいさい と うく　／　ふりょく ＝ おしのけた みず の おもさ　／　みず は 0℃ で こおり 100℃ で わく（かわる あいだ は おんど が かわらない）</div>`;
   if (X.lab.id === 'mechanics') return `<div class="adv">てこ：おもさ × ささえ から の きょり が おなじ だと つりあう　／　はぐるま：まわる はやさ は はの かず に はんぴれい　／　ふりこ：T ＝ 2π√(L÷g)</div>`;
   if (X.lab.id === 'magnet') return `<div class="adv">えらんだ もの に はたらく じきてきな ちから を ピンク の やじるし で しめす よ（ながさ は つよさ の めやす）</div>`;
   return '';
