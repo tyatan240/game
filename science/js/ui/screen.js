@@ -23,10 +23,12 @@ export function openScreen(o, nav) {
   const sim = lab.createSim(sess); sess.sim = sim;
   X = { lab, def, kind, sess, sim, nav, o, running: kind !== 'exp', sel: null, selWire: null, pend: null, rubber: null, drag: null, hintN: 0, done: !!(def && (kind === 'exp' ? SCI.exps[def.id]?.done : SCI.missions[def.id]?.done)), finished: false, dirty: false, saveId: o.saveId || null, raf: 0, acc: 0, last: 0, initial: JSON.parse(JSON.stringify(sess.ws)), opts: {} };
   for (const t of lab.freeTools || []) X.opts[t.id] = t.id === 'flow' ? SCI.settings.flow : t.id === 'field' ? SCI.settings.field : !!t.def;
-  sess.wsObj.on((why) => { if (why === 'undo' || why === 'redo' || why === 'load' || why === 'add' || why === 'remove') sim.reset(); else if (!sim.realtime) sim.update(why); if (why !== 'state' || !sim.realtime) X.dirty = true; renderInsp(); });
+  // hybrid（でんき＋じしゃく）：うごく もの が あっても かいろ は かわった とき に けいさん しなおす
+  sess.wsObj.on((why) => { if (why === 'undo' || why === 'redo' || why === 'load' || why === 'add' || why === 'remove') sim.reset(); else if (!sim.realtime || sim.hybrid) sim.update(why); if (why !== 'state' || !sim.realtime) X.dirty = true; renderInsp(); if (X.rt !== sim.realtime) { X.rt = sim.realtime; ctrl(); } });
   new Set(sess.ws.instances.map(i => i.instrumentId)).forEach(id => { SCI.used[id] = (SCI.used[id] || 0) + 1; Learn.note('inst', id); });
   Learn.start({ lab: lab.id, id: def ? def.id : 'free', mode: kind === 'exp' ? 'experiment' : kind === 'mis' ? 'mission' : 'free', title: def ? def.title : lab.name + '（じゆう けんきゅう）' });
   saveSci();
+  X.rt = sim.realtime;
   render();
   X.raf = requestAnimationFrame(loop);
   if (kind === 'exp') introExp(); else if (kind === 'mis') introMission(); else msg(o.msg || 'すきな どうぐ を えらんで、じゆう に じっけん しよう！', true, o.msg ? null : howPic());
@@ -227,7 +229,7 @@ function move(e) {
   } else if (D.mode === 'rot') {
     const c = X.V.toPx(inst.position.x, inst.position.y); let a = Math.atan2(p.y - c.y, p.x - c.x) + Math.PI / 2;
     const sn = Math.PI / 12; a = Math.round(a / sn) * sn; inst.rotation = a;
-    if (X.sim.realtime) { const en = X.sim.entry(D.id); if (en) { en.body.a = a; en.body.w = 0; } } else X.sim.update('rotate');
+    if (X.sim.realtime) { const en = X.sim.entry(D.id); if (en) { en.body.a = a; en.body.w = 0; } if (X.sim.hybrid) X.sim.update('rotate'); } else X.sim.update('rotate');
   }
 }
 function up(e) {
@@ -257,6 +259,7 @@ function renderInsp() {
   const d = X.lab.instruments[inst.instrumentId], lock = X.sess.locked.has(inst.instanceId);
   el.hidden = false;
   el.innerHTML = `<b>${esc(d.name)}${lock ? ' <small>（うごかせない）</small>' : ''}</b><div class="it">${esc(X.sim.info ? X.sim.info(inst, adv()) : '')}</div>
+   ${(d.params || []).map(pm => `<div class="ipar"><span>${esc(pm.label)}</span>${pm.options.map(([v, t]) => `<button data-x="param" data-a="${pm.id}:${v}" class="${(inst.parameters[pm.id] ?? pm.def) == v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>`).join('')}
    <div class="ib">${lock ? '' : `<button data-x="rot" data-a="-1" aria-label="ひだり に まわす">↺</button><button data-x="rot" data-a="1" aria-label="みぎ に まわす">↻</button><button data-x="dup">📋 コピー</button><button data-x="del">🗑️ けす</button>`}
    ${inst.state.broken ? `<button data-x="repair">💡 あたらしく する</button>` : ''}<button data-x="about">❓</button></div>`;
 }
@@ -279,6 +282,7 @@ function click(e) {
     save: () => saveFree(),
     add: () => addTool(a),
     rot: () => { const inst = W.inst(X.sel); if (!inst) return; W.rotate(X.sel, (+a) * Math.PI / 4); Learn.note('changes'); SCI.stats.changes++; X.sim.reset(); renderInsp(); ctrl(); sfx('tap'); },
+    param: () => { const inst = W.inst(X.sel); if (!inst) return; const [k, v] = a.split(':'); if (inst.parameters[k] == v) return; W.setParam(X.sel, k, +v); Learn.note('changes'); SCI.stats.changes++; renderInsp(); ctrl(); sfx('click'); },
     dup: () => { const n = W.duplicate(X.sel); if (n) { X.sel = n.instanceId; SCI.used[n.instrumentId] = (SCI.used[n.instrumentId] || 0) + 1; Learn.note('inst', n.instrumentId); renderInsp(); ctrl(); sfx('place'); } else toast('もう おけないよ'); },
     del: () => { W.remove(X.sel); X.sel = null; renderInsp(); ctrl(); sfx('tap'); },
     unwire: () => { W.disconnect(X.selWire); X.selWire = null; renderInsp(); ctrl(); sfx('tap'); },

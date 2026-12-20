@@ -1,11 +1,16 @@
 /* でんきの けんきゅうしつ の どうぐ。かたち・たんし（ポート）は mm。elec(inst) が かいろ の ぶひん（ていこう・でんち）を かえす。 */
 import { MATERIALS } from '../../core/materials.js';
 import { rr, fillStroke, text, circle } from '../../core/draw.js';
+import { INST as MAG } from '../magnet/instruments.js';
 
 export const BULB = { R: 5, Prated: 0.75, burn: 2.5 };   // 2.5V 0.3A くらいの まめでんきゅう（あつい ときの ていこう で きんじ）
 export const BATTERY = { V: 1.5, r: 0.3 };              // たんさん かんでんち 1こ（ないぶ ていこう こみ）
 // しょうらい：でんきゅうの ていこう を おんど で かえる とき は ここ（いまは いってい）
 export const bulbR = () => BULB.R;
+// でんじしゃく（てつ の しん に どうせん を まいた コイル）。どうせん の ながさ は おなじ（まきかず を かえても ていこう は おなじ）
+//   じきょく の つよさ q ＝ K × まきかず × でんりゅう（A·m）。でんりゅう が a → b の とき みぎ はし（+x）が N
+export const COIL = { R: 1.0, K: 0.26, poleX: 33, turns: [100, 200], mass: 0.06 };
+export const coilQ = (inst, I) => COIL.K * (inst.parameters.turns || 100) * I;
 
 function battery(ctx) {
   rr(ctx, -24, -10, 48, 20, 4); fillStroke(ctx, '#3f8f4f', '#2a6638', 1.2);
@@ -27,6 +32,19 @@ function bulbDraw(ctx, inst, look) {
   ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(-3, -8); for (let i = 0; i < 4; i++) ctx.lineTo(-3 + (i + 0.5) * 1.5, i % 2 ? -8 : -11); ctx.lineTo(3, -8); ctx.lineTo(3, 0); ctx.stroke();
   if (broken) { ctx.strokeStyle = '#666'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(-6, -15); ctx.lineTo(-1, -10); ctx.lineTo(-4, -6); ctx.moveTo(5, -14); ctx.lineTo(2, -9); ctx.stroke(); }
   ctx.fillStyle = '#b07a3a'; ctx.fillRect(-15, 10, 6, 3); ctx.fillRect(9, 10, 6, 3);
+}
+function coilDraw(ctx, inst, look) {
+  const n = (inst.parameters && inst.parameters.turns) || 100, q = look.res && look.res.q || 0, on = Math.abs(q) > 2;
+  if (on && !look.thumb) { const g = ctx.createRadialGradient(0, 0, 6, 0, 0, 46); g.addColorStop(0, 'rgba(255,170,90,.28)'); g.addColorStop(1, 'rgba(255,170,90,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 46, 0, 7); ctx.fill(); }
+  rr(ctx, -34, -6, 68, 12, 2); fillStroke(ctx, '#a9b0ba', '#5d6673', 1);          // てつ の しん（ボルト）
+  rr(ctx, -37, -8.5, 5, 17, 1.5); fillStroke(ctx, '#8d96a3', '#4d5663', 1);
+  rr(ctx, -24, -11, 48, 22, 3); fillStroke(ctx, '#e7a15a', '#a8642a', 1);       // どうせん
+  const k = n >= 200 ? 22 : 12; ctx.strokeStyle = 'rgba(150,80,30,.75)'; ctx.lineWidth = n >= 200 ? 0.9 : 1.3;
+  for (let i = 1; i < k; i++) { const x = -24 + 48 * i / k; ctx.beginPath(); ctx.moveTo(x - 1, -11); ctx.lineTo(x + 1, 11); ctx.stroke(); }
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(-22, -9, 44, 2.5);
+  ctx.strokeStyle = '#a8642a'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-20, 11); ctx.lineTo(-24, 15); ctx.moveTo(20, 11); ctx.lineTo(24, 15); ctx.stroke();
+  text(ctx, n + 'かい', 0, 0.5, 6.5, '#fff');
+  if (on) { const N = q > 0; ctx.save(); circle(ctx, 40, -11, 6); fillStroke(ctx, N ? '#ef5a5a' : '#4f86e8', '#fff', 1); text(ctx, N ? 'N' : 'S', 40, -10.5, 7, '#fff'); circle(ctx, -42, -11, 6); fillStroke(ctx, N ? '#4f86e8' : '#ef5a5a', '#fff', 1); text(ctx, N ? 'S' : 'N', -42, -10.5, 7, '#fff'); ctx.restore(); }
 }
 function switchDraw(ctx, inst) {
   const on = !!inst.state.closed;
@@ -85,4 +103,14 @@ export const INSTRUMENTS = [
   sample('plastic', 'プラ', 1e-5, { name: 'プラスチック', desc: 'プラスチック の ぼう。', principle: 'プラスチック は でんき を とおさないよ。', adv: 'プラスチックの抵抗率 約10¹⁴ Ω·m（絶縁体）。' }),
   sample('graphite', 'えんぴつ', 3.14e-6, { desc: 'えんぴつ の しん（こくえん）が でて いる えんぴつ。', principle: 'えんぴつ の しん は きんぞく では ない けど、でんき を すこし とおすよ。', adv: '黒鉛を含む芯の抵抗率 約2×10⁻⁴ Ω·m（この試験片で約3 Ω）。豆電球は少し暗くなります。' }),
 ];
+// でんじしゃく と、じしゃく の けんきゅうしつ から かりる どうぐ（おなじ もの なので id も おなじ）
+INSTRUMENTS.push(
+  { id: 'coil', labId: 'electricity', category: 'load', name: 'でんじしゃく', coil: true, shape: { type: 'box', w: 74, h: 24 }, mass: COIL.mass, draw: coilDraw,
+    ports: [{ id: 'a', x: -24, y: 15 }, { id: 'b', x: 24, y: 15 }],
+    params: [{ id: 'turns', label: 'まきかず', options: [[100, '100かい'], [200, '200かい']], def: 100 }],
+    elec: () => [{ kind: 'R', a: 'a', b: 'b', R: COIL.R }],
+    desc: 'てつ の しん に どうせん を ぐるぐる まいた もの。でんき を ながす と じしゃく に なるよ。', principle: 'コイル に でんき が ながれる と、まわり に じば が できて、てつ の しん が じしゃく に なるよ。でんき を きると もどる。',
+    adv: '磁極モデル：両端に磁荷 ±q、q＝K×巻数×電流（K＝0.26 A·m/(回·A)）。電流の向きで極が入れかわります。導線の長さは同じなので、巻数を変えても抵抗（1.0 Ω）は同じです。' },
+  MAG.clip, MAG.nail, MAG.compass, MAG.bar_magnet,
+);
 export const INST = Object.fromEntries(INSTRUMENTS.map(d => [d.id, d]));

@@ -1,9 +1,10 @@
 /* でんきの けんきゅうしつ：どうぐ・じっけん・ミッション・はっけん と、かいろ の シミュレーション（かわった とき だけ けいさん）。 */
 import { solveCircuit, groups } from './circuit.js';
 import { MARK } from '../../ui/pics.js';
-import { INSTRUMENTS, INST, BULB } from './instruments.js';
-import { MATERIALS } from '../../core/materials.js';
-import { localToWorld, worldToLocal } from '../../core/rigid.js';
+import { INSTRUMENTS, INST, BULB, COIL, coilQ } from './instruments.js';
+import { MATERIALS, G } from '../../core/materials.js';
+import { localToWorld, worldToLocal, makeBody, stepBodies } from '../../core/rigid.js';
+import { applyMagneticForces, fieldAt, stepNeedle, polesOf } from '../magnet/physics.js';
 import { rr, text } from '../../core/draw.js';
 
 const DESK = { w: 0.30, h: 0.26 };
@@ -50,16 +51,92 @@ function evaluate(ws, o = {}) {
     const d = INST[ws.instances.find(i => i.instanceId === e.inst).instrumentId];
     const r = out.inst[e.inst] = out.inst[e.inst] || {};
     if (e.kind === 'bat') { r.I = I; r.V = sol.V.get(e.pos) - sol.V.get(e.neg); r.short = Math.abs(I) > 2.5; }
-    else { r.I = I; r.V = sol.V.get(e.a) - sol.V.get(e.b); r.R = e.R; if (d.id === 'bulb') { r.P = I * I * e.R; r.bright = r.P / BULB.Prated; } }
+    else { r.I = I; r.V = sol.V.get(e.a) - sol.V.get(e.b); r.R = e.R; if (d.id === 'bulb') { r.P = I * I * e.R; r.bright = r.P / BULB.Prated; } if (d.coil) r.q = coilQ(ws.instances.find(i => i.instanceId === e.inst), I); }
   }
   for (const inst of ws.instances) { if (!out.inst[inst.instanceId]) out.inst[inst.instanceId] = { I: 0, V: 0, bright: 0 }; }
   return out;
 }
 const litOf = (ws, R, th = 0.08) => ws.instances.filter(i => i.instrumentId === 'bulb' && !i.state.broken && (R.inst[i.instanceId].bright || 0) > th).map(i => i.instanceId);
 
+/* ---------- じしゃく の ぶぶん（でんじしゃく・クリップ・ほういじしん が ある とき だけ まいフレーム うごかす） ---------- */
+const MOVING = new Set(['coil', 'clip', 'nail', 'compass', 'bar_magnet']);   // つくえ の うえ で うごく・じば に かんけい する もの
+const MU = { s: 0.3, k: 0.25 };
+const mm = v => v / 1000;
+const shapeM = sh => sh.type === 'circle' ? { type: 'circle', r: mm(sh.r) } : { type: 'box', w: mm(sh.w), h: mm(sh.h) };
+
 /* ---------- シミュレーション ---------- */
 function createSim(sess) {
-  const sim = { realtime: false, R: null, flowT: 0, warn: null, paths: new Map() };
+  const sim = { hybrid: true, R: null, flowT: 0, warn: null, paths: new Map(), entries: [], mres: null, em: { q: new Map(), qmin: new Map(), qmax: new Map(), cmp: new Map(), pulled: false } };
+  // でんき だけ の とき は かわった とき だけ けいさん（いままで どおり）。うごく もの が ある とき だけ まいフレーム
+  Object.defineProperty(sim, 'realtime', { get: () => sess.ws.instances.some(i => MOVING.has(i.instrumentId)) });
+  const entryOf = inst => {
+    const d = INST[inst.instrumentId], dyn = MOVING.has(d.id) && !d.fixed && !d.coil;   // でんじしゃく は どうせん が ついて いて おもい ので、ゆび で うごかす とき だけ うごく
+    if (d.compass && inst.state.needle == null) inst.state.needle = -Math.PI / 2;
+    const body = makeBody({ id: inst.instanceId, x: inst.position.x, y: inst.position.y, a: inst.rotation, m: d.mass || 0.05, shape: shapeM(d.shape), fixed: !dyn });
+    return { inst, def: d, body, dyn, mat: d.mat && MOVING.has(d.id) ? MATERIALS[d.mat] : null, vol: d.vol, tr: { moved: 0 } };
+  };
+  function syncEntries(rebuild) {
+    const old = new Map(sim.entries.map(e => [e.inst.instanceId, e]));
+    sim.entries = sess.ws.instances.filter(i => INST[i.instrumentId]).map(inst => {
+      const e = !rebuild && old.get(inst.instanceId);
+      if (e && e.inst === inst) { if (!e.dyn) { e.body.x = inst.position.x; e.body.y = inst.position.y; e.body.a = inst.rotation; } return e; }
+      const n = entryOf(inst); const o = old.get(inst.instanceId);
+      if (o && o.body.kinematic && n.dyn) { n.body.kinematic = true; n.body.target = o.body.target; }
+      return n;
+    });
+  }
+  sim.entry = id => sim.entries.find(e => e.inst.instanceId === id);
+  sim.setDrag = (id, x, y) => {
+    const e = sim.entry(id); if (!e) return;
+    if (e.dyn) { e.body.kinematic = true; e.body.target = { x, y }; return; }
+    e.inst.position.x = e.body.x = x; e.inst.position.y = e.body.y = y; sim.update('move');
+  };
+  sim.endDrag = id => { const e = sim.entry(id); if (!e || !e.dyn) return; e.body.kinematic = false; e.body.target = null; e.body.vx = e.body.vy = e.body.w = 0; };
+  // でんじしゃく の じきょく（いま の でんりゅう から）
+  function coilMagnets() {
+    const out = [];
+    for (const e of sim.entries) {
+      if (e.def.coil) { const q = sim.res(e.inst.instanceId).q || 0; if (Math.abs(q) < 0.05) continue; e.def2 = e.def2 || { ...e.def, magnet: true }; e.def2.poles = [{ x: COIL.poleX, y: 0, q }, { x: -COIL.poleX, y: 0, q: -q }]; out.push({ inst: e.inst, def: e.def2, body: e.body, src: e }); }
+      else if (e.def.magnet) out.push(e);
+    }
+    return out;
+  }
+  sim.step = dt => {
+    const E = sim.entries, mags = coilMagnets(), objs = E.filter(e => e.mat && e.dyn && !e.def.magnet && !e.def.coil);
+    const res = applyMagneticForces(mags, objs); sim.mres = res;
+    stepBodies(E.map(e => e.body), dt, { bounds: { x0: 0, y0: 0, x1: DESK.w, y1: DESK.h }, mu: () => MU, restitution: 0.05, contactMu: 0.3 });
+    for (const e of E) if (e.dyn) { e.inst.position.x = e.body.x; e.inst.position.y = e.body.y; e.inst.rotation = e.body.a; }
+    for (const e of E) if (e.def.compass) stepNeedle(e.inst.state, fieldAt(e.body.x, e.body.y, res.poles), dt);
+    observeMag(mags, objs, res, dt);
+  };
+  function observeMag(mags, objs, res, dt) {
+    const coils = mags.filter(m => m.src);
+    if (!coils.length) return;
+    const others = mags.filter(m => !m.src), Bmag = (x, y, list) => { const b = fieldAt(x, y, list.flatMap(polesOf), false); return Math.hypot(b.x, b.y); };
+    // てつ が でんじしゃく に ひきよせられた
+    for (const o of objs) {
+      if (o.body.kinematic) continue;
+      const bc = Bmag(o.body.x, o.body.y, coils), bo = others.length ? Bmag(o.body.x, o.body.y, others) : 0;
+      if (bc > bo * 2 && bc > 5e-4) { o.tr.moved += Math.hypot(o.body.x - o.body.px, o.body.y - o.body.py); if (o.tr.moved > 0.004) { sim.em.pulled = true; sess.emit({ t: 'em_pull', inst: o.inst.instrumentId, key: 'em_pull' }); } }
+    }
+    // つよさ（まきかず・でんりゅう を かえた）
+    for (const c of coils) {
+      const id = c.inst.instanceId, q = Math.abs(c.def.poles[0].q);
+      if (q > 2) { const lo = Math.min(sim.em.qmin.get(id) ?? q, q), hi = Math.max(sim.em.qmax.get(id) ?? q, q); sim.em.qmin.set(id, lo); sim.em.qmax.set(id, hi); if (hi >= lo * 1.5) sess.emit({ t: 'em_strong', key: 'em_strong' }); }
+    }
+    // ほういじしん の はり（でんじしゃく の じば で ふれた むき を おぼえる）
+    for (const e of sim.entries) {
+      if (!e.def.compass) continue;
+      const bc = Bmag(e.body.x, e.body.y, coils), bo = others.length ? Bmag(e.body.x, e.body.y, others) : 0;
+      let d = e.inst.state.needle + Math.PI / 2; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+      if (bc > 1e-4 && bc > bo * 2 && d > 0.6) {
+        sess.emit({ t: 'em_compass', key: 'em_compass' });
+        const c = coils.reduce((a, b) => Math.hypot(b.body.x - e.body.x, b.body.y - e.body.y) < Math.hypot(a.body.x - e.body.x, a.body.y - e.body.y) ? b : a);
+        const k = c.inst.instanceId + '|' + e.inst.instanceId, sg = Math.sign(c.def.poles[0].q), set = sim.em.cmp.get(k) || new Set(); set.add(sg); sim.em.cmp.set(k, set);
+        if (set.size === 2) sess.emit({ t: 'em_reverse', key: 'em_reverse' });
+      }
+    }
+  }
   sim.update = (why) => {
     const ws = sess.ws;
     let R = evaluate(ws);
@@ -68,7 +145,14 @@ function createSim(sess) {
       const burn = ws.instances.find(i => i.instrumentId === 'bulb' && !i.state.broken && (R.inst[i.instanceId].P || 0) > BULB.Prated * BULB.burn);
       if (!burn) break; burn.state.broken = true; sess.emit({ t: 'burn', key: 'burn' }); sess.toast && sess.toast('まめでんきゅう が きれちゃった！ でんあつ が たかすぎた みたい'); R = evaluate(ws);
     }
+    const before = new Map([...sim.em.q]);
     sim.R = R; sim.warn = null;
+    syncEntries(why === 'reset');
+    // でんじしゃく：でんき を きったら（ひきよせた あと）
+    for (const i of ws.instances) if (INST[i.instrumentId] && INST[i.instrumentId].coil) {
+      const q = R.ok ? Math.abs((R.inst[i.instanceId] || {}).q || 0) : 0; sim.em.q.set(i.instanceId, q);
+      if ((before.get(i.instanceId) || 0) > 2 && q < 0.5 && sim.em.pulled) sess.emit({ t: 'em_off', key: 'em_off' });
+    }
     if (!R.ok) { sim.warn = 'この かいろ は けいさん できない みたい。つなぎかた を かえて みよう'; return; }
     observe(R, why);
   };
@@ -123,6 +207,7 @@ function createSim(sess) {
   /* ---------- え ---------- */
   sim.drawUnder = (ctx, V) => {
     for (const z of (sess.def && sess.def.zones) || []) {
+      if (z.kind === 'box') { const p = V.toPx(z.x, z.y), w = z.w * V.s, h = z.h * V.s; ctx.save(); rr(ctx, p.x, p.y, w, h, 12); ctx.fillStyle = 'rgba(255,214,140,.45)'; ctx.fill(); ctx.setLineDash([8, 6]); ctx.strokeStyle = '#d0902a'; ctx.lineWidth = 3; ctx.stroke(); ctx.setLineDash([]); text(ctx, z.label || 'はこ', p.x + w / 2, p.y + 14, 13, '#a8701a'); ctx.restore(); continue; }
       if (z.kind !== 'room') continue;
       const p = V.toPx(z.x, z.y), w = z.w * V.s, h = z.h * V.s;
       const lit = sim.R && sim.R.ok ? Math.min(1, Math.max(0, ...sess.ws.instances.filter(i => i.instrumentId === 'bulb').filter(i => { const q = i.position; return q.x > z.x && q.x < z.x + z.w && q.y > z.y && q.y < z.y + z.h; }).map(i => sim.res(i.instanceId).bright || 0), 0)) : 0;
@@ -132,6 +217,17 @@ function createSim(sess) {
       text(ctx, lit > 0.2 ? 'あかるく なった！' : 'くらい へや', p.x + w / 2, p.y + 14, 13, lit > 0.2 ? '#7a5a00' : '#e8e0ff');
       ctx.restore();
     }
+  };
+  // さてつ（でんじしゃく・じしゃく の じば の むき）
+  sim.drawField = (ctx, V, opt) => {
+    const res = sim.mres; if (!opt.field || !res || !res.poles.length || !sim.realtime) return;
+    const step = Math.max(9, V.s * 0.008); ctx.save(); ctx.lineCap = 'round';
+    for (let py = V.oy + step / 2; py < V.oy + DESK.h * V.s; py += step) for (let px = V.ox + step / 2; px < V.ox + DESK.w * V.s; px += step) {
+      const w = V.toM(px, py), B = fieldAt(w.x, w.y, res.poles, false), Bm = Math.hypot(B.x, B.y); if (Bm < 4e-4) continue;
+      const a = Math.min(0.9, 0.15 + Math.log10(Bm / 4e-4) * 0.35), L = step * 0.42, ux = B.x / Bm * L, uy = B.y / Bm * L;
+      ctx.strokeStyle = `rgba(60,60,70,${a})`; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px - ux, py - uy); ctx.lineTo(px + ux, py + uy); ctx.stroke();
+    }
+    ctx.restore();
   };
   sim.drawWires = (ctx, V, opt) => {
     const ws = sess.ws, cols = ['#e2483d', '#2d2d33', '#f2b632', '#3a7ae0', '#3aa35a'];
@@ -176,6 +272,10 @@ function createSim(sess) {
     }
     if (d.id === 'battery') return adv ? `1.5 V（ないぶ ていこう 0.3 Ω）／ ながれて いる でんりゅう ${(Math.max(0, r.I || 0) * 1000).toFixed(0)} mA${r.short ? '（ショート！）' : ''}` : r.short ? 'ショート して いる！ ほんもの の でんち で は あぶない よ' : 'でっぱり の ある ほう が ＋ だよ';
     if (d.id === 'switch') return `いま：${inst.state.closed ? 'オン（でんき が とおる）' : 'オフ（でんき が とおらない）'}・タップ で きりかえ`;
+    if (d.coil) { const q = r.q || 0, n = inst.parameters.turns || 100; return adv ? `でんりゅう ${Math.abs(r.I || 0).toFixed(2)} A ／ まきかず ${n}かい ／ じきょく の つよさ ${Math.abs(q).toFixed(1)} A·m（${q > 0 ? 'みぎ' : 'ひだり'} が N）` : Math.abs(q) > 2 ? `でんき が ながれて じしゃく に なって いる！（${q > 0 ? 'みぎ' : 'ひだり'} が N）` : 'でんき が ながれて いない ので、じしゃく では ない'; }
+    if (d.compass) return 'はり の あかい ほう が じば の むき を さして いるよ';
+    if (d.magnet) return 'あか が Nきょく、あお が Sきょく';
+    if (d.mat === 'iron' && !d.sample) return 'てつ で できて いるよ';
     if (d.sample) return adv ? `ていこう ${d.R < 0.01 ? (d.R * 1000).toFixed(2) + ' mΩ' : d.R < 1e3 ? d.R.toFixed(1) + ' Ω' : d.R.toExponential(0) + ' Ω'} ／ でんりゅう ${(Math.abs(r.I || 0) * 1000).toFixed(1)} mA` : MATERIALS[d.mat].name;
     return d.desc || '';
   };
@@ -192,6 +292,18 @@ const conditions = {
   e03_all: sess => { const r = matRes(sess), n = SAMPLES.filter(k => k in r).length; return { done: n === SAMPLES.length, text: `しらべた もの ${n} / ${SAMPLES.length}` }; },
   room_lit: sess => { const r = sess.sim && sess.sim.res('rb'); const b = r ? r.bright || 0 : 0; return { done: b > 0.2, text: b > 0.2 ? 'へや が あかるく なった！' : 'へや の でんきゅう を ひからせよう' }; },
   switch_ctrl: sess => { const ok = has(sess, o => o.t === 'switch'); return { done: ok, text: ok ? 'スイッチ で つけたり けしたり できた！' : 'スイッチ で でんきゅう を つけたり けしたり しよう' }; },
+  e04: sess => { const p = has(sess, o => o.t === 'em_pull'), f = has(sess, o => o.t === 'em_off'); return { done: p && f, text: !p ? 'スイッチ を オン に して みよう' : !f ? 'つぎ は スイッチ を オフ に して みよう' : 'できた！' }; },
+  em_carry: sess => {
+    const sim = sess.sim, z = sess.def.zones.find(x => x.kind === 'box'); if (!sim || !z) return { done: false, text: '' };
+    const n = sess.ws.instances.filter(i => i.instrumentId === 'clip' && i.position.x > z.x && i.position.x < z.x + z.w && i.position.y > z.y && i.position.y < z.y + z.h).length;
+    const off = sess.ws.instances.filter(i => i.instrumentId === 'coil').every(i => Math.abs(sim.res(i.instanceId).q || 0) < 0.5);
+    return { done: n >= 3 && off, text: n >= 3 && !off ? 'はこ の うえ で スイッチ を オフ に しよう' : `はこ の なか ${n} / 3` };
+  },
+  em_reverse: sess => { const ok = has(sess, o => o.t === 'em_reverse'); return { done: ok, text: ok ? 'はり が ぎゃく を むいた！' : 'はり の むき を ぎゃく に しよう' }; },
+  em_far: sess => {
+    const c = sess.ws.instances.find(i => i.instanceId === 'far'), o = sess.origin.far; if (!c || !o) return { done: false, text: '' };
+    const d = Math.hypot(c.position.x - o.x, c.position.y - o.y); return { done: d > 0.008, text: d > 0.008 ? 'ひきよせた！' : 'クリップ が まだ うごかない' };
+  },
   parallel_ok: sess => {
     const sim = sess.sim; if (!sim || !sim.R || !sim.R.ok) return { done: false, text: '' };
     const lit = sim.lit(), both = lit.includes('L1') && lit.includes('L2');
@@ -228,6 +340,18 @@ const discoveries = [
   { id: 'el_battery_series', labId: 'electricity', title: 'でんち を ちょくれつ に すると あかるい', instruments: ['battery', 'bulb'], missions: [],
     cond: sess => has(sess, o => o.t === 'batseries'), result: () => ['でんち 2こ を ＋ と － で つないだら、まめでんきゅう が とても あかるく なった'],
     kid: 'でんち を たて に つなぐ と、でんき を おしだす ちから が たしざん に なって あかるく なるよ。つなぎすぎる と でんきゅう が きれちゃう ことも。', adv: '直列接続では電圧が足し算になります（1.5 V＋1.5 V＝3 V）。豆電球の定格を超えると寿命が縮んだり切れたりします。' },
+  { id: 'em_make', labId: 'electricity', title: 'でんき を ながす と じしゃく に なる', instruments: ['coil', 'clip', 'battery'], missions: ['EM04'],
+    cond: sess => has(sess, o => o.t === 'em_pull'), result: () => ['でんじしゃく に でんき を ながしたら、クリップ が ひきよせられた'],
+    kid: 'どうせん を ぐるぐる まいた コイル に でんき を ながす と、てつ を ひきつける じしゃく に なるよ。これ が「でんじしゃく」。', adv: 'コイルに電流を流すと磁場ができ、中の鉄心が磁化されて強い電磁石になります。' },
+  { id: 'em_off', labId: 'electricity', title: 'でんき を きる と じしゃく で なくなる', instruments: ['coil', 'switch', 'clip'], missions: ['EM04'],
+    cond: sess => has(sess, o => o.t === 'em_off'), result: () => ['スイッチ を オフ に したら、でんじしゃく は クリップ を ひきつけなく なった'],
+    kid: 'でんじしゃく は でんき が ながれて いる とき だけ じしゃく に なるよ。つけたり けしたり できる のが ふつう の じしゃく と ちがう ところ。', adv: '電流を切ると磁場が消えます。鉄くずを運ぶクレーンなどで使われています。' },
+  { id: 'em_reverse', labId: 'electricity', title: 'でんき の むき を かえる と N と S が いれかわる', instruments: ['coil', 'compass', 'battery'], missions: ['EM05'],
+    cond: sess => has(sess, o => o.t === 'em_reverse'), result: () => ['でんき の ながれる むき を ぎゃく に したら、ほういじしん の はり も ぎゃく を むいた'],
+    kid: 'でんじしゃく にも N と S が あるよ。でんき の むき を ぎゃく に すると、N と S が いれかわる んだ。', adv: '電磁石の極は電流の向きで決まります（右ねじの法則）。電流を逆にすると磁場も逆向きになります。' },
+  { id: 'em_strong', labId: 'electricity', title: 'まきかず や でんき を ふやす と つよく なる', instruments: ['coil', 'battery', 'clip'], missions: ['EM06'],
+    cond: sess => has(sess, o => o.t === 'em_strong'), result: () => ['まきかず を ふやしたり、でんき を たくさん ながしたり したら、でんじしゃく が つよく なった'],
+    kid: 'まきかず を ふやす か、でんち を ちょくれつ に して でんき を たくさん ながす と、でんじしゃく は つよく なるよ。', adv: '電磁石の強さは「巻数×電流」にほぼ比例します（導線の長さが同じなら抵抗は同じなので、巻数を2倍にすると約2倍）。' },
   { id: 'el_short', labId: 'electricity', title: 'ショート（たんらく）は きけん', instruments: ['battery'], missions: [],
     cond: sess => has(sess, o => o.t === 'short'), result: () => ['でんち の ＋ と － を でんせん だけ で つないだら、でんき が たくさん ながれて あつく なった'],
     kid: 'でんち の ＋ と － を でんせん だけ で つなぐ と、でんき が いっぺん に ながれて あつく なるよ。ほんもの の でんち で は ぜったい に やらないでね！', adv: '負荷のない回路では電池の内部抵抗だけで電流が決まり、大電流が流れて発熱します（短絡）。実際の電池では発熱・液漏れ・破裂の危険があります。' },
@@ -257,6 +381,16 @@ const experiments = [
     explain: { kid: 'きんぞく（てつ・どう・アルミ）は でんき を とおして、き・かみ・ゴム・プラスチック は とおさなかったね。えんぴつ の しん は きんぞく じゃない のに とおしたよ！', adv: '導体（金属・黒鉛）と絶縁体（木・紙・ゴム・プラスチック）の抵抗率の差は10¹⁵倍以上あります。黒鉛は抵抗が数Ωあるため豆電球は少し暗くなります。' },
     check: { q: 'でんき を とおす もの は どれ？', c: ['アルミはく', 'わりばし', 'けしゴム'], a: 0 },
     discoveryIds: ['el_conductor', 'el_insulator', 'el_pencil'], rewardStars: 2 },
+  { id: 'E04', labId: 'electricity', title: 'でんじしゃく を つくろう', icon: '🧲',
+    question: 'でんき を ながす と、てつ の しん は じしゃく に なる かな？',
+    predict: { q: 'スイッチ を オン に すると、クリップ は どう なる と おもう？', c: ['でんじしゃく に つく', 'うごかない', 'わからない'], result: sess => has(sess, o => o.t === 'em_pull') ? 0 : null },
+    setup: () => [I('bat', 'battery', 0.07, 0.21), I('sw', 'switch', 0.18, 0.215), I('coil', 'coil', 0.12, 0.10), I('c1', 'clip', 0.178, 0.096), I('c2', 'clip', 0.181, 0.118, 0.3), I('c3', 'clip', 0.235, 0.06), I('n1', 'nail', 0.05, 0.10)],
+    connections: () => [C('bat', 'pos', 'sw', 'a'), C('sw', 'b', 'coil', 'b'), C('coil', 'a', 'bat', 'neg')], locked: ['bat', 'sw'], palette: [], goal: 'e04',
+    guide: 'スイッチ を タップ して オン に して みよう。クリップ は どう なる かな？',
+    hints: ['スイッチ を タップ すると オン・オフ が かわるよ。', 'クリップ が ついたら、スイッチ を オフ に して みよう。', 'でんじしゃく を ドラッグ して、クリップ に ちかづけて みよう。'],
+    explain: { kid: 'でんき を ながす と でんじしゃく に なって クリップ が ついたね。でんき を きる と じしゃく で なくなる よ。', adv: 'コイルに電流が流れると磁場ができ、鉄心が磁化されて電磁石になります。電流を切ると磁場は消えます（鉄心に残るわずかな磁気は無視しています）。' },
+    check: { q: 'でんじしゃく の でんき を きる と どう なる？', c: ['じしゃく で なくなる', 'もっと つよく なる', 'かわらない'], a: 0 },
+    discoveryIds: ['em_make', 'em_off'], rewardStars: 2, next: 'EM04' },
 ];
 
 /* ---------- けんきゅう ミッション ---------- */
@@ -277,6 +411,25 @@ const missions = [
     setup: () => [I('bat', 'battery', 0.15, 0.21), I('L1', 'bulb', 0.08, 0.08), I('L2', 'bulb', 0.22, 0.08)], palette: ['battery', 'switch'], goal: 'parallel_ok',
     hints: ['1ぽん の みち に ならべる と、かたほう を はずした とき もう かたほう も きえちゃう よ。', 'でんきゅう ひとつ ひとつ に、でんち から の わ を つくって みよう。'],
     explain: { kid: 'みち を わけて つなぐ（へいれつ）と、かたほう が きれても もう かたほう は ひかる ね。おうち の でんき も この つなぎかた だよ。', adv: '並列回路では各負荷が独立した経路を持つため、一方を外しても他方の電流は保たれます。家庭の配線も並列です。' }, rewardStars: 3 },
+  { id: 'EM04', labId: 'electricity', title: 'でんじしゃく で クリップ を はこぼう', icon: '📎', aim: 'クリップ 3こ を はこ へ はこぼう', rule: 'クリップ には さわれない',
+    description: 'ひだり の クリップ を、でんじしゃく で みぎ の はこ へ はこぼう。クリップ には さわれないよ。',
+    zones: [{ kind: 'box', x: 0.185, y: 0.02, w: 0.105, h: 0.11, label: 'はこ' }],
+    setup: () => [I('bat', 'battery', 0.06, 0.215), I('sw', 'switch', 0.16, 0.22), I('coil', 'coil', 0.15, 0.14), I('c1', 'clip', 0.035, 0.055), I('c2', 'clip', 0.04, 0.075, 0.3), I('c3', 'clip', 0.033, 0.095, -0.3)],
+    connections: () => [C('bat', 'pos', 'sw', 'a'), C('sw', 'b', 'coil', 'b'), C('coil', 'a', 'bat', 'neg')], locked: ['c1', 'c2', 'c3'], palette: [], goal: 'em_carry',
+    hints: ['スイッチ オン で クリップ を つけて、でんじしゃく ごと はこ へ はこぼう。', 'はこ の うえ で スイッチ を オフ に すると はなれる よ。'],
+    explain: { kid: 'でんき を つけたり けしたり して、すきな ところ で はなせる のが でんじしゃく の べんりな ところ だね。', adv: 'クレーンで鉄くずを運ぶ電磁石も、電流のオン・オフで鉄をつかんだり離したりしています。' }, rewardStars: 3 },
+  { id: 'EM05', labId: 'electricity', title: 'ほういじしん の はり を ぎゃく に しよう', icon: '🧭', aim: 'はり の むき を ぎゃく に しよう', rule: 'でんじしゃく と ほういじしん は うごかせない',
+    description: 'でんじしゃく の そば の ほういじしん。はり が いま と ぎゃく を むく ように しよう！',
+    setup: () => [I('bat', 'battery', 0.08, 0.21), I('coil', 'coil', 0.13, 0.10), I('cmp', 'compass', 0.195, 0.10)],
+    connections: () => [C('bat', 'pos', 'coil', 'a'), C('coil', 'b', 'bat', 'neg')], locked: ['coil', 'cmp'], palette: ['battery', 'switch'], goal: 'em_reverse',
+    hints: ['でんき の ながれる むき を ぎゃく に すると どう なる かな？', 'でんせん を はずして、でんち の ＋ と － を いれかえて つなぎなおして みよう。'],
+    explain: { kid: 'でんき の むき を ぎゃく に すると、でんじしゃく の N と S が いれかわる んだね。', adv: '電磁石の極は電流の向きで決まります（右ねじの法則）。' }, rewardStars: 3 },
+  { id: 'EM06', labId: 'electricity', title: 'とおく の クリップ を ひきよせよう', icon: '💪', aim: 'とおく の クリップ を ひきよせよう', rule: 'でんじしゃく と クリップ は うごかせない',
+    description: 'でんじしゃく から すこし はなれた クリップ。いまの でんじしゃく では とどかない。つよく して ひきよせよう！',
+    setup: () => [I('bat', 'battery', 0.06, 0.21), I('coil', 'coil', 0.12, 0.12), I('far', 'clip', 0.194, 0.12)],
+    connections: () => [C('bat', 'pos', 'coil', 'a'), C('coil', 'b', 'bat', 'neg')], locked: ['coil', 'far'], palette: ['battery', 'switch'], goal: 'em_far',
+    hints: ['いまの ままでは ちから が たりない みたい。', 'でんじしゃく を えらぶ と「まきかず」を かえられる よ。', 'でんち を ふやして ちょくれつ に つないで みよう。'],
+    explain: { kid: 'まきかず を ふやしたり、でんち を ふやして でんき を たくさん ながしたり すると、でんじしゃく は つよく なるね。', adv: '電磁石の強さは「巻数×電流」に比例します。巻数を2倍にすると約2倍、電池を直列にして電流を増やしても強くなります。' }, rewardStars: 3 },
 ];
 
 function observeHTML(sess) {
@@ -289,6 +442,6 @@ function observeHTML(sess) {
 
 export default {
   id: 'electricity', name: 'でんき の けんきゅうしつ', short: 'でんき', color: '#e0a020', bg: '#fff3d0', desk: DESK, deskStyle: 'board',
-  instruments: INST, palette: ['battery', 'bulb', 'switch', 'stand', ...SAMPLES], experiments, missions, discoveries, conditions, createSim, observeHTML, portWorld,
-  freeTools: [{ id: 'flow', label: 'でんき の ながれ を みる（せつめい よう の しるし）', def: true }], electrical: true,
+  instruments: INST, palette: ['battery', 'bulb', 'switch', 'stand', 'coil', 'clip', 'nail', 'compass', 'bar_magnet', ...SAMPLES], experiments, missions, discoveries, conditions, createSim, observeHTML, portWorld,
+  freeTools: [{ id: 'flow', label: 'でんき の ながれ を みる（せつめい よう の しるし）', def: true }, { id: 'field', label: 'さてつ（じば の むき）', def: false }], electrical: true,
 };

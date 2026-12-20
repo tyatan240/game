@@ -183,3 +183,7 @@ body.sci{background:#f3efff;overflow:hidden}
 .obsgrid{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));margin-top:0}
 .obsgrid img{width:52px;height:30px;object-fit:contain}
 @media (orientation:portrait){.xmsg{max-height:40vh}}
+.ipar{display:flex;align-items:center;gap:6px;margin:6px 0 2px;flex-wrap:wrap}
+.ipar span{font-size:12px;font-weight:800;color:#a08f8f}
+.ipar button{border:0;border-radius:12px;padding:6px 12px;font:inherit;font-weight:800;font-size:14px;background:#f5f0fb;color:#6a5a8a;box-shadow:0 2px 0 #e1d6f0}
+.ipar button.on{background:#ffd34f;color:#6a4a00;box-shadow:0 2px 0 #d8a820}

@@ -167,3 +167,31 @@ export const MARK = {
   lit: svg('0 0 24 24', bulb(12, 15, true, .7)),
   dark: svg('0 0 24 24', bulb(12, 15, false, .7)),
 };
+
+/* ---------- でんじしゃく ---------- */
+// コイル（中心 x,y）。on なら N・S の しるし（Nr：みぎ が N）
+function coilP(x, y, s = 1, on = false, Nr = true) {
+  let w = '';
+  for (let i = 1; i < 10; i++) w += `<path d="M${-18 + 36 * i / 10 - .8} -9 L${-18 + 36 * i / 10 + .8} 9" stroke="#a8642a" stroke-width="1.1" opacity=".8"/>`;
+  const tag = (cx, n) => `<g transform="translate(${cx} -12)"><circle r="5.5" fill="${n === 'N' ? '#ef5a5a' : '#4f86e8'}" stroke="#fff" stroke-width="1.2"/>${T(0, .3, n, '#fff', 6.5)}</g>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})">${on ? `<circle r="30" fill="#ffb060" opacity=".22"/>` : ''}<rect x="-27" y="-4.5" width="54" height="9" rx="2" fill="#a9b0ba" stroke="#5d6673" stroke-width="1"/><rect x="-30" y="-7" width="4" height="14" rx="1" fill="#8d96a3" stroke="#4d5663" stroke-width="1"/><rect x="-18" y="-9" width="36" height="18" rx="3" fill="#e7a15a" stroke="#a8642a" stroke-width="1.2"/>${w}${on ? tag(Nr ? 33 : -33, 'N') + tag(Nr ? -33 : 33, 'S') : ''}</g>`;
+}
+SCENE.E04 = svg('0 0 160 100', desk(160, 100, '#fff8e6', '#e8cf9a') + coilP(70, 40, 1.1, true, true) + clip(122, 36, 1) + clip(124, 46, 1, 15) + arrow(140, 30, 128, 34, '#f08a20', 2.2) + battery(46, 82, 1) + sw(110, 84, true) + wire('M70 82 H97') + wire('M123 84 H140 V58 H96 V52') + wire('M24 82 H14 V58 H48 V52'));
+SCENE.EM04 = svg('0 0 160 100', desk(160, 100, '#fff8e6', '#e8cf9a') + `<rect x="108" y="10" width="46" height="40" rx="6" fill="#ffd68c" opacity=".55" stroke="#d0902a" stroke-width="2" stroke-dasharray="5 4"/>` + T(131, 18, 'はこ', '#a8701a', 8) + clip(20, 22) + clip(24, 32, 1, 20) + clip(18, 42, 1, -15) + coilP(74, 30, .9, true, false) + clip(43, 30, .9, 90) + dash(96, 30, 118, 30) + arrow(112, 30, 122, 30, '#f08a20', 2.2) + noHand(22, 64, .8) + battery(60, 84, .9) + sw(118, 84, true));
+SCENE.EM05 = svg('0 0 160 100', desk(160, 100, '#fff8e6', '#e8cf9a') + coilP(64, 42, 1.1, true, true) + compass(124, 42, 16, 0) + `<path d="M106 18 a22 22 0 0 1 36 0" fill="none" stroke="#8a6ac8" stroke-width="2.4"/><path d="M142 18 l-1 -7 l-5 5z" fill="#8a6ac8"/>` + battery(64, 84, 1) + wire('M88 84 H96 V58 H82 V56') + wire('M40 84 H30 V58 H46 V56'));
+SCENE.EM06 = svg('0 0 160 100', desk(160, 100, '#fff8e6', '#e8cf9a') + coilP(56, 42, 1.1, true, true) + clip(130, 42, 1.1) + dash(122, 52, 100, 52) + arrow(104, 52, 96, 52, '#f08a20', 2.2) + T(80, 16, '100かい → 200かい', '#a8642a', 8) + battery(46, 84, .9) + battery(96, 84, .9) + T(126, 84, '＋1こ', '#3a8a4a', 9));
+SCENE.free_electricity = SCENE.free_electricity.replace('</svg>', `${coilP(40, 22, .55, false)}</svg>`);
+CHOICE.E04 = [
+  svg('0 0 100 70', coilP(38, 35, .9, true) + clip(78, 33, 1) + arrow(92, 46, 80, 46, '#3cae5a', 2.2)),
+  svg('0 0 100 70', coilP(34, 35, .9, true) + clip(80, 35, 1) + T(80, 52, '・・・', '#9a9aa8', 12)),
+  svg('0 0 100 70', coilP(34, 35, .9, false) + clip(80, 35, 1) + ques(80, 14, 8)),
+];
+CHECK.E04 = [
+  svg('0 0 100 70', coilP(36, 30, .9, false) + clip(76, 40, 1, 30) + arrow(66, 22, 82, 22, '#9a9aa8', 2) + T(50, 60, 'OFF', '#9a9aa8', 9)),
+  svg('0 0 100 70', coilP(40, 35, .9, true) + sparks(40, 35, 34, '#f08a20') + T(50, 62, 'OFF', '#9a9aa8', 9)),
+  svg('0 0 100 70', coilP(36, 35, .9, true) + clip(72, 35, 1) + T(50, 60, 'OFF', '#9a9aa8', 9)),
+];
+HOW.E04 = HB(coilP(46, 30, .85, false) + `<g opacity="0">${coilP(46, 30, .85, true)}<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.3;.32;.85;.87" dur="3s" repeatCount="indefinite"/></g>` + `<g>${anim('100 30;100 30;84 30;84 30;100 30', 3, '0;.32;.4;.85;1')}${clip(0, 0, .9)}</g>` + sw(30, 60, false) + `<g opacity="0">${sw(30, 60, true)}<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.3;.32;.85;.87" dur="3s" repeatCount="indefinite"/></g>` + tapAt(36, 62, 3), '#fffaf0');
+HOW.EM04 = HB(`<rect x="82" y="6" width="34" height="30" rx="5" fill="#ffd68c" opacity=".55" stroke="#d0902a" stroke-dasharray="4 3"/>` + `<g>${anim('34 46;34 46;84 20;84 20;34 46', 3.2)}${clip(-27, 0, .8, 90)}${coilP(0, 0, .6, true, false)}<g transform="translate(6 4)">${finger()}</g></g>`, '#fffaf0');
+HOW.EM05 = howWire();
+HOW.EM06 = HB(coilP(40, 30, .9, false) + `<g transform="translate(92 26)"><rect x="-20" y="-10" width="40" height="20" rx="8" fill="#ffd34f" stroke="#d8a820" stroke-width="1.5"/>${T(0, .5, '200', '#6a4a00', 9)}</g>` + tapAt(96, 30, 1.6) + battery(40, 60, .6) + `<g opacity="0">${battery(78, 60, .6)}<animate attributeName="opacity" values="0;0;1;1" keyTimes="0;.5;.55;1" dur="3.2s" repeatCount="indefinite"/></g>`, '#fffaf0');
