@@ -326,9 +326,17 @@ const choices = (cs, pics, x) => pics ? `<div class="pchoice pics">${cs.map((c, 
 const sceneBox = id => SCENE[id] ? `<div class="pscene">${SCENE[id]}</div>` : moko('normal');
 
 /* ---------- はじめて の じっけん の ながれ ---------- */
+// 1ねんせい にも わかる ように：まず あそびかた を みて あそぶ → できたら「わかった こと」→ たしかめ。
+// じょうきゅう（せってい）の とき だけ、さいしょ に よそう を する。
 function introExp() {
   const d = X.def;
   msg(d.question, false);
+  if (!adv()) {
+    const go = () => { closePop(); X.running = true; ctrl(); msg(d.guide, true, howPic()); sfx('tap'); };
+    pop(`${HOW[d.id] ? `<div class="pscene how">${HOW[d.id]}</div>` : sceneBox(d.id)}<div class="ptag play">まずは あそんで みよう</div><h3>${esc(d.title)}</h3><div class="ptxt">${esc(d.guide)}</div><div class="btns"><button class="big" data-x="play">あそぶ ▶</button></div>`, { play: go });
+    say('まずは あそんで みよう。' + d.guide);
+    return;
+  }
   pop(`${sceneBox(d.id)}<div class="ptag">よそう しよう</div><h3>${esc(d.predict.q)}</h3>${choices(d.predict.c, CHOICE[d.id], 'pred')}`,
     { pred: k => { X.pred = +k; Learn.predict(d.predict.c[k], null); closePop(); X.running = true; ctrl(); msg(d.guide, true, howPic()); sfx('tap'); } });
   say(d.predict.q);
@@ -336,9 +344,14 @@ function introExp() {
 function finishExp() {
   const d = X.def; let r = null; try { r = d.predict.result(X.sess); } catch (e) { }
   const ok = X.pred != null && r != null && X.pred === r;
-  Learn.predict(X.pred != null ? d.predict.c[X.pred] : null, r == null ? null : ok);
-  const rec = SCI.exps[d.id] = { ...(SCI.exps[d.id] || {}), done: true, at: SCI.exps[d.id]?.at || Date.now(), last: Date.now(), predict: X.pred, predictOk: r == null ? null : ok, tries: (SCI.exps[d.id]?.tries || 0) + 1 };
+  Learn.predict(X.pred != null ? d.predict.c[X.pred] : null, X.pred == null || r == null ? null : ok);
+  const rec = SCI.exps[d.id] = { ...(SCI.exps[d.id] || {}), done: true, at: SCI.exps[d.id]?.at || Date.now(), last: Date.now(), predict: X.pred, predictOk: X.pred == null || r == null ? null : ok, tries: (SCI.exps[d.id]?.tries || 0) + 1 };
   saveSci();
+  if (X.pred == null) {   // よそう なし：けっか の え と「わかった こと」
+    pop(`${moko('happy')}<h3>できた！ わかった こと</h3>${CHOICE[d.id] && r != null ? `<div class="pone">${CHOICE[d.id][r]}<b>${esc(d.predict.c[r])}</b></div>` : ''}
+      <div class="ptxt">${esc(d.explain.kid)}</div><div class="btns"><button class="big" data-x="tocheck">わかった か たしかめよう ▶</button></div>`, { tocheck: () => checkQ(rec) });
+    say('できた！ ' + d.explain.kid); sfx('ok'); return;
+  }
   const head = r == null ? 'じっけん できた ね！' : ok ? 'よそう どおり！ すごい！' : POS[Math.floor(Math.random() * POS.length)];
   pop(`${moko('happy')}<h3>${esc(head)}</h3>
     ${CHOICE[d.id] && X.pred != null && r != null ? `<div class="pvs"><div><span>よそう</span>${CHOICE[d.id][X.pred]}<b>${esc(d.predict.c[X.pred])}</b></div><i>▶</i><div class="res"><span>けっか</span>${CHOICE[d.id][r]}<b>${esc(d.predict.c[r])}</b></div></div>` : `${X.pred != null ? `<div class="pres"><span>よそう</span><b>${esc(d.predict.c[X.pred])}</b></div>` : ''}${r != null ? `<div class="pres res"><span>けっか</span><b>${esc(d.predict.c[r])}</b></div>` : ''}`}
@@ -348,7 +361,7 @@ function finishExp() {
 }
 function checkQ(rec) {
   const d = X.def, q = { ...d.check, iid: null }; let n = 0;
-  const show = () => pop(`<h3>🧪 たしかめ クイズ</h3><div class="ptxt">${esc(q.q)}</div>${choices(q.c, CHECK[d.id], 'ans')}`, {
+  const show = () => pop(`<h3>🧪 わかった かな？</h3><div class="ptxt">${esc(q.q)}</div>${choices(q.c, CHECK[d.id], 'ans')}`, {
     ans: k => {
       k = +k; n++; const good = k === q.a;
       Learn.check(q, X.lab.id, d.id, q.c[k], good, n);

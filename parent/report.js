@@ -263,7 +263,7 @@
     const pred = act.filter(x => P(x).predictOk != null), predOk = pred.filter(x => P(x).predictOk).length;
     const labs = {}; for (const x of act) labs[x.topic] = (labs[x.topic] || 0) + (x.activeMs || 0);
     let h = `<div class="subj"><h3>${SUBJ.rika}</h3><div class="row"><span>学習時間 <b>${fmtTime(tm)}</b></span><span>完了した実験 <b>${ids(exps, x => x.isCorrect)}種類</b></span><span>研究ミッション達成 <b>${ids(mis, x => x.isCorrect)} / ${ids(mis)}</b>（挑戦したもの）</span><span>発見した科学現象 <b>${disc}</b></span><span>自由研究 <b>${free.length}回</b></span></div>`;
-    h += `<div class="row"><span>条件を変えて試した回数 <b>${changes}回</b></span><span>ヒント <b>${hints}回</b></span><span>予想が結果と一致 <b>${predOk} / ${pred.length}</b></span><span>確認問題の初回正答率 <b>${pctTxt(cs.firstOk, cs.questions)}</b>（${cs.questions}問）</span></div>`;
+    h += `<div class="row"><span>条件を変えて試した回数 <b>${changes}回</b></span><span>ヒント <b>${hints}回</b></span>${pred.length ? `<span>予想が結果と一致 <b>${predOk} / ${pred.length}</b></span>` : ''}<span>確認問題の初回正答率 <b>${pctTxt(cs.firstOk, cs.questions)}</b>（${cs.questions}問）</span></div>`;
     h += Object.entries(labs).map(([k, ms]) => `<p class="muted" style="margin:2px 0">${esc(RIKA_LAB[k] || k)}：${fmtTime(ms)}</p>`).join('');
     const rec = act.slice().sort((x, y) => y.ts - x.ts).slice(0, 5);
     if (rec.length) h += `<p class="muted" style="margin:6px 0 2px">最近の研究活動</p><ul style="margin:0;padding-left:18px">${rec.map(x => `<li>${fmtDate(x.ts)} ${esc(RIKA_LAB[x.topic] || x.topic)}・${esc(RIKA_MODE[x.mode] || x.mode)}「${esc(x.questionText)}」${x.isCorrect ? '✔ 完了' : '（途中）'}${(P(x).discoveries || []).length ? ` 発見 ${(P(x).discoveries || []).length}` : ''}</li>`).join('')}</ul>`;

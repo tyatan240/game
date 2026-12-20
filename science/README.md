@@ -33,7 +33,7 @@ science/
     screen.js         共通の実験画面（Canvas・パレット・インスペクタ・操作・実験の流れ）
     home.js           研究所ホーム・研究室の部屋・保存した実験
     notebook.js       研究ノート・器具図鑑
-    pics.js           え（SVG）：カード と はじまり の え SCENE[id]、よそう の え CHOICE[id]、たしかめ の え CHECK[id]。え が ない id は もじ だけ で でる（新しい じっけん を 足したら ここ に え も 足す）
+    pics.js           え（SVG）：カード と はじまり の え SCENE[id]、よそう の え／わかった こと の けっか の え CHOICE[id]、あそびかた の うごく え HOW[id]、たしかめ の え CHECK[id]。え が ない id は もじ だけ で でる（新しい じっけん を 足したら ここ に え も 足す）
 ```
 物理計算（`physics.js`・`circuit.js`・`rigid.js`）は DOM を使わない純粋なモジュールで、Node からも読み込める。描画・入力（`screen.js`）にはミッション判定や物理法則を書かない。
 
@@ -67,7 +67,7 @@ localStorage と IndexedDB（DB `moko-science`、ストア `kv`）。2人目は 
 
 ## ⭐・学習記録
 - ⭐（`moko-math-v1` の `points` に足すだけ）：はじめての実験 2・新しい発見 2・ミッション初回 3・研究室の実験ぜんぶ 10・ミッションぜんぶ 10。`SCI.rewards` のキーで1回だけ。予想が外れても減らさない。
-- 学習記録（`LH`、subject `rika`、topic＝研究室id）：実験・ミッション・自由研究は mode `experiment`/`mission`/`free` の「活動」1件（`isCorrect`＝最後までできたか、`params` に予想・一致・条件変更回数・ヒント・器具・発見・開始/終了）。操作していた時間だけを `measuredMs` で渡す（30秒操作がなければ数えない）。確認問題は mode `check`（ふつうの問題として初回正答率に入る）。レポートは活動を正答率に入れない（`parent/report.js` の `isQ`・`rikaHTML`）。
+- 学習記録（`LH`、subject `rika`、topic＝研究室id）：実験・ミッション・自由研究は mode `experiment`/`mission`/`free` の「活動」1件（`isCorrect`＝最後までできたか、`params` に予想・一致（ふつうは 予想なし＝null。予想は ⚙️「くわしく」のみ）・条件変更回数・ヒント・器具・発見・開始/終了）。操作していた時間だけを `measuredMs` で渡す（30秒操作がなければ数えない）。確認問題は mode `check`（ふつうの問題として初回正答率に入る）。レポートは活動を正答率に入れない（`parent/report.js` の `isQ`・`rikaHTML`）。
 
 ## テスト
 `node tests/smoke.js` の「50. ふしぎな じっけんしつ」：磁石（鉄だけ引き寄せ・N-S 引力・S-S 斥力・距離・発散しない・方位磁針）、回路（オームの法則・開回路・直列・並列・電池2個）、E01 を端子タップで完了、⭐とノートが重複しない、Undo/Redo、EM03（直列ではクリアしない・並列でクリア）、自由研究の保存と再開、localStorage/IndexedDB、学習記録、ノート・図鑑・再現、保護者レポート。テスト用の入口：`window.__sci`（`SCI`・`X`＝いまの実験画面）。
