@@ -35,7 +35,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
   const pts = p => p.evaluate(() => JSON.parse(localStorage.getItem('moko-math-v1') || '{}').points || 0);
 
   console.log('1. どの ページも エラーなく ひらく');
-  for (const u of ['index.html', 'sansu/index.html', 'kokugo/index.html', 'program/index.html', 'eigo/index.html', 'abc/index.html', 'machi/index.html', 'dungeon/index.html', 'oekaki/index.html', 'chizu/index.html']) {
+  for (const u of ['index.html', 'sansu/index.html', 'kokugo/index.html', 'program/index.html', 'eigo/index.html', 'abc/index.html', 'machi/index.html', 'dungeon/index.html', 'oekaki/index.html', 'chizu/index.html', 'science/index.html']) {
     const p = await page(); await p.goto(B + u); await p.waitForTimeout(500);
     ok(p.errs.length === 0, `${u} ${p.errs.join(' / ')}`); await p.context().close();
   }
@@ -2782,6 +2782,199 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.click('#tabFree'); await p.click('#mErase');
     const t = await p.evaluate(() => __build.toScreen(2.5, 2, 10.5)); await p.touchscreen.tap(t.x, t.y); await p.touchscreen.tap(t.x, t.y);
     ok(!/2:1:10:wood/.test(await W()) && await p.isVisible('#palette'), 'ロボの たてものを てで なおせる');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
+    await ctx.close();
+  }
+
+  console.log('50. ふしぎな じっけんしつ（science/）');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }); const p = await ctx.newPage(); p.errs = [];
+    p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(B + 'index.html'); await p.waitForTimeout(400);
+    await p.evaluate(() => { closePop(); S.points = 100; save(); go('study'); });
+    ok(await p.locator('a.study[href="science/index.html"]').count() === 1, 'おべんきょう に「ふしぎな じっけんしつ」の カード');
+    const math0 = await p.evaluate(() => localStorage.getItem('moko-math-v1'));
+    // こわれた データ が あっても ほかの へや の データ は そのまま
+    await p.evaluate(() => localStorage.setItem('moko-science-v1', '{こわれた'));
+    await p.goto(B + 'science/index.html'); await p.waitForSelector('body[data-ready="1"]');
+    ok(await p.locator('.room').count() === 7 && await p.locator('.room.soon').count() === 5, 'けんきゅうじょ：けんきゅうしつ 7つ（じしゃく・でんき が あそべる）');
+    ok(JSON.parse(await p.evaluate(() => localStorage.getItem('moko-math-v1'))).points === JSON.parse(math0).points, 'こわれた じっけんしつ の データ で おうち の データ は かわらない');
+    // ぶつり：じしゃく
+    const mag = await p.evaluate(async () => {
+      const lab = (await import('./js/labs/magnet/index.js')).default;
+      const mk = def => { const sess = { def, obs: [], keys: new Set(), emit(o) { if (this.keys.has(o.key)) return; this.keys.add(o.key); this.obs.push(o); } }; sess.ws = { instances: def.setup() }; sess.origin = Object.fromEntries(sess.ws.instances.map(i => [i.instanceId, { ...i.position }])); sess.sim = lab.createSim(sess); return sess; };
+      const run = (s, sec, f) => { for (let t = 0; t < sec; t += 1 / 480) { f && f(t); s.sim.step(1 / 480); } };
+      const L = (a, b, t) => a + (b - a) * Math.min(1, t), r = {};
+      for (const id of ['s1', 's3', 's4', 's5']) {
+        const s = mk(lab.experiments[0]); s.ws.instances = s.ws.instances.filter(i => i.instanceId === 'mag' || i.instanceId === id); s.sim.reset();
+        const e = s.sim.entry(id), tx = e.body.x - e.def.shape.w / 2000 - 0.041, ty = e.body.y, m = s.sim.entry('mag'), x0 = m.body.x, y0 = m.body.y;
+        run(s, 0.5, t => s.sim.setDrag('mag', L(x0, tx - 0.03, t * 2), L(y0, ty, t * 2))); run(s, 1.5, t => s.sim.setDrag('mag', L(tx - 0.03, tx, t), ty));
+        r[e.def.id] = s.obs.some(o => o.t === 'sample' && o.pulled);
+      }
+      // N-S は ひきあう・S-S は しりぞけあう
+      let s = mk(lab.experiments[1]); run(s, 2, t => s.sim.setDrag('m1', 0.09 + Math.min(t, 1.5) * 0.06, 0.15)); r.attract = s.obs.some(o => o.key === 'pair:attract:N-S');
+      s = mk(lab.experiments[1]); s.ws.instances[0].rotation = Math.PI; s.sim.reset(); run(s, 2, t => s.sim.setDrag('m1', 0.09 + Math.min(t, 1.5) * 0.06, 0.15)); r.repel = s.obs.some(o => o.key === 'pair:repel:S-S') && s.sim.entry('m2').body.x > 0.26;
+      // とおい と ちから が よわい（2cm と 6cm）
+      s = mk(lab.experiments[0]); const P = (await import('./js/labs/magnet/physics.js'));
+      const poles = P.polesOf(s.sim.entry('mag')); const B = d => Math.hypot(...Object.values(P.fieldAt(0.17 + 0.033 + d, 0.235, poles, false)));
+      r.dist = B(0.02) > B(0.06) * 5;
+      // かさねても はっさん しない
+      s = mk(lab.experiments[1]); s.ws.instances[1].position = { x: 0.09, y: 0.15 }; s.sim.reset(); run(s, 1); r.finite = s.sim.entries.every(e => Number.isFinite(e.body.x) && Number.isFinite(e.body.y));
+      // ほういじしん は じしゃく の ほう を むく
+      s = mk(lab.experiments[1]); s.ws.instances.push({ instanceId: 'cp', instrumentId: 'compass', position: { x: 0.17, y: 0.15 }, rotation: 0, parameters: {}, state: {} }); s.sim.reset(); run(s, 2);
+      const nd = s.ws.instances.find(i => i.instanceId === 'cp').state.needle; r.compass = Math.abs(Math.cos(nd)) > 0.8;
+      return r;
+    });
+    ok(mag.nail && !mag.copper_plate && !mag.aluminum_plate && !mag.wood_block, 'じしゃく：てつ は ひきよせられ、どう・アルミ・き は うごかない ' + JSON.stringify(mag));
+    ok(mag.attract && mag.repel, 'じしゃく：N と S は ひきあい、S と S は しりぞけあう');
+    ok(mag.dist && mag.finite && mag.compass, 'じしゃく：はなれる と よわい・かさねても はっさん しない・ほういじしん が じば を さす');
+    // ぶつり：でんき
+    const el = await p.evaluate(async () => {
+      const { solveCircuit } = await import('./js/labs/electricity/circuit.js');
+      const bat = (id, V = 1.5) => ({ id, kind: 'bat', pos: id + ':p', neg: id + ':n', V, r: 0.3 }), R = (id, a, b, r) => ({ id, kind: 'R', a, b, R: r });
+      const I1 = solveCircuit([bat('b'), R('L', 'L:a', 'L:b', 5), R('w1', 'b:p', 'L:a', .02), R('w2', 'L:b', 'b:n', .02)]).cur.get('L');
+      const I0 = solveCircuit([bat('b'), R('L', 'L:a', 'L:b', 5), R('w1', 'b:p', 'L:a', .02)]).cur.get('L');
+      const ser = solveCircuit([bat('b'), R('L', 'L:a', 'L:b', 5), R('M', 'M:a', 'M:b', 5), R('w1', 'b:p', 'L:a', .02), R('w2', 'L:b', 'M:a', .02), R('w3', 'M:b', 'b:n', .02)]);
+      const par = solveCircuit([bat('b'), R('L', 'L:a', 'L:b', 5), R('M', 'M:a', 'M:b', 5), R('w1', 'b:p', 'L:a', .02), R('w2', 'L:b', 'b:n', .02), R('w3', 'b:p', 'M:a', .02), R('w4', 'M:b', 'b:n', .02)]);
+      const two = solveCircuit([bat('b'), bat('c'), R('L', 'L:a', 'L:b', 5), R('w1', 'c:p', 'L:a', .02), R('w2', 'b:p', 'c:n', .02), R('w3', 'L:b', 'b:n', .02)]).cur.get('L');
+      const near = (a, b) => Math.abs(a - b) < 1e-3;
+      return { closed: near(I1, 1.5 / 5.34), open: Math.abs(I0) < 1e-6, series: near(ser.cur.get('L'), 1.5 / 10.36) && near(ser.cur.get('M'), ser.cur.get('L')), parallel: near(par.cur.get('L'), par.cur.get('M')) && near(par.cur.get('b'), par.cur.get('L') * 2), two: near(two, 3 / 5.66) };
+    });
+    ok(el.closed && el.open, 'でんき：とじた かいろ で でんりゅう（オームの ほうそく）・ひらいた かいろ は 0 ' + JSON.stringify(el));
+    ok(el.series && el.parallel && el.two, 'でんき：ちょくれつ・へいれつ・でんち 2こ の でんりゅう が ただしい');
+    // でんじしゃく：かいろ の でんりゅう → じきょく → クリップ が うごく（でんき と じしゃく の けいさん が つながる）
+    const em = await p.evaluate(async () => {
+      const lab = (await import('./js/labs/electricity/index.js')).default;
+      const mk = def => { const sess = { def, obs: [], keys: new Set(), origin: {}, emit(o) { if (this.keys.has(o.key)) return; this.keys.add(o.key); this.obs.push(o); }, toast() { } }; sess.ws = { instances: def.setup(), connections: def.connections ? def.connections() : [] }; for (const i of sess.ws.instances) sess.origin[i.instanceId] = { ...i.position }; sess.wsObj = { setState(id, k, v) { sess.ws.instances.find(i => i.instanceId === id).state[k] = v; } }; sess.sim = lab.createSim(sess); return sess; };
+      const run = (s, sec) => { for (let t = 0; t < sec; t += 1 / 480) s.sim.step(1 / 480); };
+      const goal = (s) => lab.conditions[s.def.goal](s).done, has = (s, t) => s.obs.some(o => o.t === t), find = (s, id) => s.ws.instances.find(i => i.instanceId === id);
+      const r = {};
+      let s = mk(lab.experiments.find(e => e.id === 'E04')); run(s, 1); r.offStill = !has(s, 'em_pull') && Math.abs(s.sim.res('coil').q || 0) < 0.01;
+      s.sim.onTap(find(s, 'sw')); run(s, 1.5); r.onPull = has(s, 'em_pull') && Math.abs(s.sim.res('coil').q) > 20;
+      s.sim.onTap(find(s, 'sw')); run(s, 0.3); r.e04 = has(s, 'em_off') && goal(s);
+      s = mk(lab.missions.find(m => m.id === 'EM06')); run(s, 2); r.far100 = !goal(s);
+      find(s, 'coil').parameters.turns = 200; s.sim.update('param'); run(s, 2); r.far200 = goal(s) && has(s, 'em_strong');
+      s = mk(lab.missions.find(m => m.id === 'EM06')); s.ws.instances.push({ instanceId: 'b2', instrumentId: 'battery', position: { x: 0.15, y: 0.21 }, rotation: 0, parameters: {}, state: {} });
+      s.ws.connections = [{ id: 'x1', from: { instanceId: 'bat', portId: 'pos' }, to: { instanceId: 'b2', portId: 'neg' } }, { id: 'x2', from: { instanceId: 'b2', portId: 'pos' }, to: { instanceId: 'coil', portId: 'a' } }, { id: 'x3', from: { instanceId: 'coil', portId: 'b' }, to: { instanceId: 'bat', portId: 'neg' } }];
+      s.sim.reset(); run(s, 2); r.far2bat = goal(s);
+      s = mk(lab.missions.find(m => m.id === 'EM05')); run(s, 2); const n1 = find(s, 'cmp').state.needle;
+      s.ws.connections = [{ id: 'y1', from: { instanceId: 'bat', portId: 'pos' }, to: { instanceId: 'coil', portId: 'b' } }, { id: 'y2', from: { instanceId: 'coil', portId: 'a' }, to: { instanceId: 'bat', portId: 'neg' } }];
+      s.sim.update('connect'); run(s, 2); const n2 = find(s, 'cmp').state.needle; r.reverse = goal(s) && Math.abs(Math.cos(n1 - n2) + 1) < 0.2;
+      // でんき だけ の とき は いままで どおり（まいフレーム うごかない）
+      s = mk(lab.experiments.find(e => e.id === 'E01')); r.plainNotRT = !s.sim.realtime;
+      return r;
+    });
+    // LED・けんりゅうけい・でんあつけい：ダイオード の むき・でんあつ が たりない・でんりゅう を くらべる・でんあつ の たしざん
+    const led = await p.evaluate(async () => {
+      const lab = (await import('./js/labs/electricity/index.js')).default;
+      const mk = def => { const sess = { def, obs: [], keys: new Set(), origin: {}, emit(o) { if (this.keys.has(o.key)) return; this.keys.add(o.key); this.obs.push(o); }, toast() { } }; sess.ws = { instances: def.setup(), connections: def.connections ? def.connections() : [] }; sess.wsObj = { setState(id, k, v) { sess.ws.instances.find(i => i.instanceId === id).state[k] = v; } }; sess.sim = lab.createSim(sess); return sess; };
+      const goal = s => lab.conditions[s.def.goal](s).done, C = (id, a, pa, b, pb) => ({ id, from: { instanceId: a, portId: pa }, to: { instanceId: b, portId: pb } });
+      const flip = (s, id, [p, q]) => { for (const c of s.ws.connections) for (const e of [c.from, c.to]) if (e.instanceId === id) e.portId = e.portId === p ? q : e.portId === q ? p : e.portId; s.sim.update('flip'); };
+      const add = (s, id, k) => s.ws.instances.push({ instanceId: id, instrumentId: k, position: { x: 0.1, y: 0.1 }, rotation: 0, parameters: {}, state: {} });
+      const r = {};
+      let s = mk(lab.experiments.find(e => e.id === 'E05')); r.revDark = Math.abs(s.sim.res('L').I) < 1e-6 && !goal(s);
+      flip(s, 'L', ['a', 'k']); r.fwdLit = s.sim.res('L').I > 0.015 && s.sim.res('L').I < 0.03 && goal(s);
+      s = mk(lab.experiments.find(e => e.id === 'E06')); const g1 = s.sim.res('G').I; flip(s, 'bat', ['pos', 'neg']); r.galv = g1 > 0.2 && s.sim.res('G').I < -0.2 && goal(s);
+      s = mk(lab.missions.find(m => m.id === 'EM08')); r.oneBat = s.sim.res('L').I < 1e-6 && s.obs.some(o => o.t === 'led_low');
+      add(s, 'b2', 'battery'); s.ws.connections = [C('x', 'bat', 'pos', 'b2', 'neg'), C('y', 'b2', 'pos', 'L', 'a'), C('z', 'L', 'k', 'bat', 'neg')]; s.sim.update('connect'); r.twoBat = goal(s);
+      s = mk(lab.missions.find(m => m.id === 'EM07')); s.ws.connections.push(C('a', 'b2', 'pos', 'G', 'a'), C('b', 'G', 'b', 'L', 'a'), C('c', 'L', 'k', 'b1', 'neg')); s.sim.update('connect');
+      s.ws.connections = [s.ws.connections[0], C('a', 'b2', 'pos', 'G', 'a'), C('b', 'G', 'b', 'B', 'a'), C('c', 'B', 'b', 'b1', 'neg')]; s.sim.update('connect'); r.compare = goal(s) && s.sim.res('G').I > 10 * s.obs.find(o => o.t === 'meter_led').I;
+      s = mk(lab.missions.find(m => m.id === 'EM09')); s.ws.connections = [C('a', 'b1', 'pos', 'V', 'a'), C('b', 'V', 'b', 'b1', 'neg')]; s.sim.update('connect'); const v1 = s.sim.res('V').V;
+      s.ws.connections = [C('s', 'b1', 'pos', 'b2', 'neg'), C('a', 'b2', 'pos', 'V', 'a'), C('b', 'V', 'b', 'b1', 'neg')]; s.sim.update('connect'); r.volt = Math.abs(v1 - 1.5) < 0.05 && Math.abs(s.sim.res('V').V - 3) < 0.05 && goal(s);
+      s = mk(lab.missions.find(m => m.id === 'EM08')); for (const k of ['b2', 'b3', 'b4']) add(s, k, 'battery');
+      s.ws.connections = [C('1', 'bat', 'pos', 'b2', 'neg'), C('2', 'b2', 'pos', 'b3', 'neg'), C('3', 'b3', 'pos', 'b4', 'neg'), C('4', 'b4', 'pos', 'L', 'a'), C('5', 'L', 'k', 'bat', 'neg')]; s.sim.update('connect'); r.burn = s.ws.instances.find(i => i.instanceId === 'L').state.broken === true;
+      return r;
+    });
+    // モーター：まわる・むき・はやい（でんち ちょくれつ）・ゆっくり（でんきゅう を ちょくれつ）
+    const mot = await p.evaluate(async () => {
+      const lab = (await import('./js/labs/electricity/index.js')).default;
+      const mk = def => { const sess = { def, obs: [], keys: new Set(), origin: {}, emit(o) { if (this.keys.has(o.key)) return; this.keys.add(o.key); this.obs.push(o); }, toast() { } }; sess.ws = { instances: def.setup(), connections: def.connections ? def.connections() : [] }; sess.wsObj = { setState(id, k, v) { sess.ws.instances.find(i => i.instanceId === id).state[k] = v; } }; sess.sim = lab.createSim(sess); return sess; };
+      const goal = s => lab.conditions[s.def.goal](s).done, C = (id, a, pa, b, pb) => ({ id, from: { instanceId: a, portId: pa }, to: { instanceId: b, portId: pb } });
+      const add = (s, id, k) => s.ws.instances.push({ instanceId: id, instrumentId: k, position: { x: 0.1, y: 0.1 }, rotation: 0, parameters: {}, state: {} });
+      const r = {};
+      let s = mk(lab.experiments.find(e => e.id === 'E07')); r.off = Math.abs(s.sim.res('M').I) < 1e-6;
+      s.sim.onTap(s.ws.instances.find(i => i.instanceId === 'sw')); const i1 = s.sim.res('M').I; r.spin = Math.abs(i1) > 0.3 && !goal(s);
+      for (const c of s.ws.connections) for (const e of [c.from, c.to]) if (e.instanceId === 'bat') e.portId = e.portId === 'pos' ? 'neg' : 'pos'; s.sim.update('flip'); r.rev = s.sim.res('M').I * i1 < 0 && goal(s);
+      s = mk(lab.missions.find(m => m.id === 'EM10')); r.notFast = !goal(s); add(s, 'b2', 'battery'); s.ws.connections = [C('1', 'bat', 'pos', 'b2', 'neg'), C('2', 'b2', 'pos', 'M', 'b'), C('3', 'M', 'a', 'bat', 'neg')]; s.sim.update('connect'); r.fast = goal(s);
+      s = mk(lab.missions.find(m => m.id === 'EM11')); r.notSlow = !goal(s); add(s, 'L', 'bulb'); s.ws.connections = [C('1', 'b1', 'pos', 'b2', 'neg'), C('2', 'b2', 'pos', 'L', 'a'), C('4', 'L', 'b', 'M', 'b'), C('3', 'M', 'a', 'b1', 'neg')]; s.sim.update('connect'); r.slow = goal(s);
+      return r;
+    });
+    ok(Object.values(mot).every(Boolean), 'モーター：スイッチ で まわる・でんち の むき で ぎゃく・ちょくれつ で はやく・でんきゅう で ゆっくり ' + JSON.stringify(mot));
+    ok(Object.values(led).every(Boolean), 'LED：むき・でんち 1こ では ひからない・けんりゅうけい の むき・でんりゅう くらべ・でんあつ の たしざん・きれる ' + JSON.stringify(led));
+    ok(Object.values(em).every(Boolean), 'でんじしゃく：オン で クリップ が つく・オフ で はなれる・まきかず／でんち で つよく・むき で N と S が いれかわる ' + JSON.stringify(em));
+    // E01：たんし を タップ して つなぐ → ひかる → ⭐ と はっけん
+    // え で わかる：へや は え の カード、よそう は え の ボタン、ミッション は え と やること
+    await p.goto(B + 'science/index.html#lab=magnet'); await p.waitForSelector('.pcard');
+    ok(await p.evaluate(() => document.querySelectorAll('.pcard .pimg svg').length === 6 && !document.querySelector('.lcard small')), 'じしゃく の へや：じっけん・ミッション・じゆう けんきゅう が え の カード');
+    await p.goto(B + 'science/index.html#mis=MM01'); await p.waitForSelector('#ov .pscene svg');
+    ok(await p.locator('#ov .paim span').count() === 2, 'ミッション の はじまり：え ＋ やること ＋ さわれない もの');
+    await p.click('#ov [data-x=go]'); ok(await p.locator('#xside.how svg').count() === 1, 'じっけん ちゅう は やりかた の え（うごく）');
+    await p.goto(B + 'science/index.html#exp=E01'); await p.waitForSelector('#ov [data-x=pred]'); ok(await p.locator('#ov .picb svg').count() === 3, 'よそう は え の ボタン'); await p.click('#ov [data-x=pred][data-a="0"]');
+    const port = (id, pt) => p.evaluate(([id, pt]) => { const X = __sci.X, i = X.sess.wsObj.inst(id), d = X.lab.instruments[i.instrumentId], w = X.lab.portWorld(i, d.ports.find(q => q.id === pt)), q = X.V.toPx(w.x, w.y), r = X.cv.getBoundingClientRect(); return { x: q.x + r.left, y: q.y + r.top }; }, [id, pt]);
+    const tapP = async (a, b) => { const A = await port(...a), C = await port(...b); await p.mouse.click(A.x, A.y); await p.mouse.click(C.x, C.y); };
+    await tapP(['bat', 'pos'], ['bulb', 'a']);
+    ok(await p.evaluate(() => __sci.X.sim.lit().length === 0 && __sci.X.sess.ws.connections.length === 1), '1ぽん では ひからない');
+    await tapP(['bulb', 'b'], ['bat', 'neg']);
+    await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 5000 });
+    ok(/ちがった|はっけん|だいじ|ためして/.test(await p.textContent('#ov')), 'よそう が はずれても まえむき な ことば');
+    await p.click('#ov [data-x=tocheck]'); await p.click('#ov [data-x=ans][data-a="0"]'); await p.click('#ov [data-x=todone]');
+    const st1 = await p.evaluate(() => ({ pts: S.points, e: __sci.SCI.exps.E01, d: Object.keys(__sci.SCI.disc) }));
+    ok(st1.pts === 104 && st1.e.done && st1.e.predictOk === false && st1.e.checkOk === false && st1.d.includes('el_closed'), 'クリアで ⭐（じっけん 2・はっけん 2）・よそう と りかい は べつ に きろく ' + JSON.stringify(st1));
+    await p.click('#ov [data-x=golab]'); await p.waitForTimeout(200);
+    // もういちど やっても ⭐ は ふえない
+    await p.goto(B + 'science/index.html#exp=E01'); await p.waitForSelector('#ov [data-x=pred]'); await p.click('#ov [data-x=pred][data-a="1"]');
+    await tapP(['bat', 'pos'], ['bulb', 'a']); await tapP(['bulb', 'b'], ['bat', 'neg']); await p.waitForSelector('#ov [data-x=tocheck]'); await p.click('#ov [data-x=tocheck]'); await p.click('#ov [data-x=ans][data-a="1"]'); await p.click('#ov [data-x=todone]');
+    ok(await p.evaluate(() => S.points) === 104 && Object.keys(await p.evaluate(() => __sci.SCI.disc)).length === 1, 'おなじ じっけん・はっけん で ⭐ は ふえない');
+    // もどす・すすむ
+    await p.click('#ov [data-x=stay]');
+    await p.click('[data-x=undo]'); ok(await p.evaluate(() => __sci.X.sess.ws.connections.length === 1), 'もどす（Undo）');
+    await p.click('[data-x=redo]'); ok(await p.evaluate(() => __sci.X.sess.ws.connections.length === 2), 'すすむ（Redo）');
+    // ミッション EM03：へいれつ は クリア、ちょくれつ は クリア しない（こたえ は ひとつ じゃ ない）
+    await p.goto(B + 'science/index.html#mis=EM03'); await p.waitForSelector('#ov [data-x=go]'); await p.click('#ov [data-x=go]');
+    await tapP(['bat', 'pos'], ['L1', 'a']); await tapP(['L1', 'b'], ['L2', 'a']); await tapP(['L2', 'b'], ['bat', 'neg']); await p.waitForTimeout(700);
+    ok(await p.evaluate(() => !__sci.SCI.missions.EM03 && __sci.X.sess.obs.some(o => o.t === 'series')), 'ちょくれつ では ミッション に ならない（シミュレーション で はんてい）');
+    await p.evaluate(() => { const W = __sci.X.sess.wsObj; for (const c of W.ws.connections.slice()) W.disconnect(c.id); });
+    await tapP(['bat', 'pos'], ['L1', 'a']); await tapP(['L1', 'b'], ['bat', 'neg']); await tapP(['L2', 'a'], ['L1', 'a']); await tapP(['L2', 'b'], ['L1', 'b']);
+    await p.waitForSelector('#ov [data-x=golab]', { timeout: 5000 });
+    { const r = await p.evaluate(() => ({ done: !!(__sci.SCI.missions.EM03 && __sci.SCI.missions.EM03.done), pts: S.points, rw: Object.keys(__sci.SCI.rewards) })); ok(r.done && r.pts === 104 + 2 + 3 + 2 && r.rw.includes('disc:el_series_bulb') && r.rw.includes('disc:el_parallel_bulb'), 'へいれつ で ミッション クリア（⭐3）＋ はっけん（ちょくれつ・へいれつ ⭐2ずつ） ' + JSON.stringify(r)); }
+    await p.click('#ov [data-x=golab]');
+    // じゆう けんきゅう：おいて・ほぞん → ひらきなおす
+    await p.click('[data-h=free][data-a=electricity]'); await p.waitForTimeout(300);
+    await p.click('[data-x=add][data-a=battery]'); await p.click('[data-x=add][data-a=bulb]'); await p.click('[data-x=add][data-a=switch]');
+    ok(await p.evaluate(() => __sci.X.sess.ws.instances.length === 3), 'どうぐ を おける');
+    await p.click('[data-x=save]'); await p.fill('#fname', 'テスト かいろ'); await p.click('#ov [data-x=sv]');
+    await p.click('[data-x=back]'); await p.waitForTimeout(200);
+    ok(await p.locator('.srow').count() === 1 && /テスト かいろ/.test(await p.textContent('.slist')), 'ほぞん した じっけん が でる');
+    await p.click('.sopen'); await p.waitForTimeout(300);
+    ok(await p.evaluate(() => __sci.X.sess.ws.instances.length === 3 && __sci.X.kind === 'free'), 'ほぞん した じっけん を ひらける');
+    // ほぞん：localStorage と IndexedDB
+    await p.waitForTimeout(300);
+    const saved = await p.evaluate(() => new Promise(ok => { const q = indexedDB.open('moko-science', 1); q.onsuccess = () => { const r = q.result.transaction('kv').objectStore('kv').get('moko-science-v1'); r.onsuccess = () => ok({ idb: r.result && r.result.free.length, ls: JSON.parse(localStorage.getItem('moko-science-v1')).exps.E01.done }); }; }));
+    ok(saved.idb === 1 && saved.ls === true, 'localStorage と IndexedDB の りょうほう に ほぞん');
+    await p.reload(); await p.waitForSelector('body[data-ready="1"]');
+    ok(await p.evaluate(() => __sci.SCI.exps.E01.done && __sci.SCI.missions.EM03.done), 'よみこみなおしても のこる');
+    // 学習きろく：じっけん（かつどう）と たしかめ（もんだい）を わける
+    await p.goto(B + 'science/index.html'); await p.waitForSelector('body[data-ready="1"]');
+    const lh = await p.evaluate(async () => { await LH.flushed(); const a = await LH.getAttempts({ subject: 'rika' }); return { exp: a.filter(x => x.mode === 'experiment' && x.isCorrect).length, chk: a.filter(x => x.mode === 'check').length, mis: a.filter(x => x.mode === 'mission' && x.isCorrect).length, pr: a.find(x => x.mode === 'experiment') && a.find(x => x.mode === 'experiment').params.predict }; });
+    ok(lh.exp >= 2 && lh.chk >= 2 && lh.mis >= 1 && lh.pr, '学習きろく：subject rika（じっけん・ミッション・たしかめ）' + JSON.stringify(lh));
+    // ノート・ずかん
+    await p.click('[data-h=notebook]'); ok(await p.locator('.dcard:not(.sil)').count() >= 2 && await p.locator('.dcard.sil').count() > 5, 'けんきゅう ノート：みつけた もの と ？？？');
+    await p.click('.dcard:not(.sil) >> nth=0'); ok(/けっか/.test(await p.textContent('.dpage')) && await p.isVisible('[data-h=replay]'), 'はっけん の ページ（けっか・もういちど ためす）');
+    await p.click('[data-h=replay]'); await p.waitForTimeout(300); ok(await p.evaluate(() => __sci.X && __sci.X.kind === 'free' && __sci.X.sess.ws.instances.length >= 2), 'はっけん した じっけん を さいげん');
+    await p.click('[data-x=back]'); await p.waitForTimeout(200); await p.click('[data-h=home]'); await p.click('[data-h=zukan]');
+    ok(await p.locator('.zcard').count() >= 20, 'どうぐ ずかん');
+    // ほごしゃ レポート
+    await p.goto(B + 'index.html'); await p.waitForTimeout(400); await p.evaluate(() => { closePop(); sessionStorage.setItem('moko-parent-ok', Date.now()); });
+    await p.goto(B + 'parent/index.html'); await p.waitForSelector('#report:not([hidden]) .kpis');
+    ok(/理科（実験室）/.test(await p.textContent('#report')) && /完了した実験/.test(await p.textContent('#report')), '保護者レポート に 理科（実験・確認問題 を わける）');
+    await p.goto(B + 'science/index.html#exp=E04'); await p.waitForSelector('#ov [data-x=pred]'); await p.click('#ov [data-x=pred][data-a="0"]'); await p.waitForTimeout(300);
+    { const sw = await p.evaluate(() => { const X = __sci.X, i = X.sess.ws.instances.find(i => i.instanceId === 'sw'), q = X.V.toPx(i.position.x, i.position.y), c = X.cv.getBoundingClientRect(); return { x: c.left + q.x, y: c.top + q.y }; }); await p.mouse.click(sw.x, sw.y); }
+    await p.waitForTimeout(1500);
+    ok(await p.evaluate(() => __sci.X.sess.obs.some(o => o.t === 'em_pull') && !!__sci.SCI.disc.em_make && document.querySelector('[data-x=run]') !== null), 'でんじしゃく の じっけん：スイッチ を タップ → クリップ が ついて はっけん');
+    await p.goto(B + 'science/index.html#exp=E05'); await p.waitForSelector('#ov [data-x=pred]'); ok(await p.locator('#ov .picb svg').count() === 3, 'LED の よそう も え の ボタン'); await p.click('#ov [data-x=pred][data-a="0"]'); await p.waitForTimeout(300);
+    { const L = await p.evaluate(() => { const X = __sci.X, i = X.sess.ws.instances.find(i => i.instanceId === 'L'), q = X.V.toPx(i.position.x, i.position.y - 0.004), c = X.cv.getBoundingClientRect(); return { x: c.left + q.x, y: c.top + q.y }; }); await p.mouse.click(L.x, L.y); }
+    await p.click('#xinsp [data-x=flip]'); await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 5000 });
+    ok(await p.evaluate(() => (__sci.X.sim.res('L').I || 0) > 0.01 && !!__sci.SCI.disc.led_dir), 'LED の じっけん：「むき を ぎゃく に する」で ひかって はっけん');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
     await ctx.close();
   }

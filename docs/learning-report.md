@@ -9,6 +9,7 @@
 | `parent/index.html`・`report.js`・`report.css` | 保護者画面（保護者確認 → ダッシュボード・成長・復習提案・まちがえた問題・バックアップ） |
 | `sansu/`・`kokugo/`・`eigo/`・`program/` | 既存の正誤判定のあとに `lhRec()`／`lhRun()` で記録するだけ（判定・⭐・保存は変更なし） |
 | `chizu/` | ちずの へやの クイズの 回答を `lhRec()` で記録（subject `shakai`、mode `quiz`、questionKey `shakai:トピック:形式:id`）。レポートでは 教科「社会（ちず）」（トピック名は `report.js` の `SHAKAI_TOPIC`） |
+| `science/` | ふしぎな じっけんしつ（subject `rika`、topic＝研究室id）。実験・ミッション・自由研究は mode `experiment`/`mission`/`free` の活動1件（`isCorrect`＝完了、`params` に予想・一致・条件変更回数・ヒント・器具・発見）。時間は `measuredMs`（操作していた時間。30秒操作なしは数えない）。確認問題は mode `check`。レポートは活動を正答率・問題数に入れず（`isQ`）、「理科（実験室）」に学習時間・完了した実験・ミッション達成・発見・条件変更・予想の一致・確認問題の初回正答率・最近の活動を出す（`rikaHTML`） |
 | `dungeon/` | 5階ごとの復習テストの回答を `lhRec()` で記録（subject `eigo`、topic `dungeon`、mode `test`、questionKey `eigo:dungeon:形式:単語id`）。レポートでは「イングリッシュダンジョン（復習テスト）」。たからさがしの とびらのクイズは topic `treasure`、mode `quiz`、questionKey `eigo:treasure:形式:カードid`（「たからさがし（とびらのクイズ）」） |
 
 ## 保存（IndexedDB `moko-learning-history`、v1）
@@ -54,3 +55,6 @@
 
 ## 英語の習得状況（ABCぼうけん）
 `report.js` の `english()`。`abc-adventure-v1` を読み、ABC のデータ（words・sentences・learning）は dynamic import。大文字・小文字・単語（ワールド1）・ことば（ワールド3）・文の形の数（いまの進み＋`slots` の合計）、「覚えた」数（`levelOf`）、クリア回数、復習時期が来た件数、苦手な項目（2回以上・正答率70%未満）。
+
+## 呼び出し側が測った時間（2026-12）
+`LH.recordAttempt` に `measuredMs`（数値）を渡すと、それを生の時間として使う（`capMs` で上限。省略時は今までどおり 60秒／180秒）。理科の実験のように1件が長い活動のため。既存の呼び出しは変わらない。
