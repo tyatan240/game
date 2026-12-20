@@ -2807,7 +2807,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     // こわれた データ が あっても ほかの へや の データ は そのまま
     await p.evaluate(() => localStorage.setItem('moko-science-v1', '{こわれた'));
     await p.goto(B + 'science/index.html'); await p.waitForSelector('body[data-ready="1"]');
-    ok(await p.locator('.room').count() === 7 && await p.locator('.room.soon').count() === 4, 'けんきゅうじょ：けんきゅうしつ 7つ（じしゃく・でんき・ひかり が あそべる）');
+    ok(await p.locator('.room').count() === 7 && await p.locator('.room.soon').count() === 3, 'けんきゅうじょ：けんきゅうしつ 7つ（じしゃく・でんき・ひかり・からくり が あそべる）');
     ok(JSON.parse(await p.evaluate(() => localStorage.getItem('moko-math-v1'))).points === JSON.parse(math0).points, 'こわれた じっけんしつ の データ で おうち の データ は かわらない');
     // ぶつり：じしゃく
     const mag = await p.evaluate(async () => {
@@ -2928,6 +2928,31 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       s = mk(E('OM04')); r.miss = !goal(s); add(s, 'g', 'glass', 0.17, 0.12, 30 * D); r.glass = goal(s) && s.obs.some(o => o.t === 'refract');
       return r;
     });
+    // からくり：てこ・はぐるま・かっしゃ・さか（まさつ）・ふりこ と ミッション
+    const mech = await p.evaluate(async () => {
+      const lab = (await import('./js/labs/mechanics/index.js')).default;
+      const mk = def => { const sess = { def, obs: [], keys: new Set(), emit(o) { if (this.keys.has(o.key)) return; this.keys.add(o.key); this.obs.push(o); } }; sess.ws = { instances: def.setup(), connections: [] }; sess.sim = lab.createSim(sess); return sess; };
+      const E = id => lab.experiments.find(e => e.id === id) || lab.missions.find(e => e.id === id), goal = s => lab.conditions[s.def.goal](s).done, f = (s, id) => s.ws.instances.find(i => i.instanceId === id);
+      const add = (s, id, k, x, y, prm = {}) => { const i = { instanceId: id, instrumentId: k, position: { x, y }, rotation: 0, parameters: prm, state: {} }; s.ws.instances.push(i); s.sim.drop(i); return i; };
+      const move = (s, id, x, y) => { const i = f(s, id); s.sim.dragTo(i, x, y); s.sim.drop(i); };
+      const r = {};
+      let s = mk(E('K01')); s.sim.tick(2); r.tilt = !goal(s) && s.sim.lever('L').tilt < 0; move(s, 'b', 0.47, 0.3); s.sim.tick(2); r.bal = goal(s) && f(s, 'b').state.on.k === 4 && s.sim.lever('L').tilt === 0 && s.obs.some(o => o.t === 'lever_bal2');
+      s = mk(E('KM01')); add(s, 'w', 'w1', 0.43, 0.3); s.sim.tick(2); r.rock3 = !goal(s); move(s, 'w', 0.47, 0.3); s.sim.tick(2); r.rock = goal(s) && s.sim.lever('L').tilt > 0;
+      add(s, 'w2', 'w1', 0.35, 0.3); s.sim.tick(2); r.onlyOne = !goal(s);
+      s = mk(E('K02')); r.g0 = !goal(s); move(s, 'g', 0.285, 0.23); const gw = s.sim.res('g').w; r.gear = goal(s) && gw < 0 && Math.abs(gw) > Math.abs(s.sim.res('H').w) && Math.abs(Math.hypot(f(s, 'g').position.x - 0.2, f(s, 'g').position.y - 0.22) - 0.075) < 1e-9;
+      s.sim.onTap(f(s, 'H')); r.stop = !s.sim.res('g').w;
+      s = mk(E('KM02')); add(s, 'A', 'gear_l', 0.235, 0.24); add(s, 'C', 'gear_m', 0.425, 0.24); r.two = !goal(s);
+      { const x = (0.19 * 0.19 + 0.105 * 0.105 - 0.09 * 0.09) / 0.38, y = Math.sqrt(0.105 * 0.105 - x * x); add(s, 'B', 'gear_m', 0.235 + x + 0.004, 0.24 - y + 0.006); } r.flag = goal(s) && s.sim.res('F').w > 0;
+      s = mk(E('K03')); s.sim.onTap(f(s, 'P1')); s.sim.tick(2); r.fixed = !goal(s) && s.sim.res('P1').F === 2 && s.sim.pose(f(s, 'a')).y < f(s, 'a').position.y - 0.05; s.sim.onTap(f(s, 'P2')); s.sim.tick(2); r.moving = goal(s) && s.sim.res('P2').F === 1;
+      s = mk(E('K04')); s.sim.onTap(f(s, 'b')); s.sim.tick(5); const d1 = s.sim.lastRoll.d; f(s, 'R').parameters.h = 140; s.sim.update(); s.sim.onTap(f(s, 'b')); s.sim.onTap(f(s, 'b')); s.sim.tick(5); r.slope = goal(s) && s.sim.lastRoll.d > d1 * 1.8;
+      s = mk(E('KM03')); s.sim.onTap(f(s, 'b')); s.sim.tick(5); r.over = !goal(s); add(s, 'm', 'mat', 0.33, 0.4); s.sim.onTap(f(s, 'b')); s.sim.onTap(f(s, 'b')); s.sim.tick(5); r.goal = goal(s) && s.obs.some(o => o.surf === 'carpet');
+      r.friction = lab.discoveries.find(d => d.id === 'k_friction').cond(s);
+      s = mk(E('K05')); s.sim.onTap(f(s, 'a')); s.sim.tick(1.5); r.one = !goal(s); s.sim.onTap(f(s, 'b')); s.sim.tick(2.6); r.pend = goal(s) && s.obs.find(o => o.L === 100).T < s.obs.find(o => o.L === 360).T;
+      f(s, 'a').parameters.n = 2; s.sim.update(); s.sim.tick(1.5); r.mass = lab.discoveries.find(d => d.id === 'k_pend_mass').cond(s);
+      s = mk(E('KM04')); s.sim.onTap(f(s, 'P')); s.sim.tick(1.5); r.short = !goal(s); f(s, 'P').parameters.len = 250; s.sim.update(); s.sim.tick(2.2); r.sec = goal(s);
+      return r;
+    });
+    ok(Object.values(mech).every(Boolean), 'からくり：てこ の つりあい・いわ・はぐるま（はんたい・はやい・はた）・かっしゃ（はんぶん）・さか・まさつ・ふりこ ' + JSON.stringify(mech));
     ok(Object.values(opt).every(Boolean), 'ひかり：かげ・かがみ（はいる かくど＝でる かくど）・しょうてん・にじ・きいろ・ミッション4つ ' + JSON.stringify(opt));
     ok(Object.values(led).every(Boolean), 'LED：むき・でんち 1こ では ひからない・けんりゅうけい の むき・でんりゅう くらべ・でんあつ の たしざん・きれる ' + JSON.stringify(led));
     ok(Object.values(em).every(Boolean), 'でんじしゃく：オン で クリップ が つく・オフ で はなれる・まきかず／でんち で つよく・むき で N と S が いれかわる ' + JSON.stringify(em));
@@ -3009,6 +3034,17 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     { const m = await p.evaluate(() => { const X = __sci.X, i = X.sess.ws.instances.find(i => i.instanceId === 'm'), q = X.V.toPx(i.position.x, i.position.y), c = X.cv.getBoundingClientRect(); return { x: c.left + q.x, y: c.top + q.y }; }); await p.mouse.click(m.x, m.y); }
     await p.click('#xinsp [data-x=rot][data-a="-1"]'); ok(await p.evaluate(() => __sci.X.sim.hitsOn('t').length === 0), 'かがみ が ひかり と へいこう だと はねかえらない'); await p.click('#xinsp [data-x=rot][data-a="-1"]'); await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 5000 });
     ok(await p.evaluate(() => !!__sci.SCI.disc.opt_reflect && __sci.X.sim.hitsOn('t').length > 0), 'かがみ の じっけん：かがみ を まわして まと に あたって はっけん');
+    // からくり の へや：え の カード・てこ を ドラッグ して つりあう・ボール を タップ で ころがす
+    await p.goto(B + 'science/index.html#lab=mechanics'); await p.waitForSelector('.pcard'); ok(await p.locator('.pcard .pimg svg').count() === 10, 'からくり の へや：じっけん 5・ミッション 4・じゆう けんきゅう が え の カード');
+    const mpx = (x, y) => p.evaluate(([x, y]) => { const X = __sci.X, q = X.V.toPx(x, y), c = X.cv.getBoundingClientRect(); return { x: c.left + q.x, y: c.top + q.y }; }, [x, y]);
+    const mat = id => p.evaluate(id => { const X = __sci.X, i = X.sess.wsObj.inst(id), q0 = X.sim.pose(i) || i.position, q = X.V.toPx(q0.x, q0.y), c = X.cv.getBoundingClientRect(); return { x: c.left + q.x, y: c.top + q.y }; }, id);
+    const mdrag = async (a, b2) => { await p.mouse.move(a.x, a.y); await p.mouse.down(); for (let k = 1; k <= 8; k++) await p.mouse.move(a.x + (b2.x - a.x) * k / 8, a.y + (b2.y - a.y) * k / 8); await p.mouse.up(); };
+    await p.goto(B + 'science/index.html#exp=K01'); await p.waitForSelector('#ov [data-x=play]'); ok(await p.locator('#ov .pscene.how svg').count() === 1, 'からくり も「まずは あそんで みよう」（やりかた の え）'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
+    await mdrag(await mat('b'), await mpx(0.47, 0.30)); await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 5000 });
+    ok(await p.evaluate(() => __sci.X.sess.wsObj.inst('b').state.on.k === 4 && !!__sci.SCI.disc.k_lever_bal), 'てこ：おもり を ドラッグ して あな に のせる → つりあって はっけん');
+    await p.goto(B + 'science/index.html#exp=K04'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
+    { const a = await mat('b'); await p.mouse.click(a.x, a.y); } await p.waitForTimeout(300); ok(await p.evaluate(() => __sci.X.sim.rolling()), 'さか：ボール を タップ すると ころがる');
+    await p.waitForTimeout(1500); ok(await p.evaluate(() => !__sci.X.sim.rolling() && __sci.X.sim.lastRoll.d > 0.1 && __sci.X.sess.wsObj.undoS.length > 0), 'ころがって とまる（もどす で もどせる）');
     await p.evaluate(() => { __sci.SCI.settings.level = 'adv'; __sci.saveSci(); }); await p.goto(B + 'science/index.html#exp=O01'); await p.waitForSelector('#ov [data-x=pred]');
     ok(await p.locator('#ov .picb svg').count() === 3, '「くわしく」モード では いままで どおり よそう から'); await p.evaluate(() => { __sci.SCI.settings.level = 'easy'; __sci.saveSci(); });
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));

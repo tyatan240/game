@@ -3,13 +3,14 @@
 理科の **科学サンドボックス**。クイズではなく、器具を置いて・つないで・動かして、物理シミュレーションの結果から現象を観察する。
 仕様：`docs/science-spec.md`（ユーザー提供の実装仕様書 v1.0 の要約と、実装時の決定事項）。
 
-## 実装状況（Phase 1A・1B・2：じしゃく・でんき・ひかり）
+## 実装状況（Phase 1A・1B・2・3：じしゃく・でんき・ひかり・からくり）
 | 研究室 | はじめての実験 | 研究ミッション | 自由研究 | 発見 |
 |---|---|---|---|---|
 | じしゃく（magnet） | M01 じしゃくに つくもの・M02 N と S | MM01 板の向こうのクリップ・MM02 さわらずに動かす・MM03 すなばから鉄だけ | ○（さてつ表示・方位磁針つき） | 6 |
 | でんき（electricity） | E01 豆電球を光らせよう・E03 電気を通すもの・E04 電磁石をつくろう・E05 LEDを光らせよう・E06 検流計で調べよう・E07 モーターをまわそう | EM01 暗い部屋に明かり・EM02 スイッチで消す・EM03 片方を外しても消えない・EM04 電磁石でクリップを運ぶ・EM05 方位磁針の針を逆に・EM06 遠くのクリップを引き寄せる・EM07 LEDと豆電球の電流くらべ・EM08 光らないLEDを光らせる・EM09 電圧計で電池をはかる・EM10 扇風機を速く・EM11 モーターをゆっくり | ○（電気の流れ・さてつ表示つき。電磁石・クリップ・くぎ・方位磁針・棒磁石・LED・検流計・電圧計・モーターも置ける） | 22 |
 | ひかり（optics） | O01 光と影・O02 鏡ではね返そう・O03 虫めがねで集めよう・O04 プリズムで虹・O05 光の三原色 | OM01 壁の向こうの的・OM02 的を黄色に・OM03 小さな的を明るく・OM04 ガラスで光をずらす | ○（暗い机・角度表示つき。懐中電灯・光のペン・鏡・凸レンズ・プリズム・ガラス・板・スクリーン・的） | 7 |
-| からくり・みず・しょくぶつ・うちゅう | じゅんびちゅう（`labs/registry.js` の `ready:false`） | | | |
+| からくり（mechanics） | K01 てこでつりあわせよう・K02 歯車をまわそう・K03 滑車でもちあげよう・K04 坂でボールをころがそう・K05 振り子をゆらそう | KM01 岩をもちあげよう・KM02 旗を同じ向きに・KM03 ボールをゴールで止めよう・KM04 1秒の振り子 | ○ | 10 |
+| みず・しょくぶつ・うちゅう | じゅんびちゅう（`labs/registry.js` の `ready:false`） | | | |
 
 ## 構成
 ```
@@ -29,6 +30,7 @@ science/
     magnet/           instruments.js（器具と絵）・physics.js（磁極モデル）・index.js（シミュレーション・実験・ミッション・発見）
     electricity/      instruments.js・circuit.js（節点解析）・index.js
     optics/           instruments.js・trace.js（2D の光線追跡）・index.js
+    mechanics/        instruments.js（器具と絵・机の寸法）・index.js（てこ・歯車・滑車・坂・振り子の計算とアニメーション）
   js/ui/
     screen.js         共通の実験画面（Canvas・パレット・インスペクタ・操作・実験の流れ）
     home.js           研究所ホーム・研究室の部屋・保存した実験
@@ -41,10 +43,11 @@ science/
 ```js
 { id, name, short, color, bg, desk:{w,h}(m), deskStyle,
   instruments:{id:def}, palette:[id], experiments:[], missions:[], discoveries:[], conditions:{id:(sess)=>({done,text,fail})},
-  createSim(sess) → { realtime, reset(), step?(dt), update?(why), setDrag?, endDrag?, onTap?, info(inst,adv), drawUnder?, drawField?, drawWires?, drawOver?, res?(id) },
+  createSim(sess) → { realtime, reset(), step?(dt), update?(why), setDrag?, endDrag?, onTap?, info(inst,adv), drawUnder?, drawField?, drawWires?, drawOver?, res?(id),
+                     tick?(dt), pose?(inst), dragTo?(inst,x,y), drop?(inst), live? },   // からくり：tick＝realtime でない ときの アニメーション、pose＝みえる ばしょ（{x,y,a}）、drop＝おいた とき に おちる・くっつく、live＝インスペクタ を まいかい かきなおす
   observeHTML(sess), freeTools:[{id,label}], electrical?, portWorld? }
 ```
-- 器具定義：`{ id, labId, category, name, shape:{type:'box',w,h}|{type:'circle',r}(mm), mass(kg), mat, poles, ports:[{id,x,y}](mm), draw(ctx,inst,look), desc, principle, adv }`
+- 器具定義：`{ id, labId, category, name, shape:{type:'box',w,h,oy?}|{type:'circle',r}(mm), layer?, fixedRot?, thumbOy?, mass(kg), mat, poles, ports:[{id,x,y}](mm), draw(ctx,inst,look), desc, principle, adv }`
 - 配置：`{ instanceId, instrumentId, position:{x,y}(m), rotation(rad), parameters, state }`、接続：`{ id, type:'electrical', from:{instanceId,portId}, to }`（将来 mechanical・rotation・rope・thermal を追加できる）
 - 実験：`{ id, title, question, predict:{q,c,result(sess)→選択肢の番号|null}, setup(), connections?(), locked?, palette, goal(条件id), guide, hints, explain:{kid,adv}, check:{q,c,a}, discoveryIds, rewardStars, next }`
 - ミッション：`{ id, title, description, aim?, rule?, setup(), zones?, locked, palette, goal, hints, explain, rewardStars }`（`aim`・`rule` は はじまり の みじかい ことば。`goal` は クリア条件の id なので混ぜない）（クリア判定は配置ではなくシミュレーション結果）
@@ -84,3 +87,11 @@ localStorage と IndexedDB（DB `moko-science`、ストア `kv`）。2人目は 
 - **光源**：懐中電灯（幅 24 mm・光線7本）と光のペン（1本）。色は しろ・あか・みどり・あお（パラメータ `color` 0〜3）。
 - **観察**：かげ（同じ懐中電灯の光が板とスクリーンの両方に当たる）・はんしゃ・しょうてん（レンズを通った同じ光源の5本以上が 3 mm 以内）・にじ（分かれた色が4種類以上ずれて当たる）・くっせつ（ガラスのブロックで 3° 以上曲がる）・いろを まぜる（スクリーンは 2 mm ごと、的はまるごとで、赤・緑・青の光源の組み合わせ）。
 - 計算は器具を動かしたときだけ（`realtime:false`）。机は暗い色（`deskStyle:'dark'`）、光は加算合成で描く。自由研究の「かくど」で鏡の法線と角度を表示。
+
+## からくり の けんきゅうしつ（mechanics）
+- **よこ から みた 机**（`deskStyle:'side'`、62×44 cm）：上に てんじょう、下に ゆか（y＝0.41 m）。器具は おいた ところ で おちる・くっつく（`sim.drop`：おもり は てこ の あな か かっしゃ の フック、なければ ゆか。ボール は さか の うえ なら ころがる。はぐるま は ちかく の はぐるま に かみあう きょり へ）。どこに ついて いるか は おもり の `state.on`（`{to, k}`）、さか の うえ の ボール は `state.ramp` に いれる（データ の 追加のみ）。
+- **てこ**：あな の 間隔 4 cm・左右 5つ。トルク τ＝Σ（おもさ×あな の ばんごう）で かたむき（±10°）を決め、`tick` で ゆっくり かたむける。止まったら 観察（`lever_bal`・`lever_bal2`＝ちがう おもさ で つりあう・`lever_lift`＝かるい ほう が さがる）。
+- **歯車**：歯数 10・15・20（半径＝3 mm×歯数）、ハンドル（15、3秒で1回転）。中心の きょり が 半径の和 ±4 mm で かみあう。ハンドルから たどって ω₂＝−ω₁×n₁÷n₂、矛盾や重なりは「ぶつかって うごかない」。歯の位置は かみあって 見えるように そろえる。
+- **滑車**：かっしゃ（`type` 0 定滑車／1 動滑車）。タップで ひもを 6 cm 引く。力は おもさ（定）・半分（動）、動滑車は おもりが 3 cm しか あがらない。
+- **坂・まさつ**：坂（長さ 24 cm、高さ 6/10/14 cm）を ころがる球は a＝5/7·g·sinα、床では 減速 μg（木 0.3・じゅうたん 0.8・こおり 0.1、見やすく強調）。0.6倍の ゆっくり で えがく。止まったら 観察 `roll`（高さ・きょり・床の しゅるい）。止まった ばしょ は ws に かきこむ（ころがす まえ に Undo を つむ）。
+- **振り子**：T＝2π√(L÷g)（ふれはば 20°、ひも 10/25/36 cm、おもり 1こ/2こ）。2往復したら 観察 `swing`（周期は じっさい の じかん）。
