@@ -2879,6 +2879,21 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       s.ws.connections = [C('1', 'bat', 'pos', 'b2', 'neg'), C('2', 'b2', 'pos', 'b3', 'neg'), C('3', 'b3', 'pos', 'b4', 'neg'), C('4', 'b4', 'pos', 'L', 'a'), C('5', 'L', 'k', 'bat', 'neg')]; s.sim.update('connect'); r.burn = s.ws.instances.find(i => i.instanceId === 'L').state.broken === true;
       return r;
     });
+    // モーター：まわる・むき・はやい（でんち ちょくれつ）・ゆっくり（でんきゅう を ちょくれつ）
+    const mot = await p.evaluate(async () => {
+      const lab = (await import('./js/labs/electricity/index.js')).default;
+      const mk = def => { const sess = { def, obs: [], keys: new Set(), origin: {}, emit(o) { if (this.keys.has(o.key)) return; this.keys.add(o.key); this.obs.push(o); }, toast() { } }; sess.ws = { instances: def.setup(), connections: def.connections ? def.connections() : [] }; sess.wsObj = { setState(id, k, v) { sess.ws.instances.find(i => i.instanceId === id).state[k] = v; } }; sess.sim = lab.createSim(sess); return sess; };
+      const goal = s => lab.conditions[s.def.goal](s).done, C = (id, a, pa, b, pb) => ({ id, from: { instanceId: a, portId: pa }, to: { instanceId: b, portId: pb } });
+      const add = (s, id, k) => s.ws.instances.push({ instanceId: id, instrumentId: k, position: { x: 0.1, y: 0.1 }, rotation: 0, parameters: {}, state: {} });
+      const r = {};
+      let s = mk(lab.experiments.find(e => e.id === 'E07')); r.off = Math.abs(s.sim.res('M').I) < 1e-6;
+      s.sim.onTap(s.ws.instances.find(i => i.instanceId === 'sw')); const i1 = s.sim.res('M').I; r.spin = Math.abs(i1) > 0.3 && !goal(s);
+      for (const c of s.ws.connections) for (const e of [c.from, c.to]) if (e.instanceId === 'bat') e.portId = e.portId === 'pos' ? 'neg' : 'pos'; s.sim.update('flip'); r.rev = s.sim.res('M').I * i1 < 0 && goal(s);
+      s = mk(lab.missions.find(m => m.id === 'EM10')); r.notFast = !goal(s); add(s, 'b2', 'battery'); s.ws.connections = [C('1', 'bat', 'pos', 'b2', 'neg'), C('2', 'b2', 'pos', 'M', 'b'), C('3', 'M', 'a', 'bat', 'neg')]; s.sim.update('connect'); r.fast = goal(s);
+      s = mk(lab.missions.find(m => m.id === 'EM11')); r.notSlow = !goal(s); add(s, 'L', 'bulb'); s.ws.connections = [C('1', 'b1', 'pos', 'b2', 'neg'), C('2', 'b2', 'pos', 'L', 'a'), C('4', 'L', 'b', 'M', 'b'), C('3', 'M', 'a', 'b1', 'neg')]; s.sim.update('connect'); r.slow = goal(s);
+      return r;
+    });
+    ok(Object.values(mot).every(Boolean), 'モーター：スイッチ で まわる・でんち の むき で ぎゃく・ちょくれつ で はやく・でんきゅう で ゆっくり ' + JSON.stringify(mot));
     ok(Object.values(led).every(Boolean), 'LED：むき・でんち 1こ では ひからない・けんりゅうけい の むき・でんりゅう くらべ・でんあつ の たしざん・きれる ' + JSON.stringify(led));
     ok(Object.values(em).every(Boolean), 'でんじしゃく：オン で クリップ が つく・オフ で はなれる・まきかず／でんち で つよく・むき で N と S が いれかわる ' + JSON.stringify(em));
     // E01：たんし を タップ して つなぐ → ひかる → ⭐ と はっけん

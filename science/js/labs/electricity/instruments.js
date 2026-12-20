@@ -13,6 +13,9 @@ export const COIL = { R: 1.0, K: 0.26, poleX: 33, turns: [100, 200], mass: 0.06 
 export const coilQ = (inst, I) => COIL.K * (inst.parameters.turns || 100) * I;
 // LED（ていこう いり）：ながい あし（アノード a）から みじかい あし（カソード k）へ だけ ながれる。1.8V いじょう で つく
 export const LED = { Vf: 1.8, R: 50, Irated: 0.02, burn: 0.06 };
+// モーター：まわって いる とき の でんき の とおりにくさ（ぎゃくきでんりょく こみ）3Ω。はやさ は でんりゅう に ひれい
+export const MOTOR = { R: 3, W: 30, fast: 0.7, slow: [0.05, 0.4], spin: 0.05 };
+export const motorSpeed = I => Math.abs(I) < MOTOR.spin ? 0 : Math.abs(I) >= MOTOR.fast ? 3 : Math.abs(I) >= MOTOR.slow[1] ? 2 : 1;   // 0 とまる・1 ゆっくり・2 ふつう・3 はやい
 // けんりゅうけい：はり の ふれ は みやすさ の ため に たいすう めもり（0.005A で すこし、1A で いっぱい）
 export const galvDefl = I => Math.sign(I) * Math.min(1, Math.log10(1 + Math.abs(I) / 0.005) / Math.log10(1 + 1 / 0.005));
 
@@ -70,6 +73,20 @@ function meterFace(ctx, label, defl, col) {
 }
 function galvDraw(ctx, inst, look) { const I = (look.res && look.res.I) || 0; meterFace(ctx, 'けんりゅうけい', galvDefl(I), '#e2483d'); text(ctx, '0', 0, -11, 5, '#6a7484'); }
 function voltDraw(ctx, inst, look) { const V = (look.res && look.res.V) || 0; meterFace(ctx, 'でんあつけい', Math.max(-1, Math.min(1, V / 5)), '#3a6ac8'); }
+const motorAng = new WeakMap();
+function motorDraw(ctx, inst, look) {
+  const I = (look.res && look.res.I) || 0, t = look.t || 0, st = motorAng.get(inst) || { a: 0, t };
+  if (!look.thumb) { st.a += (Math.abs(I) < MOTOR.spin ? 0 : I * MOTOR.W) * Math.min(0.1, Math.max(0, t - st.t)); st.t = t; motorAng.set(inst, st); }
+  rr(ctx, -26, -11, 34, 22, 6); fillStroke(ctx, '#b8c0ca', '#5d6673', 1.2);           // からだ
+  rr(ctx, -26, -11, 8, 22, 4); fillStroke(ctx, '#8d96a3', '#5d6673', 1);
+  ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(-16, -8, 22, 3);
+  rr(ctx, 8, -2, 8, 4, 1); fillStroke(ctx, '#d0d4da', '#666', 0.8);                    // じく
+  ctx.save(); ctx.translate(20, 0); ctx.rotate(st.a);                                  // はね（まえ から みた かざぐるま）
+  for (let k = 0; k < 3; k++) { ctx.rotate(Math.PI * 2 / 3); ctx.beginPath(); ctx.ellipse(0, -8, 4, 8, 0, 0, 7); fillStroke(ctx, ['#ef5a5a', '#4f86e8', '#f2b632'][k], 'rgba(0,0,0,.35)', 0.8); }
+  circle(ctx, 0, 0, 2.6); fillStroke(ctx, '#fff', '#666', 0.8); ctx.restore();
+  ctx.fillStyle = '#b07a3a'; ctx.fillRect(-21, 10, 3, 4); ctx.fillRect(-1, 10, 3, 4);
+  if (Math.abs(I) >= MOTOR.spin && !look.thumb) { ctx.strokeStyle = 'rgba(80,120,200,.5)'; ctx.lineWidth = 1.2; for (const r of [13, 17]) { ctx.beginPath(); ctx.arc(20, 0, r, I > 0 ? -1.2 : 2, I > 0 ? -0.2 : 3); ctx.stroke(); } }
+}
 function switchDraw(ctx, inst) {
   const on = !!inst.state.closed;
   rr(ctx, -25, -12, 50, 24, 4); fillStroke(ctx, '#f6e7c8', '#b8986a', 1);
@@ -150,6 +167,11 @@ INSTRUMENTS.push(
     elec: () => [{ kind: 'R', a: 'a', b: 'b', R: 1e7 }],
     desc: 'しらべたい もの の りょうはし に つなぐ と、でんあつ（でんき を おしだす ちから）が わかるよ。', principle: 'でんあつけい は でんき を ほとんど ながさない ので、かいろ の じゃま を しないよ。',
     adv: '並列につなぐ電圧計（内部抵抗 10 MΩ）。目盛は −5〜＋5 V の直線目盛。' },
+  { id: 'motor', labId: 'electricity', category: 'load', name: 'モーター', shape: { type: 'box', w: 64, h: 34 }, draw: motorDraw,
+    ports: [{ id: 'a', x: -19, y: 15 }, { id: 'b', x: 1, y: 15 }],
+    elec: () => [{ kind: 'R', a: 'a', b: 'b', R: MOTOR.R }],
+    desc: 'でんき が ながれる と くるくる まわるよ。でんき の むき を かえる と まわる むき も かわる。', principle: 'なかに でんじしゃく と じしゃく が あって、ひきあう・しりぞけあう ちから で まわるよ。でんき を たくさん ながす と はやく まわる。',
+    adv: '直流モーター：回転中は逆起電力が生じるため、ここでは等価抵抗 3 Ω として近似。回転の速さは電流に比例し、電流の向きで回転方向が逆になります。' },
   MAG.clip, MAG.nail, MAG.compass, MAG.bar_magnet,
 );
 export const INST = Object.fromEntries(INSTRUMENTS.map(d => [d.id, d]));

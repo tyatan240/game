@@ -1,7 +1,7 @@
 /* でんきの けんきゅうしつ：どうぐ・じっけん・ミッション・はっけん と、かいろ の シミュレーション（かわった とき だけ けいさん）。 */
 import { solveCircuit, groups } from './circuit.js';
 import { MARK } from '../../ui/pics.js';
-import { INSTRUMENTS, INST, BULB, COIL, coilQ, LED, galvDefl } from './instruments.js';
+import { INSTRUMENTS, INST, BULB, COIL, coilQ, LED, galvDefl, MOTOR, motorSpeed } from './instruments.js';
 import { MATERIALS, G } from '../../core/materials.js';
 import { localToWorld, worldToLocal, makeBody, stepBodies } from '../../core/rigid.js';
 import { applyMagneticForces, fieldAt, stepNeedle, polesOf } from '../magnet/physics.js';
@@ -207,6 +207,14 @@ function createSim(sess) {
       if (leds.some(L => (R.inst[L.instanceId].I || 0) > 0.003 && near(I, R.inst[L.instanceId].I))) sess.emit({ t: 'meter_led', I: Math.abs(I), key: 'meter_led' });
       if (bulbs.some(b => (R.inst[b.instanceId].bright || 0) > 0.08 && near(I, R.inst[b.instanceId].I))) sess.emit({ t: 'meter_bulb', I: Math.abs(I), key: 'meter_bulb' });
     }
+    // モーター（まわった・むき・はやさ）
+    for (const m of ws.instances.filter(i => i.instrumentId === 'motor')) {
+      const I = (R.inst[m.instanceId] || {}).I || 0, sp = motorSpeed(I); if (!sp) continue;
+      sess.emit({ t: 'motor_spin', sign: Math.sign(I), key: 'motor' + (I > 0 ? '+' : '-') });
+      if (has(sess, o => o.t === 'motor_spin' && o.sign === -Math.sign(I))) sess.emit({ t: 'motor_rev', key: 'motor_rev' });
+      if (sp === 3) sess.emit({ t: 'motor_fast', key: 'motor_fast' });
+      if (sp === 1) sess.emit({ t: 'motor_slow', key: 'motor_slow' });
+    }
     // でんあつけい（でんち 1こ ≒ 1.5V・2こ ちょくれつ ≒ 3V）
     for (const v of ws.instances.filter(i => i.instrumentId === 'voltm')) {
       const V = Math.abs((R.inst[v.instanceId] || {}).V || 0);
@@ -307,6 +315,7 @@ function createSim(sess) {
       const I = r.I || 0, V = r.V || 0;
       return adv ? `でんあつ ${V.toFixed(2)} V ／ でんりゅう ${(Math.max(0, I) * 1000).toFixed(1)} mA（ひかりはじめ 1.8 V・ていかく 20 mA）` : I > 0.003 ? (I > 0.03 ? 'まぶしい！ でんき が おおすぎる かも' : 'ひかって いる！') : V < -1 ? 'むき が ぎゃく だよ。ながい あし（＋）を でんち の ＋ がわ に' : V > 0.5 ? 'でんあつ が たりない みたい。でんち を ふやして みよう' : 'ひかって いない';
     }
+    if (d.id === 'motor') { const I = r.I || 0, sp = motorSpeed(I); return adv ? `でんりゅう ${(Math.abs(I) * 1000).toFixed(0)} mA ／ ${sp ? (I > 0 ? 'みぎ まわり' : 'ひだり まわり') : 'とまって いる'}（はやさ は でんりゅう に ひれい）` : sp ? `${['', 'ゆっくり', 'ふつう', 'はやい！'][sp]}・${I > 0 ? 'みぎ まわり ↻' : 'ひだり まわり ↺'}` : 'とまって いる'; }
     if (d.id === 'galv') { const I = r.I || 0; return adv ? `でんりゅう ${(I * 1000).toFixed(1)} mA（${I >= 0 ? 'ひだり → みぎ' : 'みぎ → ひだり'}）` : Math.abs(I) < 0.002 ? 'はり は ふれて いない（でんき が ながれて いない）' : `はり が ${I > 0 ? 'みぎ' : 'ひだり'} に ${Math.abs(galvDefl(I)) > 0.6 ? 'おおきく' : 'すこし'} ふれた！`; }
     if (d.id === 'voltm') { const V = r.V || 0; return adv ? `でんあつ ${V.toFixed(2)} V` : Math.abs(V) < 0.1 ? 'はり は 0（りょうはし に でんあつ が ない）' : `でんあつ やく ${Math.abs(V).toFixed(1)} V${V < 0 ? '（＋ と － が ぎゃく）' : ''}`; }
     if (d.compass) return 'はり の あかい ほう が じば の むき を さして いるよ';
@@ -345,6 +354,9 @@ const conditions = {
   galv_dir: sess => { const ok = has(sess, o => o.t === 'galv_dir'); return { done: ok, text: ok ? 'はり が ぎゃく に ふれた！' : 'でんち を えらんで「むき を ぎゃく に する」を おして みよう' }; },
   meter_both: sess => { const l = has(sess, o => o.t === 'meter_led'), b = has(sess, o => o.t === 'meter_bulb'); return { done: l && b, text: `はかった：LED ${l ? '✔' : '－'}・まめでんきゅう ${b ? '✔' : '－'}` }; },
   volt_add: sess => { const a = has(sess, o => o.t === 'volt1'), b = has(sess, o => o.t === 'volt2'); return { done: a && b, text: `はかった：でんち 1こ ${a ? '✔' : '－'}・2こ ${b ? '✔' : '－'}` }; },
+  e07: sess => { const a = has(sess, o => o.t === 'motor_spin'), b = has(sess, o => o.t === 'motor_rev'); return { done: a && b, text: !a ? 'スイッチ を オン に して みよう' : !b ? 'でんち を えらんで「むき を ぎゃく に する」を おして みよう' : 'ぎゃく に まわった！' }; },
+  motor_fast: sess => { const ok = has(sess, o => o.t === 'motor_fast'); return { done: ok, text: ok ? 'はやく まわった！' : 'モーター を「はやい！」に しよう' }; },
+  motor_slow: sess => { const m = sess.sim && sess.sim.res('M'), sp = m ? motorSpeed(m.I || 0) : 0; return { done: sp === 1, text: sp === 1 ? 'ゆっくり まわった！' : sp ? 'まだ はやい みたい' : 'モーター が とまって いる。まわした まま ゆっくり に しよう' }; },
   parallel_ok: sess => {
     const sim = sess.sim; if (!sim || !sim.R || !sim.R.ok) return { done: false, text: '' };
     const lit = sim.lit(), both = lit.includes('L1') && lit.includes('L2');
@@ -409,6 +421,18 @@ const discoveries = [
   { id: 'volt_add', labId: 'electricity', title: 'でんち を ちょくれつ に すると でんあつ が たしざん', instruments: ['voltm', 'battery'], missions: ['EM09'],
     cond: sess => has(sess, o => o.t === 'volt_add'), result: () => ['でんち 1こ は やく 1.5 V、2こ を ちょくれつ に すると やく 3 V だった'],
     kid: 'でんあつけい で はかる と、でんち 1こ は 1.5 ボルト。2こ を たて に つなぐ と 3 ボルト に なったね。', adv: '直列につないだ電池の電圧は足し算になります（1.5 V × 2 ＝ 3 V）。電圧計は測りたい部分に並列につなぎます。' },
+  { id: 'motor_spin', labId: 'electricity', title: 'でんき で モーター が まわる', instruments: ['motor', 'battery'], missions: [],
+    cond: sess => has(sess, o => o.t === 'motor_spin'), result: () => ['モーター に でんき を ながしたら、くるくる まわった'],
+    kid: 'モーター の なか には でんじしゃく と じしゃく が あって、ひきあったり しりぞけあったり して まわるよ。せんぷうき や おもちゃ の くるま にも つかわれて いるね。', adv: '直流モーターは、電流が流れるコイル（電磁石）と永久磁石の間の力で回転します。整流子でコイルの電流の向きを切りかえ、回り続けます。' },
+  { id: 'motor_rev', labId: 'electricity', title: 'でんき の むき で まわる むき が かわる', instruments: ['motor', 'battery'], missions: [],
+    cond: sess => has(sess, o => o.t === 'motor_rev'), result: () => ['でんち の むき を ぎゃく に したら、モーター が ぎゃく に まわった'],
+    kid: 'でんき の むき を ぎゃく に すると、なかの でんじしゃく の N と S が いれかわって、ぎゃく に まわるよ。', adv: '電流の向きを逆にすると電磁石の極が入れかわり、回転方向が逆になります。' },
+  { id: 'motor_fast', labId: 'electricity', title: 'でんち を ちょくれつ に すると はやく まわる', instruments: ['motor', 'battery'], missions: ['EM10'],
+    cond: sess => has(sess, o => o.t === 'motor_fast'), result: () => ['でんち 2こ を ちょくれつ に したら、モーター が はやく まわった'],
+    kid: 'でんき を たくさん ながす と、なかの でんじしゃく が つよく なって モーター は はやく まわるよ。', adv: '電圧を上げると電流が増え、電磁石が強くなってトルクと回転数が上がります。' },
+  { id: 'motor_slow', labId: 'electricity', title: 'とちゅう に でんきゅう を いれる と ゆっくり', instruments: ['motor', 'bulb'], missions: ['EM11'],
+    cond: sess => has(sess, o => o.t === 'motor_slow'), result: () => ['モーター と まめでんきゅう を ちょくれつ に したら、ゆっくり まわった'],
+    kid: '1ぽん の みち に まめでんきゅう を いれる と でんき が ながれにくく なって、モーター は ゆっくり まわるよ。', adv: '直列に抵抗（豆電球）を入れると回路全体の抵抗が増えて電流が減り、回転が遅くなります。' },
   { id: 'el_short', labId: 'electricity', title: 'ショート（たんらく）は きけん', instruments: ['battery'], missions: [],
     cond: sess => has(sess, o => o.t === 'short'), result: () => ['でんち の ＋ と － を でんせん だけ で つないだら、でんき が たくさん ながれて あつく なった'],
     kid: 'でんち の ＋ と － を でんせん だけ で つなぐ と、でんき が いっぺん に ながれて あつく なるよ。ほんもの の でんち で は ぜったい に やらないでね！', adv: '負荷のない回路では電池の内部抵抗だけで電流が決まり、大電流が流れて発熱します（短絡）。実際の電池では発熱・液漏れ・破裂の危険があります。' },
@@ -468,6 +492,16 @@ const experiments = [
     explain: { kid: 'でんち の むき を かえる と、でんき の ながれる むき が ぎゃく に なって、はり も ぎゃく に ふれたね。', adv: '検流計の針は電流の向きによって左右に振れます。振れの大きさは電流の大きさを表します。' },
     check: { q: 'けんりゅうけい で わかる こと は？', c: ['でんき の ながれる むき と つよさ', 'でんち の いろ', 'でんせん の ながさ'], a: 0 },
     discoveryIds: ['galv_dir'], rewardStars: 2, next: 'EM07' },
+  { id: 'E07', labId: 'electricity', title: 'モーター を まわそう', icon: '🌀',
+    question: 'モーター に でんき を ながす と どう なる かな？',
+    predict: { q: 'でんち の むき を ぎゃく に すると、モーター は？', c: ['ぎゃく に まわる', 'おなじ むき に まわる', 'とまる'], result: sess => has(sess, o => o.t === 'motor_rev') ? 0 : null },
+    setup: () => [I('bat', 'battery', 0.09, 0.205), I('sw', 'switch', 0.20, 0.21), I('M', 'motor', 0.15, 0.085)],
+    connections: () => [C('bat', 'pos', 'sw', 'a'), C('sw', 'b', 'M', 'b'), C('M', 'a', 'bat', 'neg')], locked: ['sw', 'M'], palette: [], goal: 'e07',
+    guide: 'スイッチ を タップ して オン に しよう。まわったら、でんち の むき を ぎゃく に して みよう。',
+    hints: ['スイッチ を タップ すると オン・オフ が かわるよ。', 'でんち を タップ すると「むき を ぎゃく に する」ボタン が でるよ。', 'はね の まわる むき を よく みてね。'],
+    explain: { kid: 'でんき を ながす と モーター が まわって、でんき の むき を かえる と ぎゃく に まわったね。なかの でんじしゃく の N と S が いれかわる から だよ。', adv: '直流モーターは電磁石と永久磁石の力で回ります。電流の向きを逆にすると回転方向が逆になります。' },
+    check: { q: 'モーター の なか に ある の は？', c: ['でんじしゃく と じしゃく', 'まめでんきゅう', 'えんぴつ の しん'], a: 0 },
+    discoveryIds: ['motor_spin', 'motor_rev'], rewardStars: 2, next: 'EM10' },
 ];
 
 /* ---------- けんきゅう ミッション ---------- */
@@ -524,6 +558,18 @@ const missions = [
     setup: () => [I('b1', 'battery', 0.07, 0.20), I('b2', 'battery', 0.17, 0.20), I('V', 'voltm', 0.15, 0.08)], locked: ['V'], palette: ['battery'], goal: 'volt_add',
     hints: ['でんあつけい の ＋ を でんち の ＋ に、－ を － に つなごう。', 'つぎ は でんち 2こ を ちょくれつ に して、はしっこ の ＋ と － を はかって みよう。'],
     explain: { kid: 'でんち 1こ は 1.5 V、2こ ちょくれつ で 3 V。でんあつ が たしざん に なる ね。', adv: '直列電池の電圧は和になります。電圧計は回路に並列につなぎ、ほとんど電流を流しません（内部抵抗が非常に大きい）。' }, rewardStars: 3 },
+  { id: 'EM10', labId: 'electricity', title: 'せんぷうき を はやく まわそう', icon: '🌀', aim: 'モーター を「はやい！」に しよう', rule: 'モーター は うごかせない',
+    description: 'あつい ひ の せんぷうき。いまの ままでは ゆるい かぜ…。モーター を もっと はやく まわそう！',
+    setup: () => [I('bat', 'battery', 0.08, 0.205), I('M', 'motor', 0.17, 0.085)],
+    connections: () => [C('bat', 'pos', 'M', 'b'), C('M', 'a', 'bat', 'neg')], locked: ['M'], palette: ['battery', 'switch'], goal: 'motor_fast',
+    hints: ['モーター を タップ すると、いま の はやさ が わかるよ。', 'でんき を たくさん ながす には どう したら いい かな？', 'でんち 2こ を ＋ と － で たて に つなごう（ちょくれつ）。'],
+    explain: { kid: 'でんち を ちょくれつ に して でんき を たくさん ながす と、モーター は はやく まわる ね。', adv: '電圧を2倍にすると電流が増え、回転が速くなります。' }, rewardStars: 3 },
+  { id: 'EM11', labId: 'electricity', title: 'モーター を ゆっくり まわそう', icon: '🐢', aim: 'モーター を「ゆっくり」まわそう', rule: 'とめては だめ',
+    description: 'はやすぎて かざぐるま が とんで いきそう！ とめずに、ゆっくり まわる ように しよう。',
+    setup: () => [I('b1', 'battery', 0.06, 0.21), I('b2', 'battery', 0.15, 0.21), I('M', 'motor', 0.17, 0.085)],
+    connections: () => [C('b1', 'pos', 'b2', 'neg'), C('b2', 'pos', 'M', 'b'), C('M', 'a', 'b1', 'neg')], locked: ['M'], palette: ['bulb', 'battery', 'switch'], goal: 'motor_slow',
+    hints: ['でんち を へらす だけ だと、まだ はやい かも。', 'でんき を ながれにくく する もの を、とちゅう に いれて みよう。', 'まめでんきゅう を モーター と 1ぽん の みち に ならべて（ちょくれつ）みよう。'],
+    explain: { kid: 'まめでんきゅう を とちゅう に いれる と でんき が ながれにくく なって、モーター が ゆっくり まわった ね。', adv: '直列に抵抗を入れると電流が減り、モーターの回転が遅くなります。' }, rewardStars: 3 },
 ];
 
 function observeHTML(sess) {
@@ -536,6 +582,6 @@ function observeHTML(sess) {
 
 export default {
   id: 'electricity', name: 'でんき の けんきゅうしつ', short: 'でんき', color: '#e0a020', bg: '#fff3d0', desk: DESK, deskStyle: 'board',
-  instruments: INST, palette: ['battery', 'bulb', 'switch', 'stand', 'led', 'galv', 'voltm', 'coil', 'clip', 'nail', 'compass', 'bar_magnet', ...SAMPLES], experiments, missions, discoveries, conditions, createSim, observeHTML, portWorld,
+  instruments: INST, palette: ['battery', 'bulb', 'switch', 'stand', 'led', 'galv', 'voltm', 'motor', 'coil', 'clip', 'nail', 'compass', 'bar_magnet', ...SAMPLES], experiments, missions, discoveries, conditions, createSim, observeHTML, portWorld,
   freeTools: [{ id: 'flow', label: 'でんき の ながれ を みる（せつめい よう の しるし）', def: true }, { id: 'field', label: 'さてつ（じば の むき）', def: false }], electrical: true,
 };

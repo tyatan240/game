@@ -240,3 +240,28 @@ HOW.E06 = howFlip(on => meterP(44, 26, on ? -.6 : .6, 1) + battery(44, 58, .7));
 HOW.EM07 = HB(battery(26, 56, .6) + meterP(60, 26, .3, .8) + ledP(98, 32, true, .9) + wire('M38 56 H60 V40') + wire('M74 26 H94 V40') + wire('M14 56 V64 H102 V44'), '#fffaf0');
 HOW.EM08 = HB(ledP(88, 30, false, 1.1) + `<g opacity="0">${ledP(88, 30, true, 1.1)}<animate attributeName="opacity" values="0;0;1;1" keyTimes="0;.55;.6;1" dur="3s" repeatCount="indefinite"/></g>` + battery(30, 54, .6) + carry(battery(0, 0, .6), 22, 20, 54, 54, 3), '#fffaf0');
 HOW.EM09 = HB(meterP(60, 24, .3, .9, 'V') + battery(60, 56, .7) + wire('M42 56 V36 H48', '#3a3a4a') + wire('M76 56 V36 H72'), '#fffaf0');
+
+/* ---------- モーター ---------- */
+// モーター（中心 x,y。dir：1 みぎ まわり・-1 ひだり・0 とまる。spin で うごく）
+function motorP(x, y, s = 1, dir = 0, spin = true, dur = 0.8) {
+  const blades = [0, 120, 240].map((a, k) => `<ellipse cx="0" cy="-8" rx="4" ry="8" transform="rotate(${a})" fill="${['#ef5a5a', '#4f86e8', '#f2b632'][k]}" stroke="rgba(0,0,0,.35)" stroke-width=".8"/>`).join('');
+  const rot = dir && spin ? `<animateTransform attributeName="transform" type="rotate" from="0" to="${dir * 360}" dur="${dur}s" repeatCount="indefinite"/>` : '';
+  const arc = dir ? `<path d="${dir > 0 ? 'M8 -15 A16 16 0 0 1 16 0' : 'M-8 -15 A16 16 0 0 0 -16 0'}" fill="none" stroke="#5a7ac8" stroke-width="1.6" transform="translate(20 0)"/><path d="${dir > 0 ? 'M36 0 l-3 -4 l5 0z' : 'M4 0 l-2 -4 l5 1z'}" fill="#5a7ac8"/>` : '';
+  return `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-26" y="-11" width="34" height="22" rx="6" fill="#b8c0ca" stroke="#5d6673" stroke-width="1.2"/><rect x="-26" y="-11" width="8" height="22" rx="4" fill="#8d96a3"/><rect x="8" y="-2" width="8" height="4" fill="#d0d4da" stroke="#666" stroke-width=".8"/><g transform="translate(20 0)"><g>${blades}${rot}</g><circle r="2.6" fill="#fff" stroke="#666" stroke-width=".8"/></g>${arc}</g>`;
+}
+SCENE.E07 = svg('0 0 160 100', desk(160, 100, '#fff8e6', '#e8cf9a') + motorP(40, 40, .9, 1) + motorP(110, 40, .9, -1) + T(80, 40, '⇄', '#8a6ac8', 12, 900) + battery(52, 84, .9) + sw(112, 84, true));
+SCENE.EM10 = svg('0 0 160 100', desk(160, 100, '#fff8e6', '#e8cf9a') + motorP(70, 42, 1.5, 1, true, .25) + `<path d="M118 30 q8 4 16 0 M118 42 q8 4 16 0 M118 54 q8 4 16 0" fill="none" stroke="#7ab8e8" stroke-width="2.4" stroke-linecap="round"/>` + B2(54, 84, .8));
+SCENE.EM11 = svg('0 0 160 100', desk(160, 100, '#fff8e6', '#e8cf9a') + motorP(64, 42, 1.4, 1, true, 3) + `<g transform="translate(128 44)"><ellipse rx="14" ry="9" fill="#7cc28a" stroke="#3a8a4a" stroke-width="1.6"/><circle cx="14" cy="-3" r="5" fill="#9ad6a6" stroke="#3a8a4a" stroke-width="1.4"/></g>` + B2(40, 84, .7) + bulb(120, 88, true, .6));
+CHOICE.E07 = [
+  svg('0 0 100 70', motorP(26, 35, .8, 1) + motorP(66, 35, .8, -1)),
+  svg('0 0 100 70', motorP(26, 35, .8, 1) + motorP(66, 35, .8, 1)),
+  svg('0 0 100 70', motorP(26, 35, .8, 1) + motorP(66, 35, .8, 0)),
+];
+CHECK.E07 = [
+  svg('0 0 100 70', coilP(36, 35, .7, true) + bar(80, 35, 28, 10, 90, 'N')),
+  svg('0 0 100 70', bulb(50, 42, false, 1.2)),
+  svg('0 0 100 70', pencil(50, 35, -10)),
+];
+HOW.E07 = HB(motorP(44, 28, .9, 0) + `<g opacity="0">${motorP(44, 28, .9, 1)}<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.3;.32;.9;.92" dur="3s" repeatCount="indefinite"/></g>` + sw(34, 60, false) + `<g opacity="0">${sw(34, 60, true)}<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.3;.32;.9;.92" dur="3s" repeatCount="indefinite"/></g>` + flipBtn(96, 56) + tapAt(40, 62, 3), '#fffaf0');
+HOW.EM10 = HB(motorP(80, 26, .9, 1, true, .3) + battery(30, 54, .6) + carry(battery(0, 0, .6), 22, 18, 56, 54, 3), '#fffaf0');
+HOW.EM11 = HB(motorP(84, 26, .9, 1, true, 2.5) + battery(26, 56, .55) + carry(bulb(0, 0, false, .7), 30, 24, 60, 56, 3), '#fffaf0');
