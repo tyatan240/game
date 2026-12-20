@@ -85,7 +85,7 @@ function loop(t) {
       X.acc += dt * SCI.settings.speed; let n = 0;
       while (X.acc >= STEP && n < 30) { X.sim.step(STEP); X.acc -= STEP; n++; }
       if (n >= 30) X.acc = 0;
-    }
+    } else if (X.sim.tick) X.sim.tick(dt);   // うごき の アニメーション（からくり：てこ・はぐるま・ころがる ボール など）
     draw(dt);
     X.tick = (X.tick || 0) + dt;
     if (X.tick > 0.25) { X.tick = 0; slowTick(); }
@@ -99,13 +99,14 @@ function slowTick() {
   if (g && el) { el.hidden = false; el.className = 'xgoal' + (g.done ? ' ok' : g.fail ? ' ng' : ''); el.textContent = (g.done ? '✔ ' : '🎯 ') + (g.fail || g.text); }
   if (g && g.done && !X.finished && !X.popOpen) { X.finished = true; if (Learn.cur) Learn.cur.done = true; setTimeout(() => X && (X.kind === 'exp' ? finishExp() : finishMission()), 450); }
   const ob = $('#xobs'); if (ob) { const h = X.lab.observeHTML(X.sess) + advNote(); if (ob._h !== h) { ob.innerHTML = h; ob._h = h; } }
-  if (X.sel && X.sim.realtime) { const t = $('#xinsp .it'); if (t) { const i = X.sess.wsObj.inst(X.sel); if (i) t.textContent = X.sim.info(i, adv()) || ''; } }
+  if (X.sel && (X.sim.realtime || X.sim.live)) { const t = $('#xinsp .it'); if (t) { const i = X.sess.wsObj.inst(X.sel); if (i) t.textContent = X.sim.info(i, adv()) || ''; } }
 }
 const adv = () => SCI.settings.level === 'adv';
 function advNote() {
   if (!adv()) return '';
   if (X.lab.id === 'electricity') return `<div class="adv">オーム の ほうそく：でんりゅう I ＝ でんあつ V ÷ ていこう R　／　でんりょく P ＝ V × I</div>`;
   if (X.lab.id === 'optics') return `<div class="adv">はんしゃ：はいる かくど ＝ はねかえる かくど（てんせん は ほうせん）　／　くっせつ：n₁ sinθ₁ ＝ n₂ sinθ₂</div>`;
+  if (X.lab.id === 'mechanics') return `<div class="adv">てこ：おもさ × ささえ から の きょり が おなじ だと つりあう　／　はぐるま：まわる はやさ は はの かず に はんぴれい　／　ふりこ：T ＝ 2π√(L÷g)</div>`;
   if (X.lab.id === 'magnet') return `<div class="adv">えらんだ もの に はたらく じきてきな ちから を ピンク の やじるし で しめす よ（ながさ は つよさ の めやす）</div>`;
   return '';
 }
@@ -117,24 +118,24 @@ function draw(dt) {
   // つくえ
   const D = lab.desk, p0 = V.toPx(0, 0), W = D.w * V.s, H = D.h * V.s;
   ctx.save(); rr(ctx, p0.x, p0.y, W, H, 16);
-  ctx.fillStyle = lab.deskStyle === 'mat' ? '#cfe9d4' : lab.deskStyle === 'dark' ? '#23263a' : '#f1dfbf'; ctx.fill(); ctx.clip();
+  ctx.fillStyle = lab.deskStyle === 'mat' ? '#cfe9d4' : lab.deskStyle === 'dark' ? '#23263a' : lab.deskStyle === 'side' ? '#e6f1f8' : '#f1dfbf'; ctx.fill(); ctx.clip();
   ctx.lineWidth = 1;
   for (let k = 0; k * 0.01 <= Math.max(D.w, D.h); k++) {
-    ctx.strokeStyle = lab.deskStyle === 'dark' ? (k % 5 ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.09)') : lab.deskStyle === 'mat' ? (k % 5 ? 'rgba(60,130,80,.13)' : 'rgba(60,130,80,.3)') : (k % 5 ? 'rgba(150,110,60,.08)' : 'rgba(150,110,60,.18)');
+    ctx.strokeStyle = lab.deskStyle === 'dark' ? (k % 5 ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.09)') : lab.deskStyle === 'side' ? (k % 5 ? 'rgba(70,120,160,.07)' : 'rgba(70,120,160,.16)') : lab.deskStyle === 'mat' ? (k % 5 ? 'rgba(60,130,80,.13)' : 'rgba(60,130,80,.3)') : (k % 5 ? 'rgba(150,110,60,.08)' : 'rgba(150,110,60,.18)');
     const x = p0.x + k * 0.01 * V.s, y = p0.y + k * 0.01 * V.s;
     ctx.beginPath(); ctx.moveTo(x, p0.y); ctx.lineTo(x, p0.y + H); ctx.stroke(); ctx.beginPath(); ctx.moveTo(p0.x, y); ctx.lineTo(p0.x + W, y); ctx.stroke();
   }
   ctx.restore();
-  ctx.save(); rr(ctx, p0.x, p0.y, W, H, 16); ctx.strokeStyle = lab.deskStyle === 'mat' ? '#8cc79a' : lab.deskStyle === 'dark' ? '#4a5070' : '#d2b383'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+  ctx.save(); rr(ctx, p0.x, p0.y, W, H, 16); ctx.strokeStyle = lab.deskStyle === 'mat' ? '#8cc79a' : lab.deskStyle === 'dark' ? '#4a5070' : lab.deskStyle === 'side' ? '#a8c4d8' : '#d2b383'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
   const opt = { adv: adv(), sel: X.sel, selWire: X.selWire, dt, ...X.opts };
   sim.drawUnder && sim.drawUnder(ctx, V, opt);
   sim.drawField && sim.drawField(ctx, V, opt);
   sim.drawWires && sim.drawWires(ctx, V, opt);
-  // どうぐ
-  for (const inst of sess.ws.instances) {
+  // どうぐ（layer が ちいさい もの から かく：ゆか の マット・さか・てこ → おもり・ボール）
+  for (const inst of ordered()) {
     const d = lab.instruments[inst.instrumentId]; if (!d) continue;
-    const p = V.toPx(inst.position.x, inst.position.y);
-    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(inst.rotation); ctx.scale(V.s / 1000, V.s / 1000);
+    const q = poseOf(inst), p = V.toPx(q.x, q.y);
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(q.a); ctx.scale(V.s / 1000, V.s / 1000);
     ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowOffsetY = 1.5; ctx.shadowBlur = 2;
     try { d.draw(ctx, inst, { res: sim.res && sim.res(inst.instanceId), t: performance.now() / 1000 }); } catch (e) { }
     ctx.restore();
@@ -143,9 +144,9 @@ function draw(dt) {
   if (X.sel) {
     const inst = sess.wsObj.inst(X.sel), d = inst && lab.instruments[inst.instrumentId];
     if (d) {
-      const p = V.toPx(inst.position.x, inst.position.y), k = V.s / 1000;
-      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(inst.rotation); ctx.setLineDash([6, 5]); ctx.strokeStyle = '#ff5fa0'; ctx.lineWidth = 2.5;
-      if (d.shape.type === 'circle') { circle(ctx, 0, 0, d.shape.r * k + 6); ctx.stroke(); } else { rr(ctx, -d.shape.w * k / 2 - 6, -d.shape.h * k / 2 - 6, d.shape.w * k + 12, d.shape.h * k + 12, 8); ctx.stroke(); }
+      const q = poseOf(inst), p = V.toPx(q.x, q.y), k = V.s / 1000, oy = (d.shape.oy || 0) * k;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(q.a); ctx.setLineDash([6, 5]); ctx.strokeStyle = '#ff5fa0'; ctx.lineWidth = 2.5;
+      if (d.shape.type === 'circle') { circle(ctx, 0, 0, d.shape.r * k + 6); ctx.stroke(); } else { rr(ctx, -d.shape.w * k / 2 - 6, oy - d.shape.h * k / 2 - 6, d.shape.w * k + 12, d.shape.h * k + 12, 8); ctx.stroke(); }
       ctx.setLineDash([]);
       if (!sess.locked.has(inst.instanceId) && !d.fixedRot) { const hy = -(d.shape.type === 'circle' ? d.shape.r : d.shape.h / 2) * k - 26; ctx.strokeStyle = '#ff5fa0'; ctx.beginPath(); ctx.moveTo(0, hy + 12); ctx.lineTo(0, -(d.shape.type === 'circle' ? d.shape.r : d.shape.h / 2) * k - 6); ctx.stroke(); circle(ctx, 0, hy, 12); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ff5fa0'; ctx.font = '800 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('↻', 0, hy + 1); }
       ctx.restore();
@@ -171,22 +172,25 @@ function draw(dt) {
 /* ---------- そうさ ---------- */
 const evp = e => { const r = X.cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
 function hitInst(p) {
-  const { V, lab, sess } = X, list = sess.ws.instances;
+  const { V, lab } = X, list = ordered();
   for (let i = list.length - 1; i >= 0; i--) {
     const inst = list[i], d = lab.instruments[inst.instrumentId]; if (!d) continue;
-    const c = V.toPx(inst.position.x, inst.position.y), dx = p.x - c.x, dy = p.y - c.y, k = V.s / 1000, pad = 8;
-    const ca = Math.cos(-inst.rotation), sa = Math.sin(-inst.rotation), lx = dx * ca - dy * sa, ly = dx * sa + dy * ca;
+    const q = poseOf(inst), c = V.toPx(q.x, q.y), dx = p.x - c.x, dy = p.y - c.y, k = V.s / 1000, pad = 8;
+    const ca = Math.cos(-q.a), sa = Math.sin(-q.a), lx = dx * ca - dy * sa, ly = dx * sa + dy * ca - (d.shape.oy || 0) * k;
     if (d.shape.type === 'circle' ? Math.hypot(lx, ly) <= d.shape.r * k + pad : Math.abs(lx) <= d.shape.w * k / 2 + pad && Math.abs(ly) <= d.shape.h * k / 2 + pad) return inst;
   }
   return null;
 }
+// みえて いる ばしょ（からくり：かたむいた てこ の うえ の おもり・ころがる ボール などは、ほぞん した ばしょ と ちがう）
+function ordered() { const L = X.lab.instruments, ly = i => (L[i.instrumentId] && L[i.instrumentId].layer) || 0; return X.sess.ws.instances.map((i, k) => [i, k]).sort((a, b) => ly(a[0]) - ly(b[0]) || a[1] - b[1]).map(a => a[0]); }
+function poseOf(inst) { const q = X.sim.pose && X.sim.pose(inst); return q || { x: inst.position.x, y: inst.position.y, a: inst.rotation }; }
 function hitPort(p) {
   const { V, lab, sess } = X; if (!lab.electrical) return null; let best = null;
   for (const inst of sess.ws.instances) { const d = lab.instruments[inst.instrumentId]; for (const port of d.ports || []) { const w = lab.portWorld(inst, port), q = V.toPx(w.x, w.y), dd = Math.hypot(q.x - p.x, q.y - p.y); if (dd < 22 && (!best || dd < best.d)) best = { d: dd, instanceId: inst.instanceId, portId: port.id }; } }
   return best;
 }
 function hitHandle(p) {
-  if (!X.sel || X.sess.locked.has(X.sel)) return false; const inst = X.sess.wsObj.inst(X.sel), d = inst && X.lab.instruments[inst.instrumentId]; if (!d) return false;
+  if (!X.sel || X.sess.locked.has(X.sel)) return false; const inst = X.sess.wsObj.inst(X.sel), d = inst && X.lab.instruments[inst.instrumentId]; if (!d || d.fixedRot) return false;
   const k = X.V.s / 1000, hy = -(d.shape.type === 'circle' ? d.shape.r : d.shape.h / 2) * k - 26, c = X.V.toPx(inst.position.x, inst.position.y);
   const hx = c.x - Math.sin(inst.rotation) * hy, hy2 = c.y + Math.cos(inst.rotation) * hy; return Math.hypot(p.x - hx, p.y - hy2) < 22;
 }
@@ -226,7 +230,7 @@ function move(e) {
   if (D.mode === 'move') {
     const w = X.V.toM(p.x, p.y), Dk = X.lab.desk; let x = w.x - D.off.x, y = w.y - D.off.y;
     x = Math.max(0.005, Math.min(Dk.w - 0.005, x)); y = Math.max(0.005, Math.min(Dk.h - 0.005, y));
-    if (X.sim.realtime) X.sim.setDrag(D.id, x, y); else { inst.position.x = x; inst.position.y = y; X.sim.update('move'); }
+    if (X.sim.realtime) X.sim.setDrag(D.id, x, y); else if (X.sim.dragTo) X.sim.dragTo(inst, x, y); else { inst.position.x = x; inst.position.y = y; X.sim.update('move'); }
   } else if (D.mode === 'rot') {
     const c = X.V.toPx(inst.position.x, inst.position.y); let a = Math.atan2(p.y - c.y, p.x - c.x) + Math.PI / 2;
     const sn = Math.PI / 12; a = Math.round(a / sn) * sn; inst.rotation = a;
@@ -243,6 +247,7 @@ function up(e) {
   }
   const inst = X.sess.wsObj.inst(D.id);
   if (D.mode === 'move' && X.sim.realtime) X.sim.endDrag(D.id);
+  if (D.mode === 'move' && D.started && inst && !X.sim.realtime && X.sim.drop) X.sim.drop(inst);   // おいた ところ で おちる・くっつく（からくり）
   if (!D.started && inst && performance.now() - D.t0 < 450 && X.sim.onTap) { if (X.sim.onTap(inst)) { sfx('click'); Learn.note('changes'); renderInsp(); ctrl(); } }
   if (D.started) { ctrl(); renderInsp(); }
 }
@@ -262,7 +267,7 @@ function renderInsp() {
   el.innerHTML = `<b>${esc(d.name)}${lock ? ' <small>（うごかせない）</small>' : ''}</b><div class="it">${esc(X.sim.info ? X.sim.info(inst, adv()) : '')}</div>
    ${d.flip ? `<div class="ipar"><span>むき</span><button data-x="flip">⇄ むき を ぎゃく に する</button></div>` : ''}
    ${(d.params || []).map(pm => `<div class="ipar"><span>${esc(pm.label)}</span>${pm.options.map(([v, t]) => `<button data-x="param" data-a="${pm.id}:${v}" class="${(inst.parameters[pm.id] ?? pm.def) == v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>`).join('')}
-   <div class="ib">${lock ? '' : `<button data-x="rot" data-a="-1" aria-label="ひだり に まわす">↺</button><button data-x="rot" data-a="1" aria-label="みぎ に まわす">↻</button><button data-x="dup">📋 コピー</button><button data-x="del">🗑️ けす</button>`}
+   <div class="ib">${lock ? '' : `${d.fixedRot ? '' : `<button data-x="rot" data-a="-1" aria-label="ひだり に まわす">↺</button><button data-x="rot" data-a="1" aria-label="みぎ に まわす">↻</button>`}<button data-x="dup">📋 コピー</button><button data-x="del">🗑️ けす</button>`}
    ${inst.state.broken ? `<button data-x="repair">💡 あたらしく する</button>` : ''}<button data-x="about">❓</button></div>`;
 }
 
@@ -286,7 +291,7 @@ function click(e) {
     rot: () => { const inst = W.inst(X.sel); if (!inst) return; W.rotate(X.sel, (+a) * Math.PI / 4); Learn.note('changes'); SCI.stats.changes++; X.sim.reset(); renderInsp(); ctrl(); sfx('tap'); },
     flip: () => { const inst = W.inst(X.sel); if (!inst) return; W.flip(X.sel, X.lab.instruments[inst.instrumentId].flip); Learn.note('changes'); SCI.stats.changes++; renderInsp(); ctrl(); sfx('click'); },
     param: () => { const inst = W.inst(X.sel); if (!inst) return; const [k, v] = a.split(':'); if (inst.parameters[k] == v) return; W.setParam(X.sel, k, +v); Learn.note('changes'); SCI.stats.changes++; renderInsp(); ctrl(); sfx('click'); },
-    dup: () => { const n = W.duplicate(X.sel); if (n) { X.sel = n.instanceId; SCI.used[n.instrumentId] = (SCI.used[n.instrumentId] || 0) + 1; Learn.note('inst', n.instrumentId); renderInsp(); ctrl(); sfx('place'); } else toast('もう おけないよ'); },
+    dup: () => { const n = W.duplicate(X.sel); if (n) { if (X.sim.drop) X.sim.drop(n); X.sel = n.instanceId; SCI.used[n.instrumentId] = (SCI.used[n.instrumentId] || 0) + 1; Learn.note('inst', n.instrumentId); renderInsp(); ctrl(); sfx('place'); } else toast('もう おけないよ'); },
     del: () => { W.remove(X.sel); X.sel = null; renderInsp(); ctrl(); sfx('tap'); },
     unwire: () => { W.disconnect(X.selWire); X.selWire = null; renderInsp(); ctrl(); sfx('tap'); },
     repair: () => { const inst = W.inst(X.sel); if (inst && X.sim.repair) X.sim.repair(inst); renderInsp(); ctrl(); },
@@ -300,6 +305,7 @@ function addTool(id) {
   const W = X.sess.wsObj, D = X.lab.desk;
   const n = W.instances.length, x = D.w * (0.35 + 0.3 * ((n * 0.37) % 1)), y = D.h * (0.35 + 0.3 * ((n * 0.61) % 1));
   const i = W.add(id, x, y); if (!i) return toast('もう おけないよ（いちど に 40こ まで）');
+  if (X.sim.drop) X.sim.drop(i);
   X.sel = i.instanceId; X.selWire = null; SCI.used[id] = (SCI.used[id] || 0) + 1; Learn.note('inst', id); Learn.note('changes'); SCI.stats.changes++; saveSci();
   renderInsp(); ctrl(); sfx('place');
 }

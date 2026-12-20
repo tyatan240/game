@@ -317,3 +317,79 @@ HOW.OM04 = HD(laserP(14, 30) + beam('27,30 110,30', '#fff6c8', 2, .7) + targetP(
 HOW.free_optics = HD(`<rect x="6" y="10" width="26" height="52" rx="6" fill="#33374f" stroke="#4a5070" stroke-width="1.5"/>` + laserP(19, 24, 0, '#fff6c8', .5) + mirrorP(19, 48, 0, .5) + carry(mirrorP(0, 0, -45, .8), 19, 48, 84, 40, 3));
 for (const k of ['O01', 'O02', 'O03', 'O04', 'O05']) CHECK[k] = CHECK[k].map(s => s.includes('background') ? s : s.replace('<svg ', '<svg style="background:#23263a" '));
 CHECK.O05[1] = CHECK.O05[1].replace('fill="#111"', 'fill="#000" stroke="#8a8ab0" stroke-width="1.5"'); CHECK.O04[2] = CHECK.O04[2].replace('fill="#222"', 'fill="#000" stroke="#8a8ab0"');
+
+/* ---------- からくり（よこ から みた ず） ---------- */
+const sd = (w = 160, h = 100) => `<rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="8" fill="#e6f1f8" stroke="#a8c4d8" stroke-width="2"/><rect x="3" y="${h - 12}" width="${w - 6}" height="9" rx="3" fill="#c8955a"/><rect x="3" y="3" width="${w - 6}" height="5" rx="2" fill="#8a6a4a"/>`;
+const wt = (x, y, n = 1, s = 1, rock = false) => { const w = [0, 11, 13, 15][n] * s, h = [0, 11, 16, 21][n] * s; return rock ? `<path d="M${x - w / 2} ${y} L${x - w / 2 - 1} ${y - h * .65} L${x - w / 4} ${y - h} L${x + w / 4} ${y - h + 1} L${x + w / 2 + 1} ${y - h * .6} L${x + w / 2} ${y}z" fill="#9a9aa4" stroke="#5a5a64" stroke-width="1.2"/>` : `<rect x="${x - w / 2}" y="${y - h}" width="${w}" height="${h}" rx="2" fill="#e8c050" stroke="#9a7420" stroke-width="1.2"/>${T(x, y - h / 2 + .5, n, '#7a5410', Math.min(9, h * .6) * 1, 900)}`; };
+// てこ（ささえ x,y：ぼう の まんなか・はば w・かたむき t（ど）・おもり [k, n, rock]）
+function leverS(x, y, w = 100, t = 0, ws = [], s = 1) {
+  const st = w / 12;
+  return `<path d="M${x} ${y} L${x + 9 * s} ${y + 20 * s} L${x - 9 * s} ${y + 20 * s}z" fill="#8aa0b8" stroke="#4f6478" stroke-width="1.2"/><g transform="rotate(${t} ${x} ${y})"><rect x="${x - w / 2}" y="${y - 2.5 * s}" width="${w}" height="${5 * s}" rx="1.5" fill="#d9a866" stroke="#8a6236" stroke-width="1.2"/>${[-5, -4, -3, -2, -1, 1, 2, 3, 4, 5].map(k => `<circle cx="${x + k * st}" cy="${y}" r=".9" fill="#7a5430"/>`).join('')}${ws.map(([k, n, r]) => wt(x + k * st, y - 2.5 * s, n, s, r)).join('')}</g>`;
+}
+function gearD(r, n) {
+  const p = Math.PI * 2 / n, ro = r + r * .13, ri = r - r * .13; let d = '';
+  for (let i = 0; i < n; i++) { const a = i * p; [[a - p * .5, ri], [a - p * .28, ri], [a - p * .16, ro], [a + p * .16, ro], [a + p * .28, ri]].forEach(([b, q], j) => { d += `${!i && !j ? 'M' : 'L'}${(Math.cos(b) * q).toFixed(1)} ${(Math.sin(b) * q).toFixed(1)}`; }); }
+  return d + 'z';
+}
+const GC = { s: ['#f6a04a', '#b8661e'], m: ['#7cc88a', '#3a8a4a'], l: ['#7ab0ec', '#3a6ab0'], h: ['#e8828a', '#a84a54'] };
+// はぐるま（x,y・はんけい r・は の かず n・いろ c・dir：1 みぎ／-1 ひだり／0・dur びょう・handle・flag）
+function gearS(x, y, r, n, c = 'm', dir = 0, dur = 3, o = {}) {
+  const [f, e] = GC[c], spin = dir ? `<animateTransform attributeName="transform" type="rotate" from="${o.ph || 0}" to="${(o.ph || 0) + dir * 360}" dur="${dur}s" repeatCount="indefinite"/>` : '';
+  const arw = o.arrow && dir ? `<path d="M${-r * .55} ${-r - 5} A${r + 5} ${r + 5} 0 0 1 ${r * .55} ${-r - 5}" fill="none" stroke="#5a6ec8" stroke-width="1.6" transform="${dir < 0 ? 'scale(-1 1)' : ''}"/><path d="M${r * .55 + 3} ${-r - 3} l-5 -3 l1 5z" fill="#5a6ec8" transform="${dir < 0 ? 'scale(-1 1)' : ''}"/>` : '';
+  return `<g transform="translate(${x} ${y})">${arw}<g transform="rotate(${o.ph || 0})"><g>${spin}<path d="${gearD(r, n)}" fill="${f}" stroke="${e}" stroke-width="1.1" stroke-linejoin="round"/><circle cx="${r * .68}" cy="0" r="${Math.max(1.3, r * .1)}" fill="#fff" stroke="${e}" stroke-width=".8"/><circle r="${Math.max(2.4, r * .24)}" fill="#f4f4f0" stroke="${e}" stroke-width=".9"/>${o.handle ? `<path d="M0 0 V${-r * .6}" stroke="#6a4a3a" stroke-width="2.6" stroke-linecap="round"/><circle cy="${-r * .6}" r="2.8" fill="#e2483d"/>` : ''}${o.flag ? `<path d="M0 0 V${-r * .95}" stroke="#6a5a4a" stroke-width="1.4"/><path d="M0 ${-r * .95} l8 3 l-8 3z" fill="#ff5a5a"/>` : ''}</g></g></g>`;
+}
+// かっしゃ（つりさげ x,y・type 0/1・lift・おもり n・ばねばかり の かず F）
+function pulleyS(x, y, type = 0, lift = 0, n = 2, s = 1, F = null) {
+  const sc = (sx, sy, v, up) => `<rect x="${sx - 3.5}" y="${sy - 15}" width="7" height="15" rx="1.5" fill="#f4f4f8" stroke="#6a7080"/><rect x="${sx - 1}" y="${sy - 13}" width="2" height="${3 + v * 3}" fill="#e8504a"/>${up ? `<rect x="${sx - 4}" y="${sy - 22}" width="8" height="7" rx="3" fill="#ffe0c8" stroke="#b07a5a" stroke-width=".8"/>` : `<rect x="${sx - 4}" y="${sy}" width="8" height="7" rx="3" fill="#ffe0c8" stroke="#b07a5a" stroke-width=".8"/>`}`;
+  const wheel = (wx, wy) => `<circle cx="${wx}" cy="${wy}" r="9" fill="#c8ccd6" stroke="#5d6673" stroke-width="1.2"/><circle cx="${wx}" cy="${wy}" r="2" fill="#5d6673"/>`;
+  const R = '#b08850', f = F ?? (type ? n / 2 : n);
+  return `<g transform="translate(${x} ${y}) scale(${s})">${!type
+    ? `<path d="M0 0 V14" stroke="#5d6673" stroke-width="2"/><path d="M-9 14 V${60 - lift}M9 14 V${40 + lift}" stroke="${R}" stroke-width="1.4"/>${wheel(0, 14)}${sc(9, 55 + lift, f, false)}${wt(-9, 76 - lift, n, 1)}`
+    : `<path d="M-9 0 V${52 - lift}M9 ${52 - lift} V${32 - lift * 2}" stroke="${R}" stroke-width="1.4"/><path d="M-9 ${52 - lift} A9 9 0 0 0 9 ${52 - lift}" fill="none" stroke="${R}" stroke-width="1.4"/>${wheel(0, 52 - lift)}<path d="M0 ${52 - lift} V${62 - lift}" stroke="#5d6673" stroke-width="1.6"/>${sc(9, 32 - lift * 2, f, true)}${wt(0, 78 - lift, n, 1)}`}</g>`;
+}
+const rampS = (x, y, w = 70, h = 30) => `<path d="M${x} ${y} H${x + w} L${x} ${y - h}z" fill="#e2b878" stroke="#8a6236" stroke-width="1.3" stroke-linejoin="round"/>`;
+const ballS = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#4f86e8" stroke="#2a5ab0" stroke-width="1.1"/><path d="M${x - r} ${y} q${r} -2.5 ${r * 2} 0" stroke="#fff" stroke-width="1.2" fill="none"/>`;
+const goalS = (x, y) => `<rect x="${x - 10}" y="${y - 1.5}" width="20" height="2" fill="#ffc828"/><path d="M${x + 8} ${y} V${y - 18}" stroke="#6a5a4a" stroke-width="1.3"/><path d="M${x + 8} ${y - 18} l-8 3 l8 3z" fill="#ff5a5a"/>`;
+const carpetS = (x, y, w = 36) => `<rect x="${x - w / 2}" y="${y - 3}" width="${w}" height="3.5" rx="1" fill="#d0505a" stroke="#8a2a34" stroke-width=".8"/>`;
+// ふりこ（つりさげ x,y・ながさ L・ゆれ の ふれはば a（ど）・dur びょう・おもり の おおきさ br）
+function pendS(x, y, L, a = 20, dur = 1.4, br = 4, still = false) {
+  const sw = still ? '' : `<animateTransform attributeName="transform" type="rotate" values="${a};${-a};${a}" dur="${dur}s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/>`;
+  return `<g transform="translate(${x} ${y})"><rect x="-6" y="-2" width="12" height="4" rx="1" fill="#8a8f9a"/><g transform="rotate(${still ? a : 0})"><g>${sw}<path d="M0 0 V${L}" stroke="#6a6a70" stroke-width="1"/><circle cy="${L}" r="${br}" fill="#e8c050" stroke="#9a7420" stroke-width="1.1"/></g></g></g>`;
+}
+const clockS = (x, y, r, frac, c = '#5a6ec8') => { const a = frac * Math.PI * 2 - Math.PI / 2; return `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#fff" stroke="#6a7080" stroke-width="1.4"/><path d="M0 0 L0 ${-r + 2} A${r - 2} ${r - 2} 0 ${frac > .5 ? 1 : 0} 1 ${Math.cos(a) * (r - 2)} ${Math.sin(a) * (r - 2)}z" fill="${c}" opacity=".45"/><path d="M0 0 L${Math.cos(a) * (r - 3)} ${Math.sin(a) * (r - 3)}" stroke="#333" stroke-width="1.4" stroke-linecap="round"/></g>`; };
+const HK = body => HB(body, '#f0f7fc');
+
+SCENE.K01 = svg('0 0 160 100', sd() + leverS(80, 66, 120, 0, [[-2, 2], [4, 1]]) + T(50, 26, '2×2', '#7a5410', 8) + T(120, 26, '1×4', '#7a5410', 8) + T(85, 26, '＝', '#3cae5a', 12, 900));
+SCENE.K02 = svg('0 0 160 100', sd() + gearS(58, 52, 26, 15, 'h', 1, 3, { handle: 1, arrow: 1 }) + gearS(102.5, 52, 17.3, 10, 's', -1, 2, { arrow: 1, ph: 18 }));
+SCENE.K03 = svg('0 0 160 100', sd() + pulleyS(50, 8, 0, 0, 2) + pulleyS(110, 8, 1, 0, 2));
+SCENE.K04 = svg('0 0 160 100', sd() + rampS(8, 88, 60, 40) + ballS(14, 44) + dash(70, 82, 140, 82, '#4f86e8') + ballS(140, 83));
+SCENE.K05 = svg('0 0 160 100', sd() + pendS(50, 8, 30, 22, .9) + pendS(110, 8, 66, 22, 1.6, 5));
+SCENE.KM01 = svg('0 0 160 100', sd() + leverS(76, 66, 120, 9, [[-1, 3, 1], [5, 1]]) + arrow(126, 40, 126, 58, '#e8504a', 2));
+SCENE.KM02 = svg('0 0 160 100', sd() + gearS(34, 54, 22, 15, 'h', 1, 3, { handle: 1, arrow: 1 }) + gearS(128, 54, 15, 10, 's', 1, 2, { flag: 1, arrow: 1 }) + ques(80, 54, 11));
+SCENE.KM03 = svg('0 0 160 100', sd() + rampS(8, 88, 56, 52) + ballS(14, 33) + carpetS(92, 88, 34) + goalS(118, 88) + dash(66, 82, 112, 82, '#4f86e8'));
+SCENE.KM04 = svg('0 0 160 100', sd() + pendS(64, 8, 58, 20, 2) + clockS(124, 46, 18, .17) + T(124, 76, '1びょう', '#5a4a7a', 9));
+SCENE.free_mechanics = svg('0 0 160 100', sd() + gearS(36, 36, 17, 15, 'h', 1, 3, { handle: 1 }) + gearS(36 + 17 + 11.3, 36, 11.3, 10, 's', -1, 2) + leverS(100, 72, 76, -6, [[-4, 1], [2, 2]]) + pendS(130, 8, 34, 20, 1.2) + rampS(10, 88, 36, 18) + ballS(52, 83, 4));
+
+CHOICE.K01 = [svg('0 0 100 70', leverS(50, 46, 84, 0, [[-2, 2], [4, 1]])), svg('0 0 100 70', leverS(50, 46, 84, 0, [[-2, 2], [1, 1]])), svg('0 0 100 70', leverS(50, 46, 84, -9, [[-2, 2], [3, 1]]) + ng(84, 18))];
+CHECK.K01 = [svg('0 0 100 70', leverS(50, 46, 84, 0, [[-2, 2], [4, 1]]) + arrow(60, 60, 82, 60, '#3cae5a', 2)), svg('0 0 100 70', leverS(50, 46, 84, 0, [[-2, 2], [1, 1]]) + arrow(80, 60, 58, 60, '#e08a20', 2)), svg('0 0 100 70', leverS(50, 46, 84, 0, [[-2, 2], [3, 1]]) + `<path d="M22 14 q4 -4 8 0 t8 0 M62 14 q4 -4 8 0 t8 0" fill="none" stroke="#8a6ac8" stroke-width="1.6"/>`)];
+CHOICE.K02 = [svg('0 0 100 70', gearS(34, 38, 18, 15, 'h', 1, 3, { handle: 1, arrow: 1 }) + gearS(64, 38, 12, 10, 's', -1, 2, { arrow: 1, ph: 18 })), svg('0 0 100 70', gearS(34, 38, 18, 15, 'h', 1, 3, { handle: 1, arrow: 1 }) + gearS(64, 38, 12, 10, 's', 1, 2, { arrow: 1, ph: 18 })), svg('0 0 100 70', gearS(34, 38, 18, 15, 'h', 1, 3, { handle: 1, arrow: 1 }) + gearS(64, 38, 12, 10, 's', 0, 2, { ph: 18 }) + ng(80, 16))];
+CHECK.K02 = CHOICE.K02.map(s => s);
+const scaleCmp = (v, lab) => svg('0 0 100 70', wt(28, 56, 2, 1.6) + T(28, 64, 'おもり', '#7a5410', 7) + `<rect x="56" y="10" width="22" height="50" rx="4" fill="#f4f4f8" stroke="#6a7080" stroke-width="1.4"/><rect x="63" y="16" width="8" height="${8 + v * 16}" fill="#e8504a"/>` + T(67, 64, lab, '#3a4050', 7));
+CHOICE.K03 = [scaleCmp(1, 'はんぶん'), scaleCmp(2, 'おなじ'), scaleCmp(2.4, '2ばい')];
+CHECK.K03 = [scaleCmp(1, 'はんぶん'), scaleCmp(2.4, '2ばい'), scaleCmp(2, 'おなじ')];
+const slopeRun = (far, h = 30) => svg('0 0 100 70', `<rect x="2" y="58" width="96" height="6" rx="2" fill="#c8955a"/>` + rampS(6, 58, 36, h) + ballS(10, 58 - h - 4, 4) + dash(44, 54, far, 54, '#4f86e8') + ballS(far + 4, 54, 4));
+CHOICE.K04 = [slopeRun(84, 36), slopeRun(50, 36), svg('0 0 100 70', `<rect x="2" y="58" width="96" height="6" rx="2" fill="#c8955a"/>` + rampS(4, 58, 30, 18) + rampS(52, 58, 30, 36) + ballS(66, 50, 3.5) + ballS(18, 50, 3.5) + T(48, 22, '＝', '#8a6ac8', 14, 900))];
+CHECK.K04 = [slopeRun(84, 36), slopeRun(50, 36), svg('0 0 100 70', `<rect x="2" y="58" width="96" height="6" rx="2" fill="#c8955a"/>` + rampS(6, 58, 36, 36) + ballS(10, 18, 4) + ng(70, 34))];
+CHOICE.K05 = [svg('0 0 100 70', pendS(30, 6, 50, 18, 2, 4) + clockS(74, 36, 16, .6)), svg('0 0 100 70', pendS(30, 6, 50, 18, 2, 4) + clockS(74, 36, 16, .2)), svg('0 0 100 70', pendS(26, 6, 24, 18, 1.2, 4) + pendS(54, 6, 50, 18, 1.2, 4) + T(80, 34, '＝', '#8a6ac8', 14, 900))];
+CHECK.K05 = [svg('0 0 100 70', pendS(50, 6, 46, 14, 1.6, 5) + `<path d="M50 6 V52" stroke="#e8504a" stroke-width="2.6" opacity=".6"/>`), svg('0 0 100 70', pendS(50, 6, 40, 14, 1.6, 9) + T(78, 52, 'おもい', '#7a5410', 8)), svg('0 0 100 70', pendS(46, 6, 44, 24, 1.6, 5) + `<g transform="translate(76 46)">${finger()}</g>` + arrow(72, 40, 62, 40, '#e08a20', 2))];
+
+HOW.K01 = HK(leverS(60, 46, 100, 0, [[-2, 2]]) + carry(wt(0, 0, 1, 1), 70, 43, 93, 43, 3));
+HOW.K02 = HK(gearS(38, 38, 22, 15, 'h', 1, 3, { handle: 1 }) + carry(gearS(0, 0, 14.6, 10, 's'), 98, 56, 75, 38, 3));
+HOW.K03 = HK(`<g transform="translate(60 4) scale(.8)">${pulleyS(0, 0, 0, 0, 2)}</g>` + tapAt(68, 46, 1.6));
+HOW.K04 = HK(`<rect x="2" y="60" width="116" height="8" rx="2" fill="#c8955a"/>` + rampS(6, 60, 44, 30) + `<g>${ballS(0, 0, 4)}<animateMotion path="M12 27 L50 55 L104 56 L104 56" keyTimes="0;.35;.85;1" keyPoints="0;.4;1;1" calcMode="linear" dur="3s" repeatCount="indefinite"/></g>` + tapAt(14, 30, 3));
+HOW.K05 = HK(pendS(40, 6, 22, 22, .9) + pendS(84, 6, 50, 22, 1.5) + tapAt(90, 56, 1.5));
+HOW.KM01 = HK(leverS(56, 46, 100, 0, [[-1, 3, 1]]) + carry(wt(0, 0, 1, 1), 66, 43, 98, 43, 3));
+HOW.KM02 = HK(gearS(26, 36, 17, 15, 'h', 1, 3, { handle: 1 }) + gearS(100, 36, 11, 10, 's', 0, 2, { flag: 1 }) + carry(gearS(0, 0, 14, 10, 'm'), 60, 64, 56, 36, 3));
+HOW.KM03 = HK(`<rect x="2" y="60" width="116" height="8" rx="2" fill="#c8955a"/>` + rampS(6, 60, 40, 34) + ballS(11, 23, 4) + goalS(96, 60) + carry(carpetS(0, 0, 30), 74, 20, 74, 60, 3));
+HOW.KM04 = HK(pendS(40, 6, 40, 20, 1.3) + `<rect x="74" y="30" width="36" height="14" rx="4" fill="#fff" stroke="#c8a0d8"/>` + T(92, 37.5, '25cm', '#7a4a9a', 8) + tapAt(92, 38, 1.6));
+HOW.free_mechanics = HK(`<rect x="6" y="10" width="26" height="52" rx="6" fill="#fff" stroke="#c8d8e4" stroke-width="1.5"/>` + gearS(19, 24, 7, 10, 's') + wt(19, 52, 1, .9) + carry(gearS(0, 0, 14, 10, 's'), 19, 24, 84, 38, 3));

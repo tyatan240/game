@@ -12,6 +12,7 @@ export function thumbURL(def, size = 96) {
   const k2 = size * 0.8 / Math.max(w * ext, h * ext, 20);
   ctx.translate(size / 2, size / 2); ctx.scale(k2, k2);
   if (def.thumbRot) ctx.rotate(def.thumbRot);
+  if (def.thumbOy) ctx.translate(0, -def.thumbOy);   // つりさげる どうぐ など：え の まんなか を あわせる
   try { def.draw(ctx, { instanceId: 'thumb', instrumentId: def.id, position: { x: 0, y: 0 }, rotation: 0, parameters: {}, state: { needle: -Math.PI / 2 } }, { thumb: true, t: 0 }); } catch (e) { }
   const u = c.toDataURL(); thumbCache.set(k, u); return u;
 }
