@@ -2807,7 +2807,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     // こわれた データ が あっても ほかの へや の データ は そのまま
     await p.evaluate(() => localStorage.setItem('moko-science-v1', '{こわれた'));
     await p.goto(B + 'science/index.html'); await p.waitForSelector('body[data-ready="1"]');
-    ok(await p.locator('.room').count() === 7 && await p.locator('.room.soon').count() === 5, 'けんきゅうじょ：けんきゅうしつ 7つ（じしゃく・でんき が あそべる）');
+    ok(await p.locator('.room').count() === 7 && await p.locator('.room.soon').count() === 4, 'けんきゅうじょ：けんきゅうしつ 7つ（じしゃく・でんき・ひかり が あそべる）');
     ok(JSON.parse(await p.evaluate(() => localStorage.getItem('moko-math-v1'))).points === JSON.parse(math0).points, 'こわれた じっけんしつ の データ で おうち の データ は かわらない');
     // ぶつり：じしゃく
     const mag = await p.evaluate(async () => {
@@ -2910,6 +2910,25 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       return r;
     });
     ok(Object.values(mot).every(Boolean), 'モーター：スイッチ で まわる・でんち の むき で ぎゃく・ちょくれつ で はやく・でんきゅう で ゆっくり ' + JSON.stringify(mot));
+    // ひかり：こうせん ついせき（かげ・はんしゃ・しょうてん・にじ・いろ を まぜる・くっせつ）と ミッション
+    const opt = await p.evaluate(async () => {
+      const lab = (await import('./js/labs/optics/index.js')).default;
+      const mk = def => { const sess = { def, obs: [], keys: new Set(), emit(o) { if (this.keys.has(o.key)) return; this.keys.add(o.key); this.obs.push(o); } }; sess.ws = { instances: def.setup(), connections: [] }; sess.sim = lab.createSim(sess); return sess; };
+      const E = id => lab.experiments.find(e => e.id === id) || lab.missions.find(e => e.id === id), goal = s => lab.conditions[s.def.goal](s).done, f = (s, id) => s.ws.instances.find(i => i.instanceId === id), D = Math.PI / 180;
+      const add = (s, id, k, x, y, r = 0) => { s.ws.instances.push({ instanceId: id, instrumentId: k, position: { x, y }, rotation: r, parameters: {}, state: {} }); s.sim.update(); };
+      const r = {};
+      let s = mk(E('O01')); r.shadow0 = !goal(s); f(s, 'b').position.y = 0.135; s.sim.update(); r.shadow = goal(s) && s.sim.res('sc').n > 0 && s.sim.res('b').n > 0;
+      s = mk(E('O02')); r.mirror0 = !goal(s); f(s, 'm').rotation = -45 * D; s.sim.update(); r.mirror = goal(s) && Math.abs(s.obs.find(o => o.t === 'reflect').inc - 45 * D) < 1e-6;
+      s = mk(E('O03')); r.blur = !goal(s); f(s, 'sc').position.x = 0.175; s.sim.update(); r.focus = goal(s);
+      s = mk(E('O04')); r.rain0 = !goal(s); f(s, 'p').position.y = 0.085; s.sim.update(); const hs = s.sim.hitsOn('sc'); r.rainbow = goal(s) && new Set(hs.map(h => h.band)).size === 6 && hs.find(h => h.band === 'v').s > hs.find(h => h.band === 'r').s;
+      s = mk(E('O05')); f(s, 'r').rotation = 15 * D; f(s, 'bl').rotation = -15 * D; s.sim.update(); r.mix = goal(s) && s.obs.some(o => o.key === 'mix_y');
+      s = mk(E('OM01')); r.wall = !goal(s); add(s, 'm1', 'mirror', 0.12, 0.22, -45 * D); add(s, 'm2', 'mirror', 0.12, 0.06, -45 * D); add(s, 'm3', 'mirror', 0.28, 0.06, 45 * D); r.om01 = goal(s);
+      s = mk(E('OM02')); r.red = !goal(s) && s.sim.res('t').name === 'あか'; add(s, 'm', 'mirror', 0.28, 0.20, -45 * D); r.yellow = goal(s) && s.sim.res('t').name === 'きいろ';
+      s = mk(E('OM03')); r.dim = !goal(s); add(s, 'ln', 'lens', 0.23, 0.13); r.bright = goal(s);
+      s = mk(E('OM04')); r.miss = !goal(s); add(s, 'g', 'glass', 0.17, 0.12, 30 * D); r.glass = goal(s) && s.obs.some(o => o.t === 'refract');
+      return r;
+    });
+    ok(Object.values(opt).every(Boolean), 'ひかり：かげ・かがみ（はいる かくど＝でる かくど）・しょうてん・にじ・きいろ・ミッション4つ ' + JSON.stringify(opt));
     ok(Object.values(led).every(Boolean), 'LED：むき・でんち 1こ では ひからない・けんりゅうけい の むき・でんりゅう くらべ・でんあつ の たしざん・きれる ' + JSON.stringify(led));
     ok(Object.values(em).every(Boolean), 'でんじしゃく：オン で クリップ が つく・オフ で はなれる・まきかず／でんち で つよく・むき で N と S が いれかわる ' + JSON.stringify(em));
     // E01：たんし を タップ して つなぐ → ひかる → ⭐ と はっけん
@@ -2985,6 +3004,11 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     { const L = await p.evaluate(() => { const X = __sci.X, i = X.sess.ws.instances.find(i => i.instanceId === 'L'), q = X.V.toPx(i.position.x, i.position.y - 0.004), c = X.cv.getBoundingClientRect(); return { x: c.left + q.x, y: c.top + q.y }; }); await p.mouse.click(L.x, L.y); }
     await p.click('#xinsp [data-x=flip]'); await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 5000 });
     ok(await p.evaluate(() => (__sci.X.sim.res('L').I || 0) > 0.01 && !!__sci.SCI.disc.led_dir), 'LED の じっけん：「むき を ぎゃく に する」で ひかって はっけん');
+    await p.goto(B + 'science/index.html#lab=optics'); await p.waitForSelector('.pcard'); ok(await p.locator('.pcard .pimg svg').count() === 10, 'ひかり の へや：じっけん 5・ミッション 4・じゆう けんきゅう が え の カード');
+    await p.goto(B + 'science/index.html#exp=O02'); await p.waitForSelector('#ov [data-x=pred]'); await p.click('#ov [data-x=pred][data-a="0"]'); await p.waitForTimeout(300);
+    { const m = await p.evaluate(() => { const X = __sci.X, i = X.sess.ws.instances.find(i => i.instanceId === 'm'), q = X.V.toPx(i.position.x, i.position.y), c = X.cv.getBoundingClientRect(); return { x: c.left + q.x, y: c.top + q.y }; }); await p.mouse.click(m.x, m.y); }
+    await p.click('#xinsp [data-x=rot][data-a="-1"]'); ok(await p.evaluate(() => __sci.X.sim.hitsOn('t').length === 0), 'かがみ が ひかり と へいこう だと はねかえらない'); await p.click('#xinsp [data-x=rot][data-a="-1"]'); await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 5000 });
+    ok(await p.evaluate(() => !!__sci.SCI.disc.opt_reflect && __sci.X.sim.hitsOn('t').length > 0), 'かがみ の じっけん：かがみ を まわして まと に あたって はっけん');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
     await ctx.close();
   }

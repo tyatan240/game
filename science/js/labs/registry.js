@@ -1,11 +1,12 @@
 /* けんきゅうしつ の いちらん。あたらしい けんきゅうしつ は labs/○○/index.js を つくって ここ に たす だけ（きょうつう の しくみ は かえない）。 */
 import magnet from './magnet/index.js';
 import electricity from './electricity/index.js';
+import optics from './optics/index.js';
 
 export const LABS = [
   { id: 'magnet', ready: true, mod: magnet },
   { id: 'electricity', ready: true, mod: electricity },
-  { id: 'optics', ready: false, name: 'ひかり の けんきゅうしつ', short: 'ひかり', color: '#f0c020', bg: '#fff8d8', topic: 'はんしゃ・くっせつ・レンズ・いろ' },
+  { id: 'optics', ready: true, mod: optics },
   { id: 'mechanics', ready: false, name: 'からくり の けんきゅうしつ', short: 'からくり', color: '#8a6a4a', bg: '#f3e9de', topic: 'てこ・はぐるま・かっしゃ・まさつ' },
   { id: 'water', ready: false, name: 'みず と おんど の けんきゅうしつ', short: 'みず', color: '#3a9ad8', bg: '#e0f2ff', topic: 'うく・しずむ・とける・こおる' },
   { id: 'biology', ready: false, name: 'しょくぶつ の けんきゅうしつ', short: 'しょくぶつ', color: '#4aa860', bg: '#e6f6e6', topic: 'はつが・せいちょう・ひかり・みず' },
