@@ -318,7 +318,7 @@
     const ok = Q.ok, n = Q.n, earned = Q.earned + bonus; Q = null; menu();
     showPop(`${charSVG(hat ? { ...S.equip, hat: 'h_kidhat' } : S.equip, 'happy', 'hop')}<h3>${pass ? 'よく できました！' : 'がんばったね！'}</h3><div>${n}もん ちゅう ${ok}もん いっかいで せいかい</div>
       ${first ? `<div class="stars">🏅 ${LVN[lv]} の シールを もらったよ！</div>` : ''}${open ? `<div class="stars">🔓 ${LVN[lv + 1]} が ひらいたよ！</div>` : ''}${earned ? `<div class="stars">⭐＋${earned}</div>` : ''}${hat ? '<div class="stars">👒 ねんちょうさんの きいろい ぼうし を もらったよ！</div>' : ''}
-      ${!pass && !S.kids.stk[key] ? `<div class="muted">${n - 1}もん いっかいで せいかい すると 🏅シール！ また やってみよう</div>` : ''}<div class="btns"><button class="big" data-act="close">OK</button></div>`);
+      ${hwDone() ? hwBack() : ''}${!pass && !S.kids.stk[key] ? `<div class="muted">${n - 1}もん いっかいで せいかい すると 🏅シール！ また やってみよう</div>` : ''}<div class="btns"><button class="big" data-act="close">OK</button></div>`);
     say(open ? 'よく できました！ つぎの ほしが ひらいたよ' : pass ? 'よく できました' : 'がんばったね');
   }
 
@@ -408,5 +408,8 @@
   });
   document.addEventListener('keydown', e => { const d = { ArrowUp: 'n', ArrowDown: 's', ArrowLeft: 'w', ArrowRight: 'e' }[e.key]; if (d && M) { e.preventDefault(); mazeMove(d); } });
   window.__hajime = { KT, makeQ, start, pickA, get Q() { return Q; }, get M() { return M; }, mazeNew, mazeMove, mazeTouch, WORDS, ANI, VERB, actSVG, lvOpen, stkKey };
-  updPts(); ready.then(() => { updPts(); menu(); document.body.dataset.ready = '1'; });
+  updPts(); ready.then(() => { updPts(); menu(); document.body.dataset.ready = '1';
+    // まちの じゅうにん の しゅくだい（#hw=だれ|kcount-2）：その もんだい を すぐ はじめる
+    if (typeof HW !== 'undefined' && HW) { const [t, l] = HW.key.split('-'); if (KT[t]) { tab = KT[t].g; start(t, 'p', +l || 1); } }
+  });
 })();
