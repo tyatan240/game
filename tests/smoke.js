@@ -2938,20 +2938,20 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.goto(B + 'science/index.html#mis=MM01'); await p.waitForSelector('#ov .pscene svg');
     ok(await p.locator('#ov .paim span').count() === 2, 'ミッション の はじまり：え ＋ やること ＋ さわれない もの');
     await p.click('#ov [data-x=go]'); ok(await p.locator('#xside.how svg').count() === 1, 'じっけん ちゅう は やりかた の え（うごく）');
-    await p.goto(B + 'science/index.html#exp=E01'); await p.waitForSelector('#ov [data-x=pred]'); ok(await p.locator('#ov .picb svg').count() === 3, 'よそう は え の ボタン'); await p.click('#ov [data-x=pred][data-a="0"]');
+    await p.goto(B + 'science/index.html#exp=E01'); await p.waitForSelector('#ov [data-x=play]'); ok(await p.locator('#ov .pscene.how svg').count() === 1 && /まずは あそんで みよう/.test(await p.textContent('#ov')), 'じっけん は「まずは あそんで みよう」（よそう なし・やりかた の え）'); await p.click('#ov [data-x=play]');
     const port = (id, pt) => p.evaluate(([id, pt]) => { const X = __sci.X, i = X.sess.wsObj.inst(id), d = X.lab.instruments[i.instrumentId], w = X.lab.portWorld(i, d.ports.find(q => q.id === pt)), q = X.V.toPx(w.x, w.y), r = X.cv.getBoundingClientRect(); return { x: q.x + r.left, y: q.y + r.top }; }, [id, pt]);
     const tapP = async (a, b) => { const A = await port(...a), C = await port(...b); await p.mouse.click(A.x, A.y); await p.mouse.click(C.x, C.y); };
     await tapP(['bat', 'pos'], ['bulb', 'a']);
     ok(await p.evaluate(() => __sci.X.sim.lit().length === 0 && __sci.X.sess.ws.connections.length === 1), '1ぽん では ひからない');
     await tapP(['bulb', 'b'], ['bat', 'neg']);
     await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 5000 });
-    ok(/ちがった|はっけん|だいじ|ためして/.test(await p.textContent('#ov')), 'よそう が はずれても まえむき な ことば');
+    ok(/わかった こと/.test(await p.textContent('#ov')) && await p.locator('#ov .pone svg').count() === 1, 'できたら「わかった こと」（けっか の え）→ たしかめ');
     await p.click('#ov [data-x=tocheck]'); await p.click('#ov [data-x=ans][data-a="0"]'); await p.click('#ov [data-x=todone]');
     const st1 = await p.evaluate(() => ({ pts: S.points, e: __sci.SCI.exps.E01, d: Object.keys(__sci.SCI.disc) }));
-    ok(st1.pts === 104 && st1.e.done && st1.e.predictOk === false && st1.e.checkOk === false && st1.d.includes('el_closed'), 'クリアで ⭐（じっけん 2・はっけん 2）・よそう と りかい は べつ に きろく ' + JSON.stringify(st1));
+    ok(st1.pts === 104 && st1.e.done && st1.e.predictOk === null && st1.e.checkOk === false && st1.d.includes('el_closed'), 'クリアで ⭐（じっけん 2・はっけん 2）・りかい（はじめ の こたえ）を きろく ' + JSON.stringify(st1));
     await p.click('#ov [data-x=golab]'); await p.waitForTimeout(200);
     // もういちど やっても ⭐ は ふえない
-    await p.goto(B + 'science/index.html#exp=E01'); await p.waitForSelector('#ov [data-x=pred]'); await p.click('#ov [data-x=pred][data-a="1"]');
+    await p.goto(B + 'science/index.html#exp=E01'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]');
     await tapP(['bat', 'pos'], ['bulb', 'a']); await tapP(['bulb', 'b'], ['bat', 'neg']); await p.waitForSelector('#ov [data-x=tocheck]'); await p.click('#ov [data-x=tocheck]'); await p.click('#ov [data-x=ans][data-a="1"]'); await p.click('#ov [data-x=todone]');
     ok(await p.evaluate(() => S.points) === 104 && Object.keys(await p.evaluate(() => __sci.SCI.disc)).length === 1, 'おなじ じっけん・はっけん で ⭐ は ふえない');
     // もどす・すすむ
@@ -2985,7 +2985,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     // 学習きろく：じっけん（かつどう）と たしかめ（もんだい）を わける
     await p.goto(B + 'science/index.html'); await p.waitForSelector('body[data-ready="1"]');
     const lh = await p.evaluate(async () => { await LH.flushed(); const a = await LH.getAttempts({ subject: 'rika' }); return { exp: a.filter(x => x.mode === 'experiment' && x.isCorrect).length, chk: a.filter(x => x.mode === 'check').length, mis: a.filter(x => x.mode === 'mission' && x.isCorrect).length, pr: a.find(x => x.mode === 'experiment') && a.find(x => x.mode === 'experiment').params.predict }; });
-    ok(lh.exp >= 2 && lh.chk >= 2 && lh.mis >= 1 && lh.pr, '学習きろく：subject rika（じっけん・ミッション・たしかめ）' + JSON.stringify(lh));
+    ok(lh.exp >= 2 && lh.chk >= 2 && lh.mis >= 1 && lh.pr === null, '学習きろく：subject rika（じっけん・ミッション・たしかめ）' + JSON.stringify(lh));
     // ノート・ずかん
     await p.click('[data-h=notebook]'); ok(await p.locator('.dcard:not(.sil)').count() >= 2 && await p.locator('.dcard.sil').count() > 5, 'けんきゅう ノート：みつけた もの と ？？？');
     await p.click('.dcard:not(.sil) >> nth=0'); ok(/けっか/.test(await p.textContent('.dpage')) && await p.isVisible('[data-h=replay]'), 'はっけん の ページ（けっか・もういちど ためす）');
@@ -2996,19 +2996,21 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.goto(B + 'index.html'); await p.waitForTimeout(400); await p.evaluate(() => { closePop(); sessionStorage.setItem('moko-parent-ok', Date.now()); });
     await p.goto(B + 'parent/index.html'); await p.waitForSelector('#report:not([hidden]) .kpis');
     ok(/理科（実験室）/.test(await p.textContent('#report')) && /完了した実験/.test(await p.textContent('#report')), '保護者レポート に 理科（実験・確認問題 を わける）');
-    await p.goto(B + 'science/index.html#exp=E04'); await p.waitForSelector('#ov [data-x=pred]'); await p.click('#ov [data-x=pred][data-a="0"]'); await p.waitForTimeout(300);
+    await p.goto(B + 'science/index.html#exp=E04'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
     { const sw = await p.evaluate(() => { const X = __sci.X, i = X.sess.ws.instances.find(i => i.instanceId === 'sw'), q = X.V.toPx(i.position.x, i.position.y), c = X.cv.getBoundingClientRect(); return { x: c.left + q.x, y: c.top + q.y }; }); await p.mouse.click(sw.x, sw.y); }
     await p.waitForTimeout(1500);
     ok(await p.evaluate(() => __sci.X.sess.obs.some(o => o.t === 'em_pull') && !!__sci.SCI.disc.em_make && document.querySelector('[data-x=run]') !== null), 'でんじしゃく の じっけん：スイッチ を タップ → クリップ が ついて はっけん');
-    await p.goto(B + 'science/index.html#exp=E05'); await p.waitForSelector('#ov [data-x=pred]'); ok(await p.locator('#ov .picb svg').count() === 3, 'LED の よそう も え の ボタン'); await p.click('#ov [data-x=pred][data-a="0"]'); await p.waitForTimeout(300);
+    await p.goto(B + 'science/index.html#exp=E05'); await p.waitForSelector('#ov [data-x=play]'); ok(await p.locator('#ov .pscene.how svg').count() === 1, 'LED も やりかた の え から'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
     { const L = await p.evaluate(() => { const X = __sci.X, i = X.sess.ws.instances.find(i => i.instanceId === 'L'), q = X.V.toPx(i.position.x, i.position.y - 0.004), c = X.cv.getBoundingClientRect(); return { x: c.left + q.x, y: c.top + q.y }; }); await p.mouse.click(L.x, L.y); }
     await p.click('#xinsp [data-x=flip]'); await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 5000 });
     ok(await p.evaluate(() => (__sci.X.sim.res('L').I || 0) > 0.01 && !!__sci.SCI.disc.led_dir), 'LED の じっけん：「むき を ぎゃく に する」で ひかって はっけん');
     await p.goto(B + 'science/index.html#lab=optics'); await p.waitForSelector('.pcard'); ok(await p.locator('.pcard .pimg svg').count() === 10, 'ひかり の へや：じっけん 5・ミッション 4・じゆう けんきゅう が え の カード');
-    await p.goto(B + 'science/index.html#exp=O02'); await p.waitForSelector('#ov [data-x=pred]'); await p.click('#ov [data-x=pred][data-a="0"]'); await p.waitForTimeout(300);
+    await p.goto(B + 'science/index.html#exp=O02'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
     { const m = await p.evaluate(() => { const X = __sci.X, i = X.sess.ws.instances.find(i => i.instanceId === 'm'), q = X.V.toPx(i.position.x, i.position.y), c = X.cv.getBoundingClientRect(); return { x: c.left + q.x, y: c.top + q.y }; }); await p.mouse.click(m.x, m.y); }
     await p.click('#xinsp [data-x=rot][data-a="-1"]'); ok(await p.evaluate(() => __sci.X.sim.hitsOn('t').length === 0), 'かがみ が ひかり と へいこう だと はねかえらない'); await p.click('#xinsp [data-x=rot][data-a="-1"]'); await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 5000 });
     ok(await p.evaluate(() => !!__sci.SCI.disc.opt_reflect && __sci.X.sim.hitsOn('t').length > 0), 'かがみ の じっけん：かがみ を まわして まと に あたって はっけん');
+    await p.evaluate(() => { __sci.SCI.settings.level = 'adv'; __sci.saveSci(); }); await p.goto(B + 'science/index.html#exp=O01'); await p.waitForSelector('#ov [data-x=pred]');
+    ok(await p.locator('#ov .picb svg').count() === 3, '「くわしく」モード では いままで どおり よそう から'); await p.evaluate(() => { __sci.SCI.settings.level = 'easy'; __sci.saveSci(); });
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
     await ctx.close();
   }

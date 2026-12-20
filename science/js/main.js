@@ -9,7 +9,7 @@ import { newId } from './core/workspace.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-window.__sci = { SCI, LAB, Learn };
+window.__sci = { SCI, LAB, Learn, saveSci };
 
 let view = 'home', arg = null;
 function show(v, a = null, push = true) {
@@ -39,7 +39,7 @@ function settings(then) {
   const o = $('#ov');
   o.innerHTML = `<div class="pop xpop"><h3>⚙️ せってい</h3>
    <div class="ptxt"><b>モード</b></div><div class="pchoice row">${b('level', 'easy', 'はじめて')}${b('level', 'adv', 'くわしく')}</div>
-   <div class="ptxt small">くわしく：すうじ・たんい・しき・くわしい せつめい が でるよ（けいさん の しかた は おなじ）</div>
+   <div class="ptxt small">くわしく：じっけん の まえ に よそう を する。すうじ・たんい・しき・くわしい せつめい も でるよ（けいさん の しかた は おなじ）</div>
    <div class="ptxt"><b>よみあげ</b></div><div class="pchoice row">${b('voice', true, 'オン')}${b('voice', false, 'オフ')}</div>
    <div class="ptxt"><b>こうかおん</b></div><div class="pchoice row">${b('sfx', true, 'オン')}${b('sfx', false, 'オフ')}</div>
    <div class="btns"><button class="big" data-s="close">とじる</button></div></div>`;
