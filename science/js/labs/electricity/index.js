@@ -1,7 +1,7 @@
 /* でんきの けんきゅうしつ：どうぐ・じっけん・ミッション・はっけん と、かいろ の シミュレーション（かわった とき だけ けいさん）。 */
 import { solveCircuit, groups } from './circuit.js';
 import { MARK } from '../../ui/pics.js';
-import { INSTRUMENTS, INST, BULB, COIL, coilQ } from './instruments.js';
+import { INSTRUMENTS, INST, BULB, COIL, coilQ, LED, galvDefl } from './instruments.js';
 import { MATERIALS, G } from '../../core/materials.js';
 import { localToWorld, worldToLocal, makeBody, stepBodies } from '../../core/rigid.js';
 import { applyMagneticForces, fieldAt, stepNeedle, polesOf } from '../magnet/physics.js';
@@ -34,6 +34,7 @@ function build(ws, o = {}) {
       const id = inst.instanceId + '#' + k;
       if (e.kind === 'R') { if (e.R < 1e15) els.push({ id, inst: inst.instanceId, kind: 'R', a: pk(inst.instanceId, e.a), b: pk(inst.instanceId, e.b), R: e.R }); if (e.link) links.push([pk(inst.instanceId, e.a), pk(inst.instanceId, e.b)]); }
       else if (e.kind === 'bat') els.push({ id, inst: inst.instanceId, kind: 'bat', pos: pk(inst.instanceId, e.pos), neg: pk(inst.instanceId, e.neg), V: e.V, r: e.r });
+      else if (e.kind === 'D') els.push({ id, inst: inst.instanceId, kind: 'D', a: pk(inst.instanceId, e.a), k: pk(inst.instanceId, e.k), Vf: e.Vf, R: e.R });
     });
   }
   for (const c of ws.connections) { const a = pk(c.from.instanceId, c.from.portId), b = pk(c.to.instanceId, c.to.portId); els.push({ id: c.id, kind: 'R', a, b, R: WIRE_R, wire: true }); links.push([a, b]); }
@@ -51,6 +52,7 @@ function evaluate(ws, o = {}) {
     const d = INST[ws.instances.find(i => i.instanceId === e.inst).instrumentId];
     const r = out.inst[e.inst] = out.inst[e.inst] || {};
     if (e.kind === 'bat') { r.I = I; r.V = sol.V.get(e.pos) - sol.V.get(e.neg); r.short = Math.abs(I) > 2.5; }
+    else if (e.kind === 'D') { r.I = I; r.V = sol.V.get(e.a) - sol.V.get(e.k); r.on = !!(sol.on && sol.on.get(e.id)); r.bright = I / LED.Irated; }
     else { r.I = I; r.V = sol.V.get(e.a) - sol.V.get(e.b); r.R = e.R; if (d.id === 'bulb') { r.P = I * I * e.R; r.bright = r.P / BULB.Prated; } if (d.coil) r.q = coilQ(ws.instances.find(i => i.instanceId === e.inst), I); }
   }
   for (const inst of ws.instances) { if (!out.inst[inst.instanceId]) out.inst[inst.instanceId] = { I: 0, V: 0, bright: 0 }; }
@@ -142,8 +144,9 @@ function createSim(sess) {
     let R = evaluate(ws);
     // でんきゅう が きれる（ていかく の 2.5ばい を こえた）
     for (let k = 0; k < 4 && R.ok; k++) {
-      const burn = ws.instances.find(i => i.instrumentId === 'bulb' && !i.state.broken && (R.inst[i.instanceId].P || 0) > BULB.Prated * BULB.burn);
-      if (!burn) break; burn.state.broken = true; sess.emit({ t: 'burn', key: 'burn' }); sess.toast && sess.toast('まめでんきゅう が きれちゃった！ でんあつ が たかすぎた みたい'); R = evaluate(ws);
+      const burn = ws.instances.find(i => i.instrumentId === 'bulb' && !i.state.broken && (R.inst[i.instanceId].P || 0) > BULB.Prated * BULB.burn)
+        || ws.instances.find(i => i.instrumentId === 'led' && !i.state.broken && (R.inst[i.instanceId].I || 0) > LED.burn);
+      if (!burn) break; burn.state.broken = true; sess.emit({ t: 'burn', key: 'burn' }); sess.toast && sess.toast(burn.instrumentId === 'led' ? 'LED が きれちゃった！ でんあつ が たかすぎた みたい' : 'まめでんきゅう が きれちゃった！ でんあつ が たかすぎた みたい'); R = evaluate(ws);
     }
     const before = new Map([...sim.em.q]);
     sim.R = R; sim.warn = null;
@@ -186,6 +189,30 @@ function createSim(sess) {
       const shared = ga.filter(g => gb.includes(g));
       if (shared.length === 2 && ga[0] !== ga[1]) sess.emit({ t: 'parallel', key: 'parallel' });
       else if (shared.length === 1 && dev.get(shared[0]) === 2) sess.emit({ t: 'series', key: 'series' });
+    }
+    // LED（ひかった・ぎゃく むき・でんあつ が たりない）
+    const leds = ws.instances.filter(i => i.instrumentId === 'led' && !i.state.broken);
+    for (const L of leds) {
+      const r = R.inst[L.instanceId] || {};
+      if ((r.I || 0) > 0.003) sess.emit({ t: 'led_lit', key: 'led_lit' });
+      else if ((r.V || 0) < -1) sess.emit({ t: 'led_rev', key: 'led_rev' });
+      else if ((r.V || 0) > 0.5) sess.emit({ t: 'led_low', key: 'led_low' });
+    }
+    // けんりゅうけい（ふれる むき・LED と でんきゅう の でんりゅう を はかった）
+    for (const g of ws.instances.filter(i => i.instrumentId === 'galv')) {
+      const I = (R.inst[g.instanceId] || {}).I || 0; if (Math.abs(I) < 0.002) continue;
+      sess.emit({ t: 'galv', sign: Math.sign(I), key: 'galv' + (I > 0 ? '+' : '-') });
+      if (has(sess, o => o.t === 'galv' && o.sign === -Math.sign(I))) sess.emit({ t: 'galv_dir', key: 'galv_dir' });
+      const near = (a, b) => Math.abs(Math.abs(a) - Math.abs(b)) < Math.max(0.002, Math.abs(b) * 0.1);
+      if (leds.some(L => (R.inst[L.instanceId].I || 0) > 0.003 && near(I, R.inst[L.instanceId].I))) sess.emit({ t: 'meter_led', I: Math.abs(I), key: 'meter_led' });
+      if (bulbs.some(b => (R.inst[b.instanceId].bright || 0) > 0.08 && near(I, R.inst[b.instanceId].I))) sess.emit({ t: 'meter_bulb', I: Math.abs(I), key: 'meter_bulb' });
+    }
+    // でんあつけい（でんち 1こ ≒ 1.5V・2こ ちょくれつ ≒ 3V）
+    for (const v of ws.instances.filter(i => i.instrumentId === 'voltm')) {
+      const V = Math.abs((R.inst[v.instanceId] || {}).V || 0);
+      if (V > 1.3 && V < 1.6) sess.emit({ t: 'volt1', key: 'volt1' });
+      if (V > 2.6 && V < 3.1) sess.emit({ t: 'volt2', key: 'volt2' });
+      if (has(sess, o => o.t === 'volt1') && has(sess, o => o.t === 'volt2')) sess.emit({ t: 'volt_add', key: 'volt_add' });
     }
     // でんち の ちょくれつ（＋ と － だけ が つながって、でんきゅう に 2V いじょう）
     const bats = ws.instances.filter(i => i.instrumentId === 'battery');
@@ -258,6 +285,8 @@ function createSim(sess) {
       if (i.instrumentId === 'battery' && r.short) { ctx.save(); ctx.fillStyle = 'rgba(255,80,40,.25)'; ctx.beginPath(); ctx.arc(p.x, p.y, 40 + 6 * Math.sin(sim.flowT * 10), 0, 7); ctx.fill(); text(ctx, 'あつい！ ショート', p.x, p.y - 34, 13, '#d0301a'); ctx.restore(); }
       if (i.instrumentId === 'bulb' && !i.state.broken && (r.P || 0) > BULB.Prated * 1.4) text(ctx, 'あつく なって いる！', p.x, p.y - 34, 12, '#d0501a');
       if (opt.adv && i.instrumentId === 'bulb' && !i.state.broken) text(ctx, `${Math.abs(r.V || 0).toFixed(2)}V ${(Math.abs(r.I || 0) * 1000).toFixed(0)}mA`, p.x, p.y + V.s * 0.028, 11, '#3a5a8a', 700);
+      if (opt.adv && i.instrumentId === 'galv') text(ctx, `${((r.I || 0) * 1000).toFixed(1)}mA`, p.x, p.y + V.s * 0.032, 11, '#3a5a8a', 700);
+      if (opt.adv && i.instrumentId === 'voltm') text(ctx, `${(r.V || 0).toFixed(2)}V`, p.x, p.y + V.s * 0.032, 11, '#3a5a8a', 700);
       if (opt.adv && i.instrumentId === 'battery') text(ctx, `${(r.I || 0) > 0.0005 ? (r.I * 1000).toFixed(0) + 'mA' : '0mA'}`, p.x, p.y + V.s * 0.02, 11, '#3a5a8a', 700);
     }
   };
@@ -273,6 +302,13 @@ function createSim(sess) {
     if (d.id === 'battery') return adv ? `1.5 V（ないぶ ていこう 0.3 Ω）／ ながれて いる でんりゅう ${(Math.max(0, r.I || 0) * 1000).toFixed(0)} mA${r.short ? '（ショート！）' : ''}` : r.short ? 'ショート して いる！ ほんもの の でんち で は あぶない よ' : 'でっぱり の ある ほう が ＋ だよ';
     if (d.id === 'switch') return `いま：${inst.state.closed ? 'オン（でんき が とおる）' : 'オフ（でんき が とおらない）'}・タップ で きりかえ`;
     if (d.coil) { const q = r.q || 0, n = inst.parameters.turns || 100; return adv ? `でんりゅう ${Math.abs(r.I || 0).toFixed(2)} A ／ まきかず ${n}かい ／ じきょく の つよさ ${Math.abs(q).toFixed(1)} A·m（${q > 0 ? 'みぎ' : 'ひだり'} が N）` : Math.abs(q) > 2 ? `でんき が ながれて じしゃく に なって いる！（${q > 0 ? 'みぎ' : 'ひだり'} が N）` : 'でんき が ながれて いない ので、じしゃく では ない'; }
+    if (d.id === 'led') {
+      if (inst.state.broken) return 'きれちゃった。「あたらしく する」で とりかえよう';
+      const I = r.I || 0, V = r.V || 0;
+      return adv ? `でんあつ ${V.toFixed(2)} V ／ でんりゅう ${(Math.max(0, I) * 1000).toFixed(1)} mA（ひかりはじめ 1.8 V・ていかく 20 mA）` : I > 0.003 ? (I > 0.03 ? 'まぶしい！ でんき が おおすぎる かも' : 'ひかって いる！') : V < -1 ? 'むき が ぎゃく だよ。ながい あし（＋）を でんち の ＋ がわ に' : V > 0.5 ? 'でんあつ が たりない みたい。でんち を ふやして みよう' : 'ひかって いない';
+    }
+    if (d.id === 'galv') { const I = r.I || 0; return adv ? `でんりゅう ${(I * 1000).toFixed(1)} mA（${I >= 0 ? 'ひだり → みぎ' : 'みぎ → ひだり'}）` : Math.abs(I) < 0.002 ? 'はり は ふれて いない（でんき が ながれて いない）' : `はり が ${I > 0 ? 'みぎ' : 'ひだり'} に ${Math.abs(galvDefl(I)) > 0.6 ? 'おおきく' : 'すこし'} ふれた！`; }
+    if (d.id === 'voltm') { const V = r.V || 0; return adv ? `でんあつ ${V.toFixed(2)} V` : Math.abs(V) < 0.1 ? 'はり は 0（りょうはし に でんあつ が ない）' : `でんあつ やく ${Math.abs(V).toFixed(1)} V${V < 0 ? '（＋ と － が ぎゃく）' : ''}`; }
     if (d.compass) return 'はり の あかい ほう が じば の むき を さして いるよ';
     if (d.magnet) return 'あか が Nきょく、あお が Sきょく';
     if (d.mat === 'iron' && !d.sample) return 'てつ で できて いるよ';
@@ -304,6 +340,11 @@ const conditions = {
     const c = sess.ws.instances.find(i => i.instanceId === 'far'), o = sess.origin.far; if (!c || !o) return { done: false, text: '' };
     const d = Math.hypot(c.position.x - o.x, c.position.y - o.y); return { done: d > 0.008, text: d > 0.008 ? 'ひきよせた！' : 'クリップ が まだ うごかない' };
   },
+  led_dir: sess => { const r = has(sess, o => o.t === 'led_rev'), l = has(sess, o => o.t === 'led_lit'); return { done: r && l, text: l && r ? 'ひかった！ むき が だいじ だね' : l ? 'こんど は むき を ぎゃく に して みよう' : 'LED を えらんで「むき を ぎゃく に する」を おして みよう' }; },
+  led_lit: sess => { const l = has(sess, o => o.t === 'led_lit'); return { done: l, text: l ? 'LED が ひかった！' : 'LED を ひからせよう' }; },
+  galv_dir: sess => { const ok = has(sess, o => o.t === 'galv_dir'); return { done: ok, text: ok ? 'はり が ぎゃく に ふれた！' : 'でんち を えらんで「むき を ぎゃく に する」を おして みよう' }; },
+  meter_both: sess => { const l = has(sess, o => o.t === 'meter_led'), b = has(sess, o => o.t === 'meter_bulb'); return { done: l && b, text: `はかった：LED ${l ? '✔' : '－'}・まめでんきゅう ${b ? '✔' : '－'}` }; },
+  volt_add: sess => { const a = has(sess, o => o.t === 'volt1'), b = has(sess, o => o.t === 'volt2'); return { done: a && b, text: `はかった：でんち 1こ ${a ? '✔' : '－'}・2こ ${b ? '✔' : '－'}` }; },
   parallel_ok: sess => {
     const sim = sess.sim; if (!sim || !sim.R || !sim.R.ok) return { done: false, text: '' };
     const lit = sim.lit(), both = lit.includes('L1') && lit.includes('L2');
@@ -352,6 +393,22 @@ const discoveries = [
   { id: 'em_strong', labId: 'electricity', title: 'まきかず や でんき を ふやす と つよく なる', instruments: ['coil', 'battery', 'clip'], missions: ['EM06'],
     cond: sess => has(sess, o => o.t === 'em_strong'), result: () => ['まきかず を ふやしたり、でんき を たくさん ながしたり したら、でんじしゃく が つよく なった'],
     kid: 'まきかず を ふやす か、でんち を ちょくれつ に して でんき を たくさん ながす と、でんじしゃく は つよく なるよ。', adv: '電磁石の強さは「巻数×電流」にほぼ比例します（導線の長さが同じなら抵抗は同じなので、巻数を2倍にすると約2倍）。' },
+  { id: 'led_dir', labId: 'electricity', title: 'LED は むき が きまって いる', instruments: ['led', 'battery'], missions: [],
+    cond: sess => has(sess, o => o.t === 'led_lit') && has(sess, o => o.t === 'led_rev'), result: () => ['LED の むき を ぎゃく に したら ひからなかった。ながい あし を ＋ に したら ひかった'],
+    kid: 'LED は ながい あし（＋）から みじかい あし（－）の むき に だけ でんき が とおるよ。まめでんきゅう は どちら むき でも ひかる のに、ふしぎ だね。', adv: 'LED（発光ダイオード）は順方向にだけ電流を流します。逆向きにつなぐと電流はほとんど流れず光りません。' },
+  { id: 'led_low', labId: 'electricity', title: 'LED は でんち 1こ では ひからない', instruments: ['led', 'battery'], missions: ['EM08'],
+    cond: sess => has(sess, o => o.t === 'led_low') && has(sess, o => o.t === 'led_lit'), result: () => ['でんち 1こ では LED は ひからなかった。2こ を ちょくれつ に したら ひかった'],
+    kid: 'LED が ひかる には、でんき を おしだす ちから（でんあつ）が すこし ひつよう。でんち 2こ を たて に つなぐ と ひかったね。', adv: '赤色LEDは約1.8 Vの順方向電圧をこえないと電流が流れません。乾電池1個（1.5 V）では足りず、2個直列（3 V）で点灯します。' },
+  { id: 'galv_dir', labId: 'electricity', title: 'けんりゅうけい で でんき の むき が わかる', instruments: ['galv', 'battery'], missions: [],
+    cond: sess => has(sess, o => o.t === 'galv_dir'), result: () => ['でんち の むき を ぎゃく に したら、けんりゅうけい の はり も ぎゃく に ふれた'],
+    kid: 'けんりゅうけい の はり は、でんき の ながれる むき に ふれるよ。ふれかた の おおきさ で、でんき の つよさ も わかる。', adv: '検流計は電流の向きと大きさを針の振れで示します。電池の向きを逆にすると電流の向きが逆になり、針も逆に振れます。' },
+  { id: 'led_save', labId: 'electricity', title: 'LED は すこし の でんき で ひかる', instruments: ['led', 'bulb', 'galv'], missions: ['EM07'],
+    cond: sess => has(sess, o => o.t === 'meter_led') && has(sess, o => o.t === 'meter_bulb'),
+    result: sess => { const l = sess.obs.find(o => o.t === 'meter_led'), b = sess.obs.find(o => o.t === 'meter_bulb'); return ['けんりゅうけい で くらべたら、LED の ほう が はり の ふれ が ずっと ちいさかった', l && b ? `（LED ${(l.I * 1000).toFixed(0)} mA・まめでんきゅう ${(b.I * 1000).toFixed(0)} mA）` : '']; },
+    kid: 'LED は まめでんきゅう より ずっと すこし の でんき で ひかるよ。だから でんち が ながもち する んだ。いえ の あかり も LED が ふえて いるね。', adv: 'LEDは電気を直接光に変えるため効率が高く、豆電球（数百 mA）に比べて数十 mA で十分に光ります。' },
+  { id: 'volt_add', labId: 'electricity', title: 'でんち を ちょくれつ に すると でんあつ が たしざん', instruments: ['voltm', 'battery'], missions: ['EM09'],
+    cond: sess => has(sess, o => o.t === 'volt_add'), result: () => ['でんち 1こ は やく 1.5 V、2こ を ちょくれつ に すると やく 3 V だった'],
+    kid: 'でんあつけい で はかる と、でんち 1こ は 1.5 ボルト。2こ を たて に つなぐ と 3 ボルト に なったね。', adv: '直列につないだ電池の電圧は足し算になります（1.5 V × 2 ＝ 3 V）。電圧計は測りたい部分に並列につなぎます。' },
   { id: 'el_short', labId: 'electricity', title: 'ショート（たんらく）は きけん', instruments: ['battery'], missions: [],
     cond: sess => has(sess, o => o.t === 'short'), result: () => ['でんち の ＋ と － を でんせん だけ で つないだら、でんき が たくさん ながれて あつく なった'],
     kid: 'でんち の ＋ と － を でんせん だけ で つなぐ と、でんき が いっぺん に ながれて あつく なるよ。ほんもの の でんち で は ぜったい に やらないでね！', adv: '負荷のない回路では電池の内部抵抗だけで電流が決まり、大電流が流れて発熱します（短絡）。実際の電池では発熱・液漏れ・破裂の危険があります。' },
@@ -391,6 +448,26 @@ const experiments = [
     explain: { kid: 'でんき を ながす と でんじしゃく に なって クリップ が ついたね。でんき を きる と じしゃく で なくなる よ。', adv: 'コイルに電流が流れると磁場ができ、鉄心が磁化されて電磁石になります。電流を切ると磁場は消えます（鉄心に残るわずかな磁気は無視しています）。' },
     check: { q: 'でんじしゃく の でんき を きる と どう なる？', c: ['じしゃく で なくなる', 'もっと つよく なる', 'かわらない'], a: 0 },
     discoveryIds: ['em_make', 'em_off'], rewardStars: 2, next: 'EM04' },
+  { id: 'E05', labId: 'electricity', title: 'LED を ひからせよう', icon: '🔴',
+    question: 'LED（はっこう ダイオード）は どう つなぐ と ひかる かな？',
+    predict: { q: 'LED の むき を ぎゃく に すると、どう なる と おもう？', c: ['ひかる', 'ひからない', 'わからない'], result: sess => has(sess, o => o.t === 'led_lit') ? 0 : null },
+    setup: () => [I('b1', 'battery', 0.07, 0.205), I('b2', 'battery', 0.16, 0.205), I('L', 'led', 0.20, 0.08)],
+    connections: () => [C('b1', 'pos', 'b2', 'neg'), C('b2', 'pos', 'L', 'k'), C('L', 'a', 'b1', 'neg')], locked: ['b1', 'b2'], palette: [], goal: 'led_dir',
+    guide: 'LED が ひからない…。LED を タップ して「むき を ぎゃく に する」を おして みよう。',
+    hints: ['LED を タップ すると、したに ボタン が でるよ。', 'LED の ながい あし（＋）を、でんち の ＋ がわ に つなぐ と どう なる かな？'],
+    explain: { kid: 'LED は ながい あし（＋）を でんち の ＋ がわ に つないだ とき だけ ひかったね。むき が だいじ なんだ。', adv: 'LEDは順方向（アノード→カソード）にだけ電流を流すダイオードです。逆向きでは電流がほとんど流れません。' },
+    check: { q: 'LED を ひからせる とき に だいじ な こと は？', c: ['むき を まちがえない こと', 'でんせん を ながく する こと', 'でんち の いろ'], a: 0 },
+    discoveryIds: ['led_dir'], rewardStars: 2, next: 'EM08' },
+  { id: 'E06', labId: 'electricity', title: 'けんりゅうけい で しらべよう', icon: '🎚',
+    question: 'けんりゅうけい の はり は、なに を おしえて くれる かな？',
+    predict: { q: 'でんち の むき を ぎゃく に すると、けんりゅうけい の はり は？', c: ['ぎゃく に ふれる', 'おなじ ほう に ふれる', 'ふれない'], result: sess => has(sess, o => o.t === 'galv_dir') ? 0 : null },
+    setup: () => [I('bat', 'battery', 0.09, 0.20), I('G', 'galv', 0.15, 0.085), I('L', 'bulb', 0.245, 0.16)],
+    connections: () => [C('bat', 'pos', 'G', 'a'), C('G', 'b', 'L', 'a'), C('L', 'b', 'bat', 'neg')], locked: ['G', 'L'], palette: [], goal: 'galv_dir',
+    guide: 'けんりゅうけい の はり を みてね。でんち を タップ して「むき を ぎゃく に する」を おして みよう。',
+    hints: ['でんち を タップ すると、したに ボタン が でるよ。', 'はり が どちら に ふれて いる か、まえ と くらべて みよう。'],
+    explain: { kid: 'でんち の むき を かえる と、でんき の ながれる むき が ぎゃく に なって、はり も ぎゃく に ふれたね。', adv: '検流計の針は電流の向きによって左右に振れます。振れの大きさは電流の大きさを表します。' },
+    check: { q: 'けんりゅうけい で わかる こと は？', c: ['でんき の ながれる むき と つよさ', 'でんち の いろ', 'でんせん の ながさ'], a: 0 },
+    discoveryIds: ['galv_dir'], rewardStars: 2, next: 'EM07' },
 ];
 
 /* ---------- けんきゅう ミッション ---------- */
@@ -430,6 +507,23 @@ const missions = [
     connections: () => [C('bat', 'pos', 'coil', 'a'), C('coil', 'b', 'bat', 'neg')], locked: ['coil', 'far'], palette: ['battery', 'switch'], goal: 'em_far',
     hints: ['いまの ままでは ちから が たりない みたい。', 'でんじしゃく を えらぶ と「まきかず」を かえられる よ。', 'でんち を ふやして ちょくれつ に つないで みよう。'],
     explain: { kid: 'まきかず を ふやしたり、でんち を ふやして でんき を たくさん ながしたり すると、でんじしゃく は つよく なるね。', adv: '電磁石の強さは「巻数×電流」に比例します。巻数を2倍にすると約2倍、電池を直列にして電流を増やしても強くなります。' }, rewardStars: 3 },
+  { id: 'EM07', labId: 'electricity', title: 'LED と まめでんきゅう、でんき を たくさん つかう の は？', icon: '⚖', aim: 'LED と まめでんきゅう の でんき を はかろう', rule: 'けんりゅうけい で くらべる',
+    description: 'けんりゅうけい を つかって、LED と まめでんきゅう に ながれる でんき を くらべよう。どっち が たくさん つかう かな？',
+    setup: () => [I('b1', 'battery', 0.06, 0.215), I('b2', 'battery', 0.14, 0.215), I('G', 'galv', 0.15, 0.08), I('L', 'led', 0.05, 0.08), I('B', 'bulb', 0.25, 0.09)],
+    connections: () => [C('b1', 'pos', 'b2', 'neg')], locked: ['G'], palette: ['battery', 'switch'], goal: 'meter_both',
+    hints: ['けんりゅうけい は かいろ の とちゅう に いれて つなぐ よ。', 'でんち → けんりゅうけい → LED → でんち の わ を つくって みよう。', 'つぎ は LED の かわり に まめでんきゅう を つないで みよう。'],
+    explain: { kid: 'LED は まめでんきゅう より ずっと すこし の でんき で ひかる ね。', adv: '豆電球は約0.5 A、LEDは約20 mAで光ります。LEDは電気を光に変える効率が高いのです。' }, rewardStars: 3 },
+  { id: 'EM08', labId: 'electricity', title: 'ひからない LED を ひからせよう', icon: '🔴', aim: 'LED を ひからせよう',
+    description: 'LED を ただしい むき に つないだ のに、ひからない！ どう すれば ひかる かな？',
+    setup: () => [I('bat', 'battery', 0.08, 0.205), I('L', 'led', 0.20, 0.08)],
+    connections: () => [C('bat', 'pos', 'L', 'a'), C('L', 'k', 'bat', 'neg')], locked: ['L'], palette: ['battery', 'switch'], goal: 'led_lit',
+    hints: ['LED を タップ すると、いま の ようす が わかる よ。', 'でんあつ が たりない みたい。でんち を ふやして みよう。', 'でんち 2こ を ＋ と － で たて に つなごう（ちょくれつ）。'],
+    explain: { kid: 'LED は でんち 1こ では ちから が たりなくて、2こ を ちょくれつ に したら ひかった ね。', adv: '赤色LEDの順方向電圧は約1.8 Vで、乾電池1個（1.5 V）では電流が流れません。' }, rewardStars: 3 },
+  { id: 'EM09', labId: 'electricity', title: 'でんあつけい で でんち を はかろう', icon: '📏', aim: 'でんち 1こ と 2こ の でんあつ を はかろう',
+    description: 'でんあつけい を でんち の ＋ と － に つなぐ と、でんあつ が はかれる よ。でんち 1こ と、2こ ちょくれつ の とき を はかろう！',
+    setup: () => [I('b1', 'battery', 0.07, 0.20), I('b2', 'battery', 0.17, 0.20), I('V', 'voltm', 0.15, 0.08)], locked: ['V'], palette: ['battery'], goal: 'volt_add',
+    hints: ['でんあつけい の ＋ を でんち の ＋ に、－ を － に つなごう。', 'つぎ は でんち 2こ を ちょくれつ に して、はしっこ の ＋ と － を はかって みよう。'],
+    explain: { kid: 'でんち 1こ は 1.5 V、2こ ちょくれつ で 3 V。でんあつ が たしざん に なる ね。', adv: '直列電池の電圧は和になります。電圧計は回路に並列につなぎ、ほとんど電流を流しません（内部抵抗が非常に大きい）。' }, rewardStars: 3 },
 ];
 
 function observeHTML(sess) {
@@ -442,6 +536,6 @@ function observeHTML(sess) {
 
 export default {
   id: 'electricity', name: 'でんき の けんきゅうしつ', short: 'でんき', color: '#e0a020', bg: '#fff3d0', desk: DESK, deskStyle: 'board',
-  instruments: INST, palette: ['battery', 'bulb', 'switch', 'stand', 'coil', 'clip', 'nail', 'compass', 'bar_magnet', ...SAMPLES], experiments, missions, discoveries, conditions, createSim, observeHTML, portWorld,
+  instruments: INST, palette: ['battery', 'bulb', 'switch', 'stand', 'led', 'galv', 'voltm', 'coil', 'clip', 'nail', 'compass', 'bar_magnet', ...SAMPLES], experiments, missions, discoveries, conditions, createSim, observeHTML, portWorld,
   freeTools: [{ id: 'flow', label: 'でんき の ながれ を みる（せつめい よう の しるし）', def: true }, { id: 'field', label: 'さてつ（じば の むき）', def: false }], electrical: true,
 };

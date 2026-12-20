@@ -11,6 +11,10 @@ export const bulbR = () => BULB.R;
 //   じきょく の つよさ q ＝ K × まきかず × でんりゅう（A·m）。でんりゅう が a → b の とき みぎ はし（+x）が N
 export const COIL = { R: 1.0, K: 0.26, poleX: 33, turns: [100, 200], mass: 0.06 };
 export const coilQ = (inst, I) => COIL.K * (inst.parameters.turns || 100) * I;
+// LED（ていこう いり）：ながい あし（アノード a）から みじかい あし（カソード k）へ だけ ながれる。1.8V いじょう で つく
+export const LED = { Vf: 1.8, R: 50, Irated: 0.02, burn: 0.06 };
+// けんりゅうけい：はり の ふれ は みやすさ の ため に たいすう めもり（0.005A で すこし、1A で いっぱい）
+export const galvDefl = I => Math.sign(I) * Math.min(1, Math.log10(1 + Math.abs(I) / 0.005) / Math.log10(1 + 1 / 0.005));
 
 function battery(ctx) {
   rr(ctx, -24, -10, 48, 20, 4); fillStroke(ctx, '#3f8f4f', '#2a6638', 1.2);
@@ -46,6 +50,26 @@ function coilDraw(ctx, inst, look) {
   text(ctx, n + 'かい', 0, 0.5, 6.5, '#fff');
   if (on) { const N = q > 0; ctx.save(); circle(ctx, 40, -11, 6); fillStroke(ctx, N ? '#ef5a5a' : '#4f86e8', '#fff', 1); text(ctx, N ? 'N' : 'S', 40, -10.5, 7, '#fff'); circle(ctx, -42, -11, 6); fillStroke(ctx, N ? '#4f86e8' : '#ef5a5a', '#fff', 1); text(ctx, N ? 'S' : 'N', -42, -10.5, 7, '#fff'); ctx.restore(); }
 }
+function ledDraw(ctx, inst, look) {
+  const r = look.res || {}, b = inst.state.broken ? 0 : Math.min(2, (r.I || 0) / LED.Irated);
+  if (b > 0.05 && !look.thumb) { const g = ctx.createRadialGradient(0, -8, 2, 0, -8, 14 + 22 * Math.min(1.5, b)); g.addColorStop(0, `rgba(255,70,90,${Math.min(0.9, 0.3 + b * 0.5)})`); g.addColorStop(1, 'rgba(255,70,90,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -8, 14 + 22 * Math.min(1.5, b), 0, 7); ctx.fill(); }
+  ctx.strokeStyle = '#9aa3ae'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-4, 2); ctx.lineTo(-8, 15); ctx.moveTo(4, 2); ctx.lineTo(8, 11); ctx.stroke();   // ながい あし（＋）・みじかい あし
+  ctx.beginPath(); ctx.moveTo(-8, 2); ctx.lineTo(-8, -8); ctx.arc(0, -8, 8, Math.PI, 0); ctx.lineTo(8, 2); ctx.closePath();
+  fillStroke(ctx, inst.state.broken ? 'rgba(170,150,150,.7)' : b > 0.05 ? `rgba(255,${120 - 60 * Math.min(1, b)},${130 - 60 * Math.min(1, b)},.95)` : 'rgba(255,150,160,.75)', '#c0505a', 1);
+  rr(ctx, -10, 1, 20, 3, 1); fillStroke(ctx, 'rgba(255,150,160,.9)', '#c0505a', 0.8);
+  ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(-5, -12, 2, 8);
+  text(ctx, '＋', -13, 12, 6, '#c0505a'); text(ctx, '－', 13, 9, 6, '#666');
+  if (inst.state.broken) { ctx.strokeStyle = '#555'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-4, -14); ctx.lineTo(1, -8); ctx.lineTo(-2, -3); ctx.stroke(); }
+}
+function meterFace(ctx, label, defl, col) {
+  rr(ctx, -30, -24, 60, 46, 6); fillStroke(ctx, '#f4f6fa', '#7a8494', 1.2);
+  ctx.beginPath(); ctx.moveTo(-22, 2); ctx.arc(0, 8, 23, Math.PI * 1.17, Math.PI * 1.83); ctx.strokeStyle = '#c8ced8'; ctx.lineWidth = 6; ctx.stroke();
+  for (let i = -5; i <= 5; i++) { const a = -Math.PI / 2 + i * 0.105; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 19, 8 + Math.sin(a) * 19); ctx.lineTo(Math.cos(a) * (i % 5 ? 22 : 24), 8 + Math.sin(a) * (i % 5 ? 22 : 24)); ctx.strokeStyle = '#6a7484'; ctx.lineWidth = 0.7; ctx.stroke(); }
+  const a = -Math.PI / 2 + defl * 0.55; ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(Math.cos(a) * 21, 8 + Math.sin(a) * 21); ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.stroke();
+  circle(ctx, 0, 8, 2.2); fillStroke(ctx, '#555'); text(ctx, label, 0, 16, 5.5, '#4a5464');
+}
+function galvDraw(ctx, inst, look) { const I = (look.res && look.res.I) || 0; meterFace(ctx, 'けんりゅうけい', galvDefl(I), '#e2483d'); text(ctx, '0', 0, -11, 5, '#6a7484'); }
+function voltDraw(ctx, inst, look) { const V = (look.res && look.res.V) || 0; meterFace(ctx, 'でんあつけい', Math.max(-1, Math.min(1, V / 5)), '#3a6ac8'); }
 function switchDraw(ctx, inst) {
   const on = !!inst.state.closed;
   rr(ctx, -25, -12, 50, 24, 4); fillStroke(ctx, '#f6e7c8', '#b8986a', 1);
@@ -76,7 +100,7 @@ const sample = (mat, label, A, extra = {}) => ({ id: 'e_' + mat, labId: 'electri
   ports: [{ id: 'a', x: -25, y: 0 }, { id: 'b', x: 25, y: 0 }], R: MATERIALS[mat].res * 0.05 / A, draw: sampleDraw(mat, label), sample: true, ...extra });
 
 export const INSTRUMENTS = [
-  { id: 'battery', labId: 'electricity', category: 'power', name: 'かんでんち', shape: { type: 'box', w: 58, h: 22 }, draw: battery,
+  { id: 'battery', labId: 'electricity', category: 'power', name: 'かんでんち', shape: { type: 'box', w: 58, h: 22 }, draw: battery, flip: ['pos', 'neg'],
     ports: [{ id: 'pos', x: 29, y: 0, label: '＋' }, { id: 'neg', x: -24, y: 0, label: '－' }],
     elec: () => [{ kind: 'bat', pos: 'pos', neg: 'neg', V: BATTERY.V, r: BATTERY.r }],
     desc: 'でっぱり の ある ほう が ＋きょく。＋ から でた でんき が －きょく に もどると ながれるよ。', principle: 'でんち の なかの ばけがく へんか で、＋ と － の あいだ に でんあつ（でんき を おしだす ちから）が できるよ。',
@@ -111,6 +135,21 @@ INSTRUMENTS.push(
     elec: () => [{ kind: 'R', a: 'a', b: 'b', R: COIL.R }],
     desc: 'てつ の しん に どうせん を ぐるぐる まいた もの。でんき を ながす と じしゃく に なるよ。', principle: 'コイル に でんき が ながれる と、まわり に じば が できて、てつ の しん が じしゃく に なるよ。でんき を きると もどる。',
     adv: '磁極モデル：両端に磁荷 ±q、q＝K×巻数×電流（K＝0.26 A·m/(回·A)）。電流の向きで極が入れかわります。導線の長さは同じなので、巻数を変えても抵抗（1.0 Ω）は同じです。' },
+  { id: 'led', labId: 'electricity', category: 'load', name: 'LED（はっこう ダイオード）', shape: { type: 'box', w: 30, h: 34 }, draw: ledDraw, flip: ['a', 'k'],
+    ports: [{ id: 'a', x: -8, y: 15, label: '＋' }, { id: 'k', x: 8, y: 13, label: '－' }],
+    elec: inst => inst.state.broken ? [] : [{ kind: 'D', a: 'a', k: 'k', Vf: LED.Vf, R: LED.R }],
+    desc: 'ながい あし が ＋。＋ から － の むき に だけ でんき が とおって ひかるよ。', principle: 'LED は でんき の とおる むき が きまって いる。すこし の でんき で あかるく ひかるよ。',
+    adv: '赤色LED（抵抗内蔵）：順方向電圧 1.8 V をこえると電流が流れ、内部抵抗 50 Ω。逆向きには流れません。定格 20 mA、60 mA をこえると切れます。' },
+  { id: 'galv', labId: 'electricity', category: 'meter', name: 'けんりゅうけい', shape: { type: 'box', w: 60, h: 46 }, draw: galvDraw,
+    ports: [{ id: 'a', x: -22, y: 21 }, { id: 'b', x: 22, y: 21 }],
+    elec: () => [{ kind: 'R', a: 'a', b: 'b', R: 0.05 }],
+    desc: 'かいろ の とちゅう に つなぐ と、はり が でんき の ながれる むき に ふれるよ。おおきく ふれる ほど たくさん ながれて いる。', principle: 'なかに ちいさな じしゃく（はり）が あって、でんき が ながれる と うごくよ。',
+    adv: '直列につなぐ電流計（内部抵抗 0.05 Ω）。針の振れは見やすさのため対数目盛（5 mA で少し、1 A でいっぱい）。上級ではインスペクタに mA で表示。' },
+  { id: 'voltm', labId: 'electricity', category: 'meter', name: 'でんあつけい', shape: { type: 'box', w: 60, h: 46 }, draw: voltDraw,
+    ports: [{ id: 'a', x: -22, y: 21, label: '＋' }, { id: 'b', x: 22, y: 21, label: '－' }],
+    elec: () => [{ kind: 'R', a: 'a', b: 'b', R: 1e7 }],
+    desc: 'しらべたい もの の りょうはし に つなぐ と、でんあつ（でんき を おしだす ちから）が わかるよ。', principle: 'でんあつけい は でんき を ほとんど ながさない ので、かいろ の じゃま を しないよ。',
+    adv: '並列につなぐ電圧計（内部抵抗 10 MΩ）。目盛は −5〜＋5 V の直線目盛。' },
   MAG.clip, MAG.nail, MAG.compass, MAG.bar_magnet,
 );
 export const INST = Object.fromEntries(INSTRUMENTS.map(d => [d.id, d]));

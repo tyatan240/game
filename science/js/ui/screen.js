@@ -259,6 +259,7 @@ function renderInsp() {
   const d = X.lab.instruments[inst.instrumentId], lock = X.sess.locked.has(inst.instanceId);
   el.hidden = false;
   el.innerHTML = `<b>${esc(d.name)}${lock ? ' <small>（うごかせない）</small>' : ''}</b><div class="it">${esc(X.sim.info ? X.sim.info(inst, adv()) : '')}</div>
+   ${d.flip ? `<div class="ipar"><span>むき</span><button data-x="flip">⇄ むき を ぎゃく に する</button></div>` : ''}
    ${(d.params || []).map(pm => `<div class="ipar"><span>${esc(pm.label)}</span>${pm.options.map(([v, t]) => `<button data-x="param" data-a="${pm.id}:${v}" class="${(inst.parameters[pm.id] ?? pm.def) == v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>`).join('')}
    <div class="ib">${lock ? '' : `<button data-x="rot" data-a="-1" aria-label="ひだり に まわす">↺</button><button data-x="rot" data-a="1" aria-label="みぎ に まわす">↻</button><button data-x="dup">📋 コピー</button><button data-x="del">🗑️ けす</button>`}
    ${inst.state.broken ? `<button data-x="repair">💡 あたらしく する</button>` : ''}<button data-x="about">❓</button></div>`;
@@ -282,6 +283,7 @@ function click(e) {
     save: () => saveFree(),
     add: () => addTool(a),
     rot: () => { const inst = W.inst(X.sel); if (!inst) return; W.rotate(X.sel, (+a) * Math.PI / 4); Learn.note('changes'); SCI.stats.changes++; X.sim.reset(); renderInsp(); ctrl(); sfx('tap'); },
+    flip: () => { const inst = W.inst(X.sel); if (!inst) return; W.flip(X.sel, X.lab.instruments[inst.instrumentId].flip); Learn.note('changes'); SCI.stats.changes++; renderInsp(); ctrl(); sfx('click'); },
     param: () => { const inst = W.inst(X.sel); if (!inst) return; const [k, v] = a.split(':'); if (inst.parameters[k] == v) return; W.setParam(X.sel, k, +v); Learn.note('changes'); SCI.stats.changes++; renderInsp(); ctrl(); sfx('click'); },
     dup: () => { const n = W.duplicate(X.sel); if (n) { X.sel = n.instanceId; SCI.used[n.instrumentId] = (SCI.used[n.instrumentId] || 0) + 1; Learn.note('inst', n.instrumentId); renderInsp(); ctrl(); sfx('place'); } else toast('もう おけないよ'); },
     del: () => { W.remove(X.sel); X.sel = null; renderInsp(); ctrl(); sfx('tap'); },

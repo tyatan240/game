@@ -195,3 +195,48 @@ HOW.E04 = HB(coilP(46, 30, .85, false) + `<g opacity="0">${coilP(46, 30, .85, tr
 HOW.EM04 = HB(`<rect x="82" y="6" width="34" height="30" rx="5" fill="#ffd68c" opacity=".55" stroke="#d0902a" stroke-dasharray="4 3"/>` + `<g>${anim('34 46;34 46;84 20;84 20;34 46', 3.2)}${clip(-27, 0, .8, 90)}${coilP(0, 0, .6, true, false)}<g transform="translate(6 4)">${finger()}</g></g>`, '#fffaf0');
 HOW.EM05 = howWire();
 HOW.EM06 = HB(coilP(40, 30, .9, false) + `<g transform="translate(92 26)"><rect x="-20" y="-10" width="40" height="20" rx="8" fill="#ffd34f" stroke="#d8a820" stroke-width="1.5"/>${T(0, .5, '200', '#6a4a00', 9)}</g>` + tapAt(96, 30, 1.6) + battery(40, 60, .6) + `<g opacity="0">${battery(78, 60, .6)}<animate attributeName="opacity" values="0;0;1;1" keyTimes="0;.5;.55;1" dur="3.2s" repeatCount="indefinite"/></g>`, '#fffaf0');
+
+/* ---------- LED・けんりゅうけい・でんあつけい ---------- */
+// LED（中心 x,y。lit で ひかる。ひだり の ながい あし が ＋）
+function ledP(x, y, lit = false, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})">${lit ? `<circle cy="-8" r="16" fill="#ff7080" opacity=".35"/>${sparks(0, -8, 22, '#ff5a6a')}` : ''}<path d="M-4 2 L-7 16 M4 2 L6 11" stroke="#9aa3ae" stroke-width="1.8" stroke-linecap="round"/><path d="M-8 2 V-8 A8 8 0 0 1 8 -8 V2 Z" fill="${lit ? '#ff6a7a' : '#ffc0c8'}" stroke="#c0505a" stroke-width="1.4"/><rect x="-10" y="1" width="20" height="3.5" rx="1" fill="#ffb0b8" stroke="#c0505a" stroke-width="1"/><rect x="-5" y="-12" width="2" height="8" fill="#fff" opacity=".6"/>${T(-12, 12, '＋', '#c0505a', 7)}</g>`;
+}
+// メーター（けんりゅうけい／でんあつけい。d：はり -1〜1）
+function meterP(x, y, d = 0, s = 1, kind = 'A') {
+  const a = (-90 + d * 50) * Math.PI / 180;
+  return `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-22" y="-17" width="44" height="32" rx="5" fill="#f4f6fa" stroke="#7a8494" stroke-width="1.6"/><path d="M-16 4 A17 17 0 0 1 16 4" fill="none" stroke="#c8ced8" stroke-width="4"/>${T(0, -9, '0', '#6a7484', 5.5)}<path d="M0 9 L${(Math.cos(a) * 17).toFixed(1)} ${(9 + Math.sin(a) * 17).toFixed(1)}" stroke="${kind === 'V' ? '#3a6ac8' : '#e2483d'}" stroke-width="2" stroke-linecap="round"/><circle cy="9" r="2" fill="#555"/>${T(0, 12.5, kind === 'V' ? 'V' : '', '#3a6ac8', 5)}</g>`;
+}
+const flipBtn = (x, y) => `<g transform="translate(${x} ${y})"><rect x="-17" y="-9" width="34" height="18" rx="8" fill="#ffd34f" stroke="#d8a820" stroke-width="1.5"/>${T(0, .5, '⇄', '#6a4a00', 11, 900)}</g>`;
+const B2 = (x, y, s = .8) => battery(x, y, s) + battery(x + 34 * s, y, s);
+
+SCENE.E05 = svg('0 0 160 100', desk(160, 100, '#fff8e6', '#e8cf9a') + ledP(52, 44, false, 1.4) + ledP(112, 44, true, 1.4) + arrow(70, 44, 92, 44, '#8a6ac8', 2.4) + T(80, 32, '⇄', '#8a6ac8', 12, 900) + B2(54, 84, .9));
+SCENE.E06 = svg('0 0 160 100', desk(160, 100, '#fff8e6', '#e8cf9a') + meterP(50, 40, -.6, 1.3) + meterP(112, 40, .6, 1.3) + T(81, 40, '⇄', '#8a6ac8', 12, 900) + battery(50, 84, .9) + bulb(112, 88, true, .7));
+SCENE.EM07 = svg('0 0 160 100', desk(160, 100, '#fff8e6', '#e8cf9a') + ledP(40, 34, true, 1.1) + meterP(40, 72, .25, .9) + bulb(118, 34, true, 1.1) + meterP(118, 72, .85, .9) + T(80, 50, '？', '#8a6ac8', 16, 900));
+SCENE.EM08 = svg('0 0 160 100', desk(160, 100, '#fff8e6', '#e8cf9a') + ledP(50, 40, false, 1.3) + battery(50, 82, .9) + arrow(76, 50, 96, 50, '#8a6ac8', 2.4) + ledP(122, 40, true, 1.3) + B2(108, 82, .7));
+SCENE.EM09 = svg('0 0 160 100', desk(160, 100, '#fff8e6', '#e8cf9a') + meterP(44, 38, .3, 1.2, 'V') + T(44, 62, '1.5V', '#3a6ac8', 9) + battery(44, 82, .8) + meterP(116, 38, .6, 1.2, 'V') + T(116, 62, '3V', '#3a6ac8', 9) + B2(102, 82, .7));
+CHOICE.E05 = [
+  svg('0 0 100 70', ledP(50, 38, true, 1.3)),
+  svg('0 0 100 70', ledP(50, 38, false, 1.3) + T(76, 20, '・・・', '#9a9aa8', 12)),
+  svg('0 0 100 70', ledP(50, 38, false, 1.3) + ques(78, 18, 8)),
+];
+CHECK.E05 = [
+  svg('0 0 100 70', ledP(34, 36, true, 1.1) + ok(34, 62, 5) + ledP(70, 36, false, 1.1) + ng(70, 62, 4)),
+  svg('0 0 100 70', battery(50, 50, .7) + `<path d="M12 50 q0 -40 38 -40 q38 0 38 40" fill="none" stroke="#e8504a" stroke-width="2.6"/>`),
+  svg('0 0 100 70', battery(32, 36, .7) + `<g transform="translate(72 36)"><rect x="-14" y="-8" width="28" height="16" rx="3" fill="#7fc8f0" stroke="#3a7ac8"/></g>`),
+];
+CHOICE.E06 = [
+  svg('0 0 100 70', meterP(30, 35, .6, 1) + meterP(72, 35, -.6, 1)),
+  svg('0 0 100 70', meterP(30, 35, .6, 1) + meterP(72, 35, .6, 1)),
+  svg('0 0 100 70', meterP(30, 35, .6, 1) + meterP(72, 35, 0, 1)),
+];
+CHECK.E06 = [
+  svg('0 0 100 70', meterP(50, 32, .6, 1.2) + arrow(30, 60, 70, 60, '#f0c020', 2.4)),
+  svg('0 0 100 70', battery(36, 36, .8) + `<circle cx="74" cy="36" r="10" fill="#f0b030"/><circle cx="74" cy="36" r="10" fill="none" stroke="#a87a20"/>`),
+  svg('0 0 100 70', `<path d="M12 40 q20 -20 40 0 t40 0" fill="none" stroke="#e8504a" stroke-width="2.6"/>` + arrow(14, 58, 88, 58, '#9a9aa8', 2)),
+];
+const howFlip = obj => HB(obj(false) + `<g opacity="0">${obj(true)}<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.4;.42;.9;.92" dur="3s" repeatCount="indefinite"/></g>` + flipBtn(92, 52) + tapAt(96, 54, 3), '#fffaf0');
+HOW.E05 = howFlip(on => ledP(44, 34, on, 1.3));
+HOW.E06 = howFlip(on => meterP(44, 26, on ? -.6 : .6, 1) + battery(44, 58, .7));
+HOW.EM07 = HB(battery(26, 56, .6) + meterP(60, 26, .3, .8) + ledP(98, 32, true, .9) + wire('M38 56 H60 V40') + wire('M74 26 H94 V40') + wire('M14 56 V64 H102 V44'), '#fffaf0');
+HOW.EM08 = HB(ledP(88, 30, false, 1.1) + `<g opacity="0">${ledP(88, 30, true, 1.1)}<animate attributeName="opacity" values="0;0;1;1" keyTimes="0;.55;.6;1" dur="3s" repeatCount="indefinite"/></g>` + battery(30, 54, .6) + carry(battery(0, 0, .6), 22, 20, 54, 54, 3), '#fffaf0');
+HOW.EM09 = HB(meterP(60, 24, .3, .9, 'V') + battery(60, 56, .7) + wire('M42 56 V36 H48', '#3a3a4a') + wire('M76 56 V36 H72'), '#fffaf0');

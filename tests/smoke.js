@@ -2858,6 +2858,28 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       s = mk(lab.experiments.find(e => e.id === 'E01')); r.plainNotRT = !s.sim.realtime;
       return r;
     });
+    // LED・けんりゅうけい・でんあつけい：ダイオード の むき・でんあつ が たりない・でんりゅう を くらべる・でんあつ の たしざん
+    const led = await p.evaluate(async () => {
+      const lab = (await import('./js/labs/electricity/index.js')).default;
+      const mk = def => { const sess = { def, obs: [], keys: new Set(), origin: {}, emit(o) { if (this.keys.has(o.key)) return; this.keys.add(o.key); this.obs.push(o); }, toast() { } }; sess.ws = { instances: def.setup(), connections: def.connections ? def.connections() : [] }; sess.wsObj = { setState(id, k, v) { sess.ws.instances.find(i => i.instanceId === id).state[k] = v; } }; sess.sim = lab.createSim(sess); return sess; };
+      const goal = s => lab.conditions[s.def.goal](s).done, C = (id, a, pa, b, pb) => ({ id, from: { instanceId: a, portId: pa }, to: { instanceId: b, portId: pb } });
+      const flip = (s, id, [p, q]) => { for (const c of s.ws.connections) for (const e of [c.from, c.to]) if (e.instanceId === id) e.portId = e.portId === p ? q : e.portId === q ? p : e.portId; s.sim.update('flip'); };
+      const add = (s, id, k) => s.ws.instances.push({ instanceId: id, instrumentId: k, position: { x: 0.1, y: 0.1 }, rotation: 0, parameters: {}, state: {} });
+      const r = {};
+      let s = mk(lab.experiments.find(e => e.id === 'E05')); r.revDark = Math.abs(s.sim.res('L').I) < 1e-6 && !goal(s);
+      flip(s, 'L', ['a', 'k']); r.fwdLit = s.sim.res('L').I > 0.015 && s.sim.res('L').I < 0.03 && goal(s);
+      s = mk(lab.experiments.find(e => e.id === 'E06')); const g1 = s.sim.res('G').I; flip(s, 'bat', ['pos', 'neg']); r.galv = g1 > 0.2 && s.sim.res('G').I < -0.2 && goal(s);
+      s = mk(lab.missions.find(m => m.id === 'EM08')); r.oneBat = s.sim.res('L').I < 1e-6 && s.obs.some(o => o.t === 'led_low');
+      add(s, 'b2', 'battery'); s.ws.connections = [C('x', 'bat', 'pos', 'b2', 'neg'), C('y', 'b2', 'pos', 'L', 'a'), C('z', 'L', 'k', 'bat', 'neg')]; s.sim.update('connect'); r.twoBat = goal(s);
+      s = mk(lab.missions.find(m => m.id === 'EM07')); s.ws.connections.push(C('a', 'b2', 'pos', 'G', 'a'), C('b', 'G', 'b', 'L', 'a'), C('c', 'L', 'k', 'b1', 'neg')); s.sim.update('connect');
+      s.ws.connections = [s.ws.connections[0], C('a', 'b2', 'pos', 'G', 'a'), C('b', 'G', 'b', 'B', 'a'), C('c', 'B', 'b', 'b1', 'neg')]; s.sim.update('connect'); r.compare = goal(s) && s.sim.res('G').I > 10 * s.obs.find(o => o.t === 'meter_led').I;
+      s = mk(lab.missions.find(m => m.id === 'EM09')); s.ws.connections = [C('a', 'b1', 'pos', 'V', 'a'), C('b', 'V', 'b', 'b1', 'neg')]; s.sim.update('connect'); const v1 = s.sim.res('V').V;
+      s.ws.connections = [C('s', 'b1', 'pos', 'b2', 'neg'), C('a', 'b2', 'pos', 'V', 'a'), C('b', 'V', 'b', 'b1', 'neg')]; s.sim.update('connect'); r.volt = Math.abs(v1 - 1.5) < 0.05 && Math.abs(s.sim.res('V').V - 3) < 0.05 && goal(s);
+      s = mk(lab.missions.find(m => m.id === 'EM08')); for (const k of ['b2', 'b3', 'b4']) add(s, k, 'battery');
+      s.ws.connections = [C('1', 'bat', 'pos', 'b2', 'neg'), C('2', 'b2', 'pos', 'b3', 'neg'), C('3', 'b3', 'pos', 'b4', 'neg'), C('4', 'b4', 'pos', 'L', 'a'), C('5', 'L', 'k', 'bat', 'neg')]; s.sim.update('connect'); r.burn = s.ws.instances.find(i => i.instanceId === 'L').state.broken === true;
+      return r;
+    });
+    ok(Object.values(led).every(Boolean), 'LED：むき・でんち 1こ では ひからない・けんりゅうけい の むき・でんりゅう くらべ・でんあつ の たしざん・きれる ' + JSON.stringify(led));
     ok(Object.values(em).every(Boolean), 'でんじしゃく：オン で クリップ が つく・オフ で はなれる・まきかず／でんち で つよく・むき で N と S が いれかわる ' + JSON.stringify(em));
     // E01：たんし を タップ して つなぐ → ひかる → ⭐ と はっけん
     // え で わかる：へや は え の カード、よそう は え の ボタン、ミッション は え と やること
@@ -2928,6 +2950,10 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     { const sw = await p.evaluate(() => { const X = __sci.X, i = X.sess.ws.instances.find(i => i.instanceId === 'sw'), q = X.V.toPx(i.position.x, i.position.y), c = X.cv.getBoundingClientRect(); return { x: c.left + q.x, y: c.top + q.y }; }); await p.mouse.click(sw.x, sw.y); }
     await p.waitForTimeout(1500);
     ok(await p.evaluate(() => __sci.X.sess.obs.some(o => o.t === 'em_pull') && !!__sci.SCI.disc.em_make && document.querySelector('[data-x=run]') !== null), 'でんじしゃく の じっけん：スイッチ を タップ → クリップ が ついて はっけん');
+    await p.goto(B + 'science/index.html#exp=E05'); await p.waitForSelector('#ov [data-x=pred]'); ok(await p.locator('#ov .picb svg').count() === 3, 'LED の よそう も え の ボタン'); await p.click('#ov [data-x=pred][data-a="0"]'); await p.waitForTimeout(300);
+    { const L = await p.evaluate(() => { const X = __sci.X, i = X.sess.ws.instances.find(i => i.instanceId === 'L'), q = X.V.toPx(i.position.x, i.position.y - 0.004), c = X.cv.getBoundingClientRect(); return { x: c.left + q.x, y: c.top + q.y }; }); await p.mouse.click(L.x, L.y); }
+    await p.click('#xinsp [data-x=flip]'); await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 5000 });
+    ok(await p.evaluate(() => (__sci.X.sim.res('L').I || 0) > 0.01 && !!__sci.SCI.disc.led_dir), 'LED の じっけん：「むき を ぎゃく に する」で ひかって はっけん');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
     await ctx.close();
   }

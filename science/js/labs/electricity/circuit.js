@@ -4,11 +4,32 @@
    ・でんせん・とじた スイッチ：とても ちいさな ていこう（でんせんごとの でんりゅうが わかる）
    ・どこにも つながって いない せってん：ごく ちいさな コンダクタンス gmin で 0V に つなぐ（ひらいた かいろ・みせつぞく でも とける）
    ・とけない／NaN の ときは null を かえす（よびだしがわで「けいさん できない かいろ」として あつかう）
-   しょうらい：LED など ひせんけい の ぶひん は ここで くりかえし けいさん（ぶひん の じょうたい を かえて ときなおす）を たす。 */
+   ・LED（ダイオード kind:'D'）：ひせんけい。「つく／つかない」を きめて ときなおす を くりかえす
+     つかない ＝ とても おおきな ていこう、つく ＝ でんあつ Vf の でんち を ぎゃく むき に おいた もの ＋ ていこう R
+     （つかない のに Va−Vk > Vf なら つける、ついて いる のに でんりゅう が ぎゃく なら けす。かわらなく なる まで） */
 export const GMIN = 1e-9;
 
-// elements：[{ id, kind:'R', a, b, R } | { id, kind:'bat', pos, neg, V, r }]（a,b,pos,neg は たんしの キー）
+// elements：[{ id, kind:'R', a, b, R } | { id, kind:'bat', pos, neg, V, r } | { id, kind:'D', a, k, Vf, R }]（a,b,pos,neg,k は たんしの キー）。D の cur は アノード → カソード
 export function solveCircuit(elements) {
+  const ds = elements.filter(e => e.kind === 'D');
+  if (!ds.length) return solveLinear(elements);
+  const on = new Map(ds.map(d => [d.id, false]));
+  let sol = null;
+  for (let it = 0; it < 12; it++) {
+    const lin = elements.map(e => e.kind !== 'D' ? e : on.get(e.id) ? { id: e.id, kind: 'bat', pos: e.a, neg: e.k, V: e.Vf, r: e.R } : { id: e.id, kind: 'R', a: e.a, b: e.k, R: 1e9 });
+    sol = solveLinear(lin); if (!sol) return null;
+    let changed = false;
+    for (const d of ds) {
+      const Iak = on.get(d.id) ? -sol.cur.get(d.id) : (sol.V.get(d.a) - sol.V.get(d.k)) / 1e9;   // アノード → カソード
+      sol.cur.set(d.id, Iak);
+      if (!on.get(d.id) && sol.V.get(d.a) - sol.V.get(d.k) > d.Vf + 1e-6) { on.set(d.id, true); changed = true; }
+      else if (on.get(d.id) && Iak < 0) { on.set(d.id, false); changed = true; }
+    }
+    if (!changed) break;
+  }
+  sol.on = on; return sol;
+}
+function solveLinear(elements) {
   const idx = new Map(); const nodeOf = k => { if (!idx.has(k)) idx.set(k, idx.size); return idx.get(k); };
   for (const e of elements) { if (e.kind === 'R') { nodeOf(e.a); nodeOf(e.b); } else if (e.kind === 'bat') { nodeOf(e.pos); nodeOf(e.neg); } }
   const n = idx.size; if (!n) return { V: new Map(), cur: new Map(), ok: true };

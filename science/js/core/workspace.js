@@ -46,6 +46,12 @@ export class Workspace {
   duplicate(id, dx = 0.02, dy = 0.02) { const i = this.inst(id); if (!i) return null; return this.add(i.instrumentId, i.position.x + dx, i.position.y + dy, { rotation: i.rotation, parameters: clone(i.parameters) }); }
   rotate(id, da) { const i = this.inst(id); if (!i) return; this.commit(); i.rotation = ((i.rotation + da) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2); this.changed('rotate', i); }
   setParam(id, k, v) { const i = this.inst(id); if (!i) return; this.commit(); i.parameters[k] = v; this.changed('param', i); }
+  // むき を ぎゃく に する（でんち・LED など）：その どうぐ に つながって いる でんせん の たんし を いれかえる
+  flip(id, [p, q]) {
+    const i = this.inst(id); if (!i) return; this.commit();
+    for (const c of this.ws.connections) for (const e of [c.from, c.to]) if (e.instanceId === id) e.portId = e.portId === p ? q : e.portId === q ? p : e.portId;
+    this.changed('flip', i);
+  }
   setState(id, k, v, undoable = true) { const i = this.inst(id); if (!i) return; if (undoable) this.commit(); i.state[k] = v; this.changed('state', i); }
   connect(from, to, type = 'electrical') {
     if (from.instanceId === to.instanceId && from.portId === to.portId) return null;
