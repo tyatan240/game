@@ -1,8 +1,8 @@
 /* みず と おんど の けんきゅうしつ の どうぐ。よこ から みた ず（y は した が プラス）。かたち は mm。 */
 import { rr, fillStroke, text, circle } from '../../core/draw.js';
 
-export const DESK = { w: 0.62, h: 0.44 };
-export const FLOOR = 0.41;
+export const DESK = { w: 0.44, h: 0.30 };   // せまい つくえ に して どうぐ を おおきく みせる
+export const FLOOR = 0.28;
 // すいそう：うちがわ の はば・みず の ふかさ（mm）
 export const TANK = { w: 220, h: 150, water: 120, vol: 2 };   // vol：みず の りょう（L）
 // ビーカー：みず の たかさ（mm）・みず 50 mL・ビーカー の おもさ（g）
@@ -102,7 +102,7 @@ function objDraw(ctx, inst, look) {
 }
 
 const box = (w, h, oy) => ({ type: 'box', w, h, oy });
-const O = (id, name, desc, principle, adv) => ({ id, labId: 'water', category: 'object', name, shape: id === 'o_marble' ? { type: 'circle', r: 6 } : box(OBJ[id].w, OBJ[id].h), layer: 1, fixedRot: true, draw: objDraw, desc, principle, adv, thumbExt: id === 'o_marble' ? 2 : 1 });
+const O = (id, name, desc, principle, adv) => ({ id, labId: 'water', category: 'object', name, shape: id === 'o_marble' ? { type: 'circle', r: 9 } : box(OBJ[id].w, OBJ[id].h), layer: 1, fixedRot: true, draw: objDraw, desc, principle, adv, thumbExt: id === 'o_marble' ? 1.35 : 1 });
 export const INSTRUMENTS = [
   { id: 'tank', labId: 'water', category: 'container', name: 'すいそう', shape: box(232, 160, -80), thumbOy: -80, layer: -1, fixedRot: true, draw: tankDraw,
     desc: 'みず が はいった おおきな いれもの。もの を いれて みよう。', principle: 'みず より かるい もの は うき、おもい もの は しずむ よ。', adv: 'みず 2 L。しお を とかすと しおみず に なり、みず より おもく なる（密度が大きくなる）。' },
@@ -115,11 +115,11 @@ export const INSTRUMENTS = [
     desc: 'うえ に のせた ビーカー を ひやす（れいとうこ の ような いた）。', principle: 'ひやす と おんど が さがって、0℃ で こおる よ。', adv: '−15 ℃ まで冷やす。' },
   { id: 'scale', labId: 'water', category: 'tool', name: 'はかり', shape: box(92, 22, -10), thumbOy: -10, layer: -1, fixedRot: true, draw: scaleDraw,
     desc: 'のせた もの の おもさ を はかる。', principle: 'とけて みえなく なっても、おもさ は なくならない よ。', adv: 'ビーカー（100 g）＋みず（50 g）＋いれた もの の 質量を表示。' },
-  { id: 'thermo', labId: 'water', category: 'tool', name: 'おんどけい', shape: box(10, 120, -4), layer: 1, fixedRot: true, draw: thermoDraw,
+  { id: 'thermo', labId: 'water', category: 'tool', name: 'おんどけい', shape: box(20, 120, -4), layer: 1, fixedRot: true, draw: thermoDraw,
     desc: 'ビーカー に いれる と おんど が わかる。', principle: 'あかい えき が のびる ほど おんど が たかい よ。', adv: '−20〜100 ℃。' },
-  { id: 'spoon_salt', labId: 'water', category: 'solute', name: 'しお の スプーン', shape: box(54, 16), layer: 2, fixedRot: true, draw: spoonDraw,
+  { id: 'spoon_salt', labId: 'water', category: 'solute', name: 'しお の スプーン', shape: box(60, 28), layer: 2, fixedRot: true, draw: spoonDraw,
     desc: 'ビーカー の うえ で はなすと、しお が 1ぱい はいる。', principle: 'しお は みず に とけて みえなく なる よ。', adv: '1ぱい 6 g。みず 50 mL に とける のは やく 18 g（温度で あまり変わらない）。' },
-  { id: 'spoon_alum', labId: 'water', category: 'solute', name: 'みょうばん の スプーン', shape: box(54, 16), layer: 2, fixedRot: true, draw: spoonDraw,
+  { id: 'spoon_alum', labId: 'water', category: 'solute', name: 'みょうばん の スプーン', shape: box(60, 28), layer: 2, fixedRot: true, draw: spoonDraw,
     desc: 'ビーカー の うえ で はなすと、みょうばん が 1ぱい はいる。', principle: 'みょうばん は おゆ に たくさん とける。ひやすと つぶ が でて くる よ。', adv: '1ぱい 5 g。みず 50 mL に 20℃ で 約 5.7 g、60℃ で 約 29 g とける。' },
   { id: 'bag_salt', labId: 'water', category: 'solute', name: 'しお の ふくろ', shape: box(40, 46), layer: 2, fixedRot: true, draw: bagDraw,
     desc: 'すいそう の うえ で はなすと、しお が 100 g はいる。', principle: 'しお を たくさん とかすと、もの が うきやすく なる よ。', adv: '100 g。2 L の みずに とかすと 密度が 約 35 kg/m³ 大きくなる。' },

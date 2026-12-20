@@ -2961,18 +2961,18 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       const dsc = s => lab.discoveries.filter(d => d.cond(s)).map(d => d.id);
       const r = {};
       let s = mk(E('W01')); move(s, 'a', 0.33, 0.2); move(s, 'b', 0.38, 0.2); s.sim.tick(3); r.two = !goal(s) && s.sim.res('a').float && !s.sim.res('b').float && s.sim.pose(f(s, 'a')).y < f(s, 'b').position.y;
-      move(s, 'e', 0.43, 0.2); s.sim.tick(3); r.w01 = goal(s) && dsc(s).includes('w_float') && dsc(s).includes('w_ice');
+      move(s, 'e', 0.38, 0.2); s.sim.tick(3); r.w01 = goal(s) && dsc(s).includes('w_float') && dsc(s).includes('w_ice');
       s = mk(E('W02')); move(s, 'c', 0.38, 0.2); s.sim.tick(3); r.ball = !goal(s); s.sim.onTap(f(s, 'c')); s.sim.update(); s.sim.tick(3); r.boat = goal(s);
-      s = mk(E('W03')); r.g150 = s.sim.res('S').g === 150; move(s, 'sp', 0.24, 0.3); r.back = f(s, 'sp').position.x === 0.44; s.sim.tick(6); r.w03 = goal(s) && s.sim.res('S').g === 156 && s.sim.res('b').saltSolid < 1e-3;
-      for (let k = 0; k < 4; k++) { move(s, 'sp', 0.24, 0.3); s.sim.tick(6); } r.sat = dsc(s).includes('w_saturate') && dsc(s).includes('w_mass') && s.sim.res('b').saltSolid > 5;
-      s = mk(E('W04')); move(s, 'b', 0.42, 0.3); s.sim.tick(5); r.zero = !goal(s) && Math.round(s.sim.res('t').T) === 0; s.sim.tick(15); r.w04 = goal(s) && s.sim.res('t').T < 0 && dsc(s).includes('w_freeze0') && dsc(s).includes('w_expand');
+      s = mk(E('W03')); r.g150 = s.sim.res('S').g === 150; move(s, 'sp', 0.17, 0.2); r.back = f(s, 'sp').position.x === 0.35; s.sim.tick(6); r.w03 = goal(s) && s.sim.res('S').g === 156 && s.sim.res('b').saltSolid < 1e-3;
+      for (let k = 0; k < 4; k++) { move(s, 'sp', 0.17, 0.2); s.sim.tick(6); } r.sat = dsc(s).includes('w_saturate') && dsc(s).includes('w_mass') && s.sim.res('b').saltSolid > 5;
+      s = mk(E('W04')); move(s, 'b', 0.31, 0.2); s.sim.tick(5); r.zero = !goal(s) && Math.round(s.sim.res('t').T) === 0; s.sim.tick(15); r.w04 = goal(s) && s.sim.res('t').T < 0 && dsc(s).includes('w_freeze0') && dsc(s).includes('w_expand');
       s = mk(E('W05')); s.sim.tick(5); r.off = !goal(s); s.sim.onTap(f(s, 'H')); s.sim.tick(18); r.w05 = goal(s) && s.sim.res('t').T === 100;
       s = mk(E('WM01')); s.sim.tick(3); r.egg0 = !goal(s); move(s, 'bag', 0.38, 0.2); move(s, 'bag', 0.38, 0.2); s.sim.tick(3); r.egg2 = !goal(s); move(s, 'bag', 0.38, 0.2); s.sim.tick(3); r.egg = goal(s);
-      s = mk(E('WM02')); for (let k = 0; k < 5; k++) { move(s, 'sp', 0.2, 0.3); s.sim.tick(3); } r.hot = !goal(s) && dsc(s).includes('w_hot'); move(s, 'b', 0.5, 0.3); s.sim.tick(15); r.crystal = goal(s) && s.sim.res('b').alumSolid > 2;
+      s = mk(E('WM02')); for (let k = 0; k < 5; k++) { move(s, 'sp', 0.12, 0.2); s.sim.tick(3); } r.hot = !goal(s) && dsc(s).includes('w_hot'); move(s, 'b', 0.36, 0.2); s.sim.tick(15); r.crystal = goal(s) && s.sim.res('b').alumSolid > 2;
       s = mk(E('WM03')); s.sim.onTap(f(s, 'c')); move(s, 'c', 0.38, 0.2); s.sim.tick(3);
       const put = m => { move(s, m, 0.38, s.sim.pose(f(s, 'c')).y - 0.01); s.sim.tick(2); };
       put('m1'); put('m2'); r.two2 = !goal(s); put('m3'); r.wm03 = goal(s);
-      const ad = id => { const i = { instanceId: id, instrumentId: 'o_marble', position: { x: 0.1, y: 0.3 }, rotation: 0, parameters: {}, state: {} }; s.ws.instances.push(i); s.sim.drop(i); };
+      const ad = id => { const i = { instanceId: id, instrumentId: 'o_marble', position: { x: 0.1, y: 0.2 }, rotation: 0, parameters: {}, state: {} }; s.ws.instances.push(i); s.sim.drop(i); };
       ad('m5'); ad('m6'); r.floor = !f(s, 'm5').state.in && !f(s, 'm5').state.on; put('m4'); put('m5'); r.five = goal(s); put('m6'); r.sinks = !goal(s) && !s.sim.res('c').float;
       return r;
     });
@@ -3073,11 +3073,11 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     // みず の へや：え の カード・もの を すいそう に いれる・コンロ を タップ で わく
     await p.goto(B + 'science/index.html#lab=water'); await p.waitForSelector('.pcard'); ok(await p.locator('.pcard .pimg svg').count() === 9, 'みず の へや：じっけん 5・ミッション 3・じゆう けんきゅう が え の カード');
     await p.goto(B + 'science/index.html#exp=W01'); await p.waitForSelector('#ov [data-x=play]'); ok(await p.locator('#ov .pscene.how svg').count() === 1, 'みず も「まずは あそんで みよう」（やりかた の え）'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
-    for (const [id, x] of [['a', 0.3], ['b', 0.38], ['e', 0.45]]) { await mdrag(await mat(id), await mpx(x, 0.2)); await p.waitForTimeout(400); }
+    for (const [id, x] of [['a', 0.24], ['b', 0.31], ['e', 0.38]]) { await mdrag(await mat(id), await mpx(x, 0.12)); await p.waitForTimeout(400); }
     await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 8000 });
     ok(await p.evaluate(() => __sci.X.sess.wsObj.inst('a').state.in === 'T' && !!__sci.SCI.disc.w_float && !!__sci.SCI.disc.w_ice), 'うく・しずむ：ドラッグ で すいそう に いれる → き と こおり は うき、てつ は しずんで はっけん');
     await p.goto(B + 'science/index.html#exp=W05'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
-    { const a = await mpx(0.352, 0.401); await p.mouse.click(a.x, a.y); } await p.waitForTimeout(300); ok(await p.evaluate(() => __sci.X.sess.wsObj.inst('H').state.heat === true && __sci.X.sess.wsObj.undoS.length > 0), 'コンロ を タップ で つける（もどす で もどせる）');
+    { const a = await mpx(0.272, 0.271); await p.mouse.click(a.x, a.y); } await p.waitForTimeout(300); ok(await p.evaluate(() => __sci.X.sess.wsObj.inst('H').state.heat === true && __sci.X.sess.wsObj.undoS.length > 0), 'コンロ を タップ で つける（もどす で もどせる）');
     await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 20000 }); ok(await p.evaluate(() => Math.round(__sci.X.sim.res('t').T) === 100 && !!__sci.SCI.disc.w_boil), 'みず が 100℃ で わいて はっけん');
     await p.evaluate(() => { __sci.SCI.settings.level = 'adv'; __sci.saveSci(); }); await p.goto(B + 'science/index.html#exp=O01'); await p.waitForSelector('#ov [data-x=pred]');
     ok(await p.locator('#ov .picb svg').count() === 3, '「くわしく」モード では いままで どおり よそう から'); await p.evaluate(() => { __sci.SCI.settings.level = 'easy'; __sci.saveSci(); });

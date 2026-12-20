@@ -280,12 +280,12 @@ const discoveries = [
 ];
 
 /* ---------- じっけん ---------- */
-const tank = (x = 0.38, st = {}) => I('T', 'tank', x, FLOOR, {}, st);
+const tank = (x = 0.31, st = {}) => I('T', 'tank', x, FLOOR, {}, st);
 const experiments = [
   { id: 'W01', labId: 'water', title: 'うく かな しずむ かな', icon: '🛁',
     question: 'みず に いれると、どれ が ういて、どれ が しずむ かな？',
     predict: { q: 'き と てつ を みず に いれると？', c: ['き は うき、てつ は しずむ', 'どちらも うく', 'どちらも しずむ'], result: sess => has(sess, o => o.t === 'float' && o.obj === 'o_wood') && has(sess, o => o.t === 'sink' && o.obj === 'o_iron') ? 0 : null },
-    setup: () => [tank(), I('a', 'o_wood', 0.045, FLOOR - 0.012), I('b', 'o_iron', 0.095, FLOOR - 0.01), I('c', 'o_cap', 0.14, FLOOR - 0.007), I('d', 'o_stone', 0.185, FLOOR - 0.011), I('e', 'o_ice', 0.228, FLOOR - 0.013)], locked: ['T'], palette: [], goal: 'fs3',
+    setup: () => [tank(), I('a', 'o_wood', 0.03, FLOOR - 0.012), I('b', 'o_iron', 0.072, FLOOR - 0.01), I('c', 'o_cap', 0.105, FLOOR - 0.007), I('d', 'o_stone', 0.138, FLOOR - 0.011), I('e', 'o_ice', 0.17, FLOOR - 0.013)], locked: ['T'], palette: [], goal: 'fs3',
     guide: 'ゆか の もの を ドラッグ して、すいそう に いれて みよう。',
     hints: ['すいそう の うえ まで もって いって、てを はなそう。', 'き と てつ、どっち が うく かな？', 'こおり も いれて みよう。'],
     explain: { kid: 'き や ふた や こおり は ういて、てつ や いし は しずんだ ね。みず より かるい もの は うく んだ。', adv: '密度（同じ体積あたりの重さ）が水より小さい物は浮き、大きい物は沈む。' },
@@ -294,7 +294,7 @@ const experiments = [
   { id: 'W02', labId: 'water', title: 'ねんど を うかべよう', icon: '⛵',
     question: 'しずむ ねんど を、うかべる こと は できる かな？',
     predict: { q: 'ねんど を ふね の かたち に すると？', c: ['うく', 'しずむ', 'とける'], result: sess => has(sess, o => o.t === 'float' && o.obj === 'o_clay') ? 0 : null },
-    setup: () => [tank(), I('c', 'o_clay', 0.1, FLOOR - 0.014)], locked: ['T'], palette: [], goal: 'clay_float',
+    setup: () => [tank(), I('c', 'o_clay', 0.09, FLOOR - 0.014)], locked: ['T'], palette: [], goal: 'clay_float',
     guide: 'ねんど を すいそう に いれて みよう。しずんだら、ねんど を タップ して かたち を かえよう。',
     hints: ['まるい ねんど は しずむ ね。', 'ねんど を タップ すると ふね の かたち に なる よ。', 'ふね に して から、もう いちど すいそう に いれよう。'],
     explain: { kid: 'まるい ねんど は しずんだ けど、ふね の かたち に したら うかんだ ね。おなじ おもさ でも、かたち で かわる んだ。', adv: '船形にすると押しのける水の体積が大きくなり、浮力（押しのけた水の重さ）が重さより大きくなる。' },
@@ -303,7 +303,7 @@ const experiments = [
   { id: 'W03', labId: 'water', title: 'しお を とかそう', icon: '🧂',
     question: 'みず に しお を いれると、どう なる かな？',
     predict: { q: 'しお を みず に いれて まつと？', c: ['みえなく なる', 'そこ に たまった まま', 'みず が しろく なる'], result: sess => has(sess, o => o.t === 'dissolve') ? 0 : null },
-    setup: () => [I('S', 'scale', 0.24, FLOOR), I('b', 'beaker', 0.24, FLOOR - 0.018, { start: 0 }, { on: 'S' }), I('sp', 'spoon_salt', 0.44, FLOOR - 0.008)], locked: ['S'], palette: [], goal: 'dissolve',
+    setup: () => [I('S', 'scale', 0.17, FLOOR), I('b', 'beaker', 0.17, FLOOR - 0.018, { start: 0 }, { on: 'S' }), I('sp', 'spoon_salt', 0.35, FLOOR - 0.008)], locked: ['S'], palette: [], goal: 'dissolve',
     guide: 'しお の スプーン を ビーカー の うえ に もって いって はなそう。はかり の かず も みて ね。',
     hints: ['スプーン を ドラッグ して、ビーカー の うえ で はなそう。', 'すこし まつ と…？', 'もっと たくさん いれると どう なる かな？'],
     explain: { kid: 'しお は みず に とけて みえなく なった ね。でも はかり の おもさ は かわらない。しお は みず の なか に ちゃんと ある んだ。', adv: '溶けた食塩は目に見えない粒になって水全体に広がる。全体の質量は保存される。' },
@@ -312,7 +312,7 @@ const experiments = [
   { id: 'W04', labId: 'water', title: 'みず を こおらせよう', icon: '🧊',
     question: 'みず を ひやすと、なん ℃ で こおる かな？',
     predict: { q: 'みず が こおる と、かさ は？', c: ['すこし ふえる', 'へる', 'かわらない'], result: sess => has(sess, o => o.t === 'expand') ? 0 : null },
-    setup: () => [I('C', 'cold', 0.42, FLOOR), I('b', 'beaker', 0.18, FLOOR, { start: 0 }), I('t', 'thermo', 0.2, 0.36, {}, { on: 'b' })], locked: ['C'], palette: [], goal: 'freeze',
+    setup: () => [I('C', 'cold', 0.31, FLOOR), I('b', 'beaker', 0.12, FLOOR, { start: 0 }), I('t', 'thermo', 0.138, FLOOR - 0.051, {}, { on: 'b' })], locked: ['C'], palette: [], goal: 'freeze',
     guide: 'ビーカー を つめたい いた の うえ に のせよう。おんどけい を よく みて ね。',
     hints: ['ビーカー を ドラッグ して、あおい いた の うえ で はなそう。', '0℃ の ところ で なにか おきる よ。', 'こおったら、みず の めん の たかさ を くらべて みよう。'],
     explain: { kid: 'みず は 0℃ で こおった ね。こおって いる あいだ は 0℃ の まま。こおったら すこし ふくらんだ よ。', adv: '凝固点 0℃。凝固中は温度一定（潜熱）。氷は水より体積が約 9% 大きい。' },
@@ -321,7 +321,7 @@ const experiments = [
   { id: 'W05', labId: 'water', title: 'みず を わかそう', icon: '♨️',
     question: 'みず を あたためつづける と、どう なる かな？',
     predict: { q: 'みず を あたためつづける と、おんど は？', c: ['100℃ で とまって わく', 'どこまでも あがる', '50℃ で とまる'], result: sess => has(sess, o => o.t === 'boil') ? 0 : null },
-    setup: () => [I('H', 'heater', 0.3, FLOOR), I('b', 'beaker', 0.3, FLOOR - 0.018, { start: 0 }, { on: 'H' }), I('t', 'thermo', 0.32, 0.34, {}, { on: 'b' })], locked: ['H'], palette: [], goal: 'boil',
+    setup: () => [I('H', 'heater', 0.22, FLOOR), I('b', 'beaker', 0.22, FLOOR - 0.018, { start: 0 }, { on: 'H' }), I('t', 'thermo', 0.238, FLOOR - 0.069, {}, { on: 'b' })], locked: ['H'], palette: [], goal: 'boil',
     guide: 'コンロ の ボタン か ビーカー を タップ して つけよう。おんどけい と ビーカー の なか を よく みて ね。',
     hints: ['コンロ の ボタン を タップ しよう。', 'おんど が どこ まで あがる か みて いよう。'],
     explain: { kid: 'みず は 100℃ で ぶくぶく わいた ね。わいて いる あいだ は、あたためても 100℃ より あがらない よ。', adv: '沸点 100℃。沸騰中は加えた熱が水蒸気をつくるのに使われ、温度は一定。' },
@@ -333,17 +333,17 @@ const experiments = [
 const missions = [
   { id: 'WM01', labId: 'water', title: 'たまご を うかせよう', icon: '🥚', aim: 'しずんで いる たまご を うかせよう', rule: 'すいそう と たまご は さわれない',
     description: 'すいそう の たまご が しずんで いる。たまご に さわらずに うかせる には…？',
-    setup: () => [tank(), I('e', 'o_egg', 0.38, 0.38, {}, { in: 'T' }), I('bag', 'bag_salt', 0.1, FLOOR - 0.023)], locked: ['T', 'e'], palette: [], goal: 'egg_float',
+    setup: () => [tank(), I('e', 'o_egg', 0.31, FLOOR - 0.02, {}, { in: 'T' }), I('bag', 'bag_salt', 0.08, FLOOR - 0.023)], locked: ['T', 'e'], palette: [], goal: 'egg_float',
     hints: ['しお の ふくろ を すいそう の うえ で はなそう。', 'しお は なんかい でも いれられる よ。', 'しお を 300 g くらい とかすと…？'],
     explain: { kid: 'しお を たくさん とかしたら、たまご が うかんだ ね！ しおみず は ふつう の みず より もちあげる ちから が つよい んだ。', adv: '食塩水の密度が卵の密度（約1.08）を超えると卵は浮く。' }, rewardStars: 3 },
   { id: 'WM02', labId: 'water', title: 'みょうばん の つぶ を とりだそう', icon: '💎', aim: 'とけた みょうばん を つぶ に して とりだそう', rule: 'コンロ と つめたい いた は うごかせない',
     description: 'おゆ に みょうばん を たくさん とかして から ひやすと…？ きらきら の つぶ を つくろう！',
-    setup: () => [I('H', 'heater', 0.2, FLOOR, {}, { heat: true }), I('b', 'beaker', 0.2, FLOOR - 0.018, { start: 1 }, { on: 'H' }), I('t', 'thermo', 0.22, 0.34, {}, { on: 'b' }), I('sp', 'spoon_alum', 0.36, FLOOR - 0.008), I('C', 'cold', 0.5, FLOOR)], locked: ['H', 'C'], palette: [], goal: 'crystal',
+    setup: () => [I('H', 'heater', 0.12, FLOOR, {}, { heat: true }), I('b', 'beaker', 0.12, FLOOR - 0.018, { start: 1 }, { on: 'H' }), I('t', 'thermo', 0.138, FLOOR - 0.069, {}, { on: 'b' }), I('sp', 'spoon_alum', 0.25, FLOOR - 0.008), I('C', 'cold', 0.36, FLOOR)], locked: ['H', 'C'], palette: [], goal: 'crystal',
     hints: ['みょうばん を あつい おゆ に 3ばい いじょう いれよう。', 'ぜんぶ とけたら、ビーカー を つめたい いた に うつそう。', 'ひやすと とける りょう が へる よ。'],
     explain: { kid: 'あつい おゆ に たくさん とけた みょうばん が、ひやしたら つぶ に なって でて きた ね！', adv: '温度による溶解度の差を使って結晶を取り出す（再結晶）。' }, rewardStars: 3 },
   { id: 'WM03', labId: 'water', title: 'ふね で ビーだま を はこぼう', icon: '🚢', aim: 'ねんど の ふね に ビーだま を 3こ のせて うかべよう', rule: 'すいそう は うごかせない',
     description: 'ねんど で ふね を つくって すいそう に うかべ、ビーだま を 3こ のせよう。しずめない ように ね！',
-    setup: () => [tank(), I('c', 'o_clay', 0.08, FLOOR - 0.014), I('m1', 'o_marble', 0.15, FLOOR - 0.006), I('m2', 'o_marble', 0.17, FLOOR - 0.006), I('m3', 'o_marble', 0.19, FLOOR - 0.006), I('m4', 'o_marble', 0.21, FLOOR - 0.006)], locked: ['T'], palette: ['o_marble'], goal: 'boat3',
+    setup: () => [tank(), I('c', 'o_clay', 0.06, FLOOR - 0.014), I('m1', 'o_marble', 0.1, FLOOR - 0.006), I('m2', 'o_marble', 0.12, FLOOR - 0.006), I('m3', 'o_marble', 0.14, FLOOR - 0.006), I('m4', 'o_marble', 0.16, FLOOR - 0.006)], locked: ['T'], palette: ['o_marble'], goal: 'boat3',
     hints: ['ねんど を タップ して ふね の かたち に しよう。', 'ふね を すいそう に うかべて から、ビーだま を ふね の うえ で はなそう。', 'のせすぎ る と しずむ よ。'],
     explain: { kid: 'ふね の かたち なら、ビーだま を のせても うかんで いられた ね。のせすぎる と しずむ のも ためして みた？', adv: '船形の粘土は 50 mL の水を押しのけられるので、粘土 20.7 g ＋ 荷物 で 50 g まで浮く（ビー玉5個まで）。' }, rewardStars: 3 },
 ];
