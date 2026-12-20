@@ -63,7 +63,7 @@ function ctrl() {
    <button class="cb" data-x="reset">🔄<span>はじめから</span></button>
    ${X.kind !== 'free' ? `<button class="cb" data-x="hint">💡<span>ヒント</span></button>` : `<button class="cb" data-x="save">💾<span>ほぞん</span></button>`}
    ${rt ? `<button class="cb" data-x="speed">${sp < 1 ? '🐢' : sp > 1 ? '🐇' : '🚶'}<span>${sp < 1 ? 'ゆっくり' : sp > 1 ? 'はやい' : 'ふつう'}</span></button>` : ''}
-   ${(X.lab.freeTools || []).map(t => `<button class="cb tog ${X.opts[t.id] ? 'on' : ''}" data-x="opt" data-a="${t.id}">👁<span>${t.id === 'field' ? 'さてつ' : 'ながれ'}</span></button>`).join('')}`;
+   ${(X.lab.freeTools || []).map(t => `<button class="cb tog ${X.opts[t.id] ? 'on' : ''}" data-x="opt" data-a="${t.id}">👁<span>${t.short || (t.id === 'field' ? 'さてつ' : 'ながれ')}</span></button>`).join('')}`;
 }
 function fit() {
   if (!X) return; const st = $('#xstage'); if (!st) return;
@@ -105,6 +105,7 @@ const adv = () => SCI.settings.level === 'adv';
 function advNote() {
   if (!adv()) return '';
   if (X.lab.id === 'electricity') return `<div class="adv">オーム の ほうそく：でんりゅう I ＝ でんあつ V ÷ ていこう R　／　でんりょく P ＝ V × I</div>`;
+  if (X.lab.id === 'optics') return `<div class="adv">はんしゃ：はいる かくど ＝ はねかえる かくど（てんせん は ほうせん）　／　くっせつ：n₁ sinθ₁ ＝ n₂ sinθ₂</div>`;
   if (X.lab.id === 'magnet') return `<div class="adv">えらんだ もの に はたらく じきてきな ちから を ピンク の やじるし で しめす よ（ながさ は つよさ の めやす）</div>`;
   return '';
 }
@@ -116,15 +117,15 @@ function draw(dt) {
   // つくえ
   const D = lab.desk, p0 = V.toPx(0, 0), W = D.w * V.s, H = D.h * V.s;
   ctx.save(); rr(ctx, p0.x, p0.y, W, H, 16);
-  ctx.fillStyle = lab.deskStyle === 'mat' ? '#cfe9d4' : '#f1dfbf'; ctx.fill(); ctx.clip();
+  ctx.fillStyle = lab.deskStyle === 'mat' ? '#cfe9d4' : lab.deskStyle === 'dark' ? '#23263a' : '#f1dfbf'; ctx.fill(); ctx.clip();
   ctx.lineWidth = 1;
   for (let k = 0; k * 0.01 <= Math.max(D.w, D.h); k++) {
-    ctx.strokeStyle = lab.deskStyle === 'mat' ? (k % 5 ? 'rgba(60,130,80,.13)' : 'rgba(60,130,80,.3)') : (k % 5 ? 'rgba(150,110,60,.08)' : 'rgba(150,110,60,.18)');
+    ctx.strokeStyle = lab.deskStyle === 'dark' ? (k % 5 ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.09)') : lab.deskStyle === 'mat' ? (k % 5 ? 'rgba(60,130,80,.13)' : 'rgba(60,130,80,.3)') : (k % 5 ? 'rgba(150,110,60,.08)' : 'rgba(150,110,60,.18)');
     const x = p0.x + k * 0.01 * V.s, y = p0.y + k * 0.01 * V.s;
     ctx.beginPath(); ctx.moveTo(x, p0.y); ctx.lineTo(x, p0.y + H); ctx.stroke(); ctx.beginPath(); ctx.moveTo(p0.x, y); ctx.lineTo(p0.x + W, y); ctx.stroke();
   }
   ctx.restore();
-  ctx.save(); rr(ctx, p0.x, p0.y, W, H, 16); ctx.strokeStyle = lab.deskStyle === 'mat' ? '#8cc79a' : '#d2b383'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+  ctx.save(); rr(ctx, p0.x, p0.y, W, H, 16); ctx.strokeStyle = lab.deskStyle === 'mat' ? '#8cc79a' : lab.deskStyle === 'dark' ? '#4a5070' : '#d2b383'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
   const opt = { adv: adv(), sel: X.sel, selWire: X.selWire, dt, ...X.opts };
   sim.drawUnder && sim.drawUnder(ctx, V, opt);
   sim.drawField && sim.drawField(ctx, V, opt);
