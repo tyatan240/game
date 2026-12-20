@@ -2574,6 +2574,16 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.evaluate(() => { closePop(); for (const t of Object.keys(__hajime.KT)) S.kids.stk[t] = 1; delete S.kids.stk.kfirst; save(); __hajime.start('kfirst', 'p'); });
     for (let k = 0; k < 5; k++) { await p.evaluate(() => __hajime.pickA(__hajime.Q.cur.ans)); await p.waitForTimeout(1400); }
     ok(await p.evaluate(() => S.owned.includes('h_kidhat') && dailyOf(S).kokugo === 1), 'シール ぜんぶ → ねんちょうさんの きいろい ぼうし・もくひょう（ひらがな）');
+    // まちの しゅくだい：ねんちょう は はじめての おべんきょう（さんすう・こくご）・えいご は テスト1・プログラミング は ステージ 1〜3
+    await p.evaluate(() => { closePop(); localStorage.setItem(PKEY('piko-prog-v1'), JSON.stringify({ best: { 0: 3, 1: 2, 2: 2, 3: 1, 4: 1 } })); });
+    await p.goto(B + 'machi/index.html'); await p.waitForSelector('body[data-ready="1"]');
+    { const hw = await p.evaluate(() => Object.fromEntries([['mob_pig', 'sansu'], ['mob_tanuki', 'kokugo'], ['mob_frog', 'prog']].map(([id, subj]) => { const a = __town.hwState({ id, subj }).active; return [id, a && a.key]; })));
+      ok(/^k[a-z]+-[123]$/.test(hw.mob_pig) && /^k[a-z]+-[123]$/.test(hw.mob_tanuki) && +hw.mob_frog < 3, 'ねんちょう の まちの しゅくだい は やさしい（はじめての おべんきょう・ステージ 1〜3）' + JSON.stringify(hw)); }
+    await p.evaluate(() => { closePop(); __town.openHomework({ id: 'mob_tanuki', name: 'たぬきの ポン', subj: 'kokugo', sname: 'こくご', page: '../kokugo/index.html' }); });
+    await p.click('#ov a.big'); await p.waitForSelector('body[data-ready="1"]'); await p.waitForTimeout(600);
+    ok(/hajime\/index.html#hw=mob_tanuki\|k/.test(p.url()) && await p.evaluate(() => !!__hajime.Q && __hajime.KT[__hajime.Q.t].g === 'hira'), 'てつだう → はじめての おべんきょう の もんだい が すぐ はじまる');
+    for (let k = 0; k < 5; k++) { await p.evaluate(() => { const q = __hajime.Q.cur; if (q.multi) q.multi.forEach(m => __hajime.pickA(m)); else if (q.build) { const used = []; q.build.forEach(c => { const t = q.ch.find(x => x.c === c && !used.includes(x.k)); used.push(t.k); __hajime.pickA(t.k); }); } else __hajime.pickA(q.ans); }); await p.waitForTimeout(1500); }
+    ok(await p.evaluate(() => S.hw.mob_tanuki > 0 && !!document.querySelector('#ov .hwdone a[href="../machi/index.html"]')), '5もん とくと しゅくだい できた・まちに もどる ボタン');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
   }
 

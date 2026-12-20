@@ -3,7 +3,7 @@
 import { CATS, PARTS, PART, SHOP_PARTS, LOOK, FAV, FAV_NAME } from './data/parts.js';
 import { W, H, loadTown, saveTown, groundAt, sizeOf, occupancy, canPlace, canPaint, hasPart, History, inMap, openArea, CUSTOM_SIZES } from './town/town.js';
 import { QUESTS, QUEST } from './data/quests.js';
-import { MOBS, MOB, HW_COOLDOWN, HW_REWARD, newHomework, NOT_YET, mobEquip } from './data/mobs.js';
+import { MOBS, MOB, HW_COOLDOWN, HW_REWARD, newHomework, NOT_YET, mobEquip, hwFits, hwPage } from './data/mobs.js';
 import { AREAS, AREA, scoreTown, areaOf } from './data/areas.js';
 import { drawGround, drawObject, drawIcon } from './render/art.js';
 import { People, charImage } from './town/people.js';
@@ -481,14 +481,14 @@ function openQuests() {
 // かなえてから 1じかん たつと、あたらしい しゅくだい（もんだい・レベルは ランダム）
 function hwState(m) {
   const now = Date.now(); let st = town.mobs[m.id];
-  if (!st || (st.doneAt && now - st.doneAt >= HW_COOLDOWN)) {
+  if (!st || (st.doneAt && now - st.doneAt >= HW_COOLDOWN) || (!st.doneAt && !hwFits(m.subj, st.key))) {   // がくねん に あわない しゅくだい は つくりなおす
     const h = newHomework(m.subj); if (!h) return {};
     st = town.mobs[m.id] = { key: h.key, label: h.label, at: now }; saveSoon();
   }
   if (st.doneAt) return { cool: Math.max(1, Math.ceil((st.doneAt + HW_COOLDOWN - now) / 60000)) };
   return { active: st };
 }
-const hwLink = (m, st) => `${m.page}#hw=${m.id}|${st.key}`;
+const hwLink = (m, st) => `${hwPage(m, st.key)}#hw=${m.id}|${st.key}`;
 function openHomework(m) {
   const h = hwState(m);
   showPop(`${charSVG(mobEquip(m.id), h.active ? 'normal' : 'happy', 'hop')}<h3>${m.name}</h3>

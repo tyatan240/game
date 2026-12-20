@@ -65,8 +65,29 @@ function progUnlocked() {
 }
 const pick = a => a[(Math.random() * a.length) | 0];
 
+// ねんちょう（GRADE()==='nencho'）は やさしい しゅくだい（2026-12）：
+//   さんすう・こくご → はじめての おべんきょう（hajime/）の もんだい 5もん（ひらいて いる ★ から）
+//   えいご → もじを きいて えらぶ の テスト1 だけ、プログラミング → ステージ 1〜3 だけ
+const NEN = () => typeof GRADE === 'function' && GRADE() === 'nencho';
+const KIDS_HW = { sansu: ['kcount', 'kmore', 'kadd', 'kshape', 'kclock', 'kseq', 'kten', 'ksize', 'kmem', 'kpat'], kokugo: ['khira', 'kword', 'kfirst', 'kcollect', 'kshiri', 'ktwo'] };
+const kidsLvOpen = (t, lv) => lv === 1 || !!((S.kids && S.kids.stk) || {})[lv === 2 ? t : `${t}@${lv - 1}`];
+const NEN_PROG = 3;
+// いまの がくねん に あう しゅくだい か（ねんちょう ⇔ 1ねんせい が かわったら つくりなおす）
+export function hwFits(subj, key) {
+  const k = String(key || ''), kids = /^k[a-z]+-[123]$/.test(k) && (KIDS_HW[subj] || []).includes(k.split('-')[0]);
+  if (subj === 'sansu' || subj === 'kokugo') return NEN() ? kids : !kids;
+  if (subj === 'eigo') return !NEN() || k === 'ealisten-1';
+  if (subj === 'prog') return !NEN() || +k < NEN_PROG;
+  return true;
+}
+export const hwPage = (m, key) => (m.subj === 'sansu' || m.subj === 'kokugo') && hwFits(m.subj, key) && NEN() ? '../hajime/index.html' : m.page;
 // あたらしい しゅくだいを えらぶ（レベル・もんだいは ランダム）→ { key, label } / null（まだ できない）
 export function newHomework(subj) {
+  if (NEN()) {
+    if (KIDS_HW[subj]) { const t = pick(KIDS_HW[subj]), lv = pick([1, 2, 3].filter(l => kidsLvOpen(t, l))); return { key: `${t}-${lv}`, label: `「${KIDS_TOPIC[t] || t}」（★${lv}）を 5もん` }; }
+    if (subj === 'eigo') { if (!eigoTypes().some(t => t.id === 'ealisten')) return null; return { key: 'ealisten-1', label: `${ETYPE.ealisten.name}（${TLV[0].name}）の れんしゅう` }; }
+    if (subj === 'prog') { const st = pick(progUnlocked().filter(i => i < NEN_PROG)); return { key: String(st), label: `ステージ ${st + 1} を クリア` }; }
+  }
   const lv = 1 + ((Math.random() * 3) | 0);
   if (subj === 'sansu') { const ts = TYPES.filter(t => S.settings.types[t.id].on); if (!ts.length) return null; const t = pick(ts); return { key: t.id + '-' + lv, label: `${t.name}（${TLV[lv - 1].name}）の れんしゅう` }; }
   if (subj === 'kokugo') { const ts = KTYPES.filter(t => S.settings.ktypes[t.id].on); if (!ts.length) return null; const t = pick(ts); return { key: t.id + '-' + lv, label: `${t.name}（${TLV[lv - 1].name}）の れんしゅう` }; }
