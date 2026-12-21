@@ -393,3 +393,61 @@ HOW.KM02 = HK(gearS(26, 36, 17, 15, 'h', 1, 3, { handle: 1 }) + gearS(100, 36, 1
 HOW.KM03 = HK(`<rect x="2" y="60" width="116" height="8" rx="2" fill="#c8955a"/>` + rampS(6, 60, 40, 34) + ballS(11, 23, 4) + goalS(96, 60) + carry(carpetS(0, 0, 30), 74, 20, 74, 60, 3));
 HOW.KM04 = HK(pendS(40, 6, 40, 20, 1.3) + `<rect x="74" y="30" width="36" height="14" rx="4" fill="#fff" stroke="#c8a0d8"/>` + T(92, 37.5, '25cm', '#7a4a9a', 8) + tapAt(92, 38, 1.6));
 HOW.free_mechanics = HK(`<rect x="6" y="10" width="26" height="52" rx="6" fill="#fff" stroke="#c8d8e4" stroke-width="1.5"/>` + gearS(19, 24, 7, 10, 's') + wt(19, 52, 1, .9) + carry(gearS(0, 0, 14, 10, 's'), 19, 24, 84, 38, 3));
+
+/* ---------- みず と おんど ---------- */
+const tankS = (x, y, w = 90, h = 56, salt = false) => `<g><rect x="${x - w / 2}" y="${y - h * .82}" width="${w}" height="${h * .82}" fill="${salt ? '#b4dcf4' : '#9ed2f4'}" opacity=".75"/><path d="M${x - w / 2} ${y - h * .82} H${x + w / 2}" stroke="#fff" stroke-width="1.6"/><path d="M${x - w / 2 - 2} ${y - h} V${y} H${x + w / 2 + 2} V${y - h}" fill="none" stroke="#7aa8c8" stroke-width="2.6" stroke-linejoin="round"/>${salt ? T(x, y - 6, 'しおみず', '#3a7aa8', 7) : ''}</g>`;
+const OBJC = { wood: ['#dcae6e', '#9a6a34', 18, 11], iron: ['#8d96a3', '#4d5663', 14, 10], cap: ['#4fb0e8', '#2a7ab0', 12, 7], stone: ['#a8a8b0', '#6a6a74', 14, 10], ice: ['#e4f4ff', '#8ac4e8', 12, 12], egg: ['#fff4e0', '#c8a878', 12, 16], clay: ['#e0907a', '#a8584a', 13, 13] };
+const objS = (k, x, y, s = 1) => { const [f, e, w0, h0] = OBJC[k], w = w0 * s, h = h0 * s; return k === 'egg' || k === 'stone' ? `<ellipse cx="${x}" cy="${y}" rx="${w / 2}" ry="${h / 2}" fill="${f}" stroke="${e}" stroke-width="1.2"/>` : k === 'clay' ? `<circle cx="${x}" cy="${y}" r="${w / 2}" fill="${f}" stroke="${e}" stroke-width="1.2"/>` : `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${k === 'ice' ? 3 : 1.5}" fill="${f}" stroke="${e}" stroke-width="1.2"/>`; };
+const boatS = (x, y, s = 1) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-14 -5 Q-12 6 0 6 Q12 6 14 -5 L11 -5 Q10 3 0 3 Q-10 3 -11 -5z" fill="#e0907a" stroke="#a8584a" stroke-width="1.1"/>`;
+const marbleS = (x, y, r = 3.4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#78c8a0" stroke="#3a8a6a" stroke-width=".9"/><circle cx="${x - 1}" cy="${y - 1}" r=".9" fill="#fff"/>`;
+function beakerS(x, y, s = 1, o = {}) {
+  const w = 26 * s, h = 34 * s, lv = (o.lv || 20) * s * (o.ice ? 1.09 : 1);
+  let b = `<rect x="${x - w / 2 + 1}" y="${y - lv}" width="${w - 2}" height="${lv}" fill="${o.ice ? '#e4f4ff' : o.hot ? '#a8d4f4' : '#9ed2f4'}" opacity=".85"/>`;
+  if (o.ice) b += `<path d="M${x - w / 4} ${y - lv + 3} l3 6 M${x + 2} ${y - lv + 3} l3 7" stroke="#8ac4e8" stroke-width="1"/>`;
+  if (o.grains) b += [...Array(o.grains)].map((_, i) => `<rect x="${x - w / 2 + 3 + (i * 7) % (w - 6)}" y="${y - 3 - (i % 3) * 1.6}" width="2.2" height="2.2" fill="#fff" stroke="#9aaabb" stroke-width=".4"/>`).join('');
+  if (o.crystal) b += [...Array(5)].map((_, i) => `<path transform="translate(${x - w / 2 + 5 + i * (w - 10) / 4} ${y - 4}) rotate(45)" d="M-2.4 -2.4h4.8v4.8h-4.8z" fill="#eef6ff" stroke="#7a9ad8" stroke-width=".8"/>`).join('');
+  if (o.boil) b += [0, 1, 2, 3].map(i => `<circle cx="${x - w / 3 + i * w / 4.5}" cy="${y - 4}" r="${1.4 * s}" fill="#fff" stroke="#7ab0d8" stroke-width=".6"><animate attributeName="cy" values="${y - 3};${y - lv + 2}" dur="${.8 + i * .17}s" repeatCount="indefinite"/></circle>`).join('') + `<path d="M${x - 5} ${y - h - 3} q4 -5 0 -10 M${x + 5} ${y - h - 3} q4 -5 0 -10" stroke="#c8d0d8" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  if (o.cloudy) b += `<rect x="${x - w / 2 + 1}" y="${y - lv}" width="${w - 2}" height="${lv}" fill="#fff" opacity=".7"/>`;
+  return b + `<path d="M${x - w / 2 - 2} ${y - h} L${x - w / 2} ${y - h + 2} V${y} H${x + w / 2} V${y - h}" fill="none" stroke="#7aa0b8" stroke-width="1.8" stroke-linejoin="round"/>`;
+}
+const thermoS = (x, y, Tc, h = 40, lab = true) => { const k = Math.max(0, Math.min(1, (Tc + 20) / 120)); return `<g><rect x="${x - 2.5}" y="${y - h}" width="5" height="${h}" rx="2.5" fill="#fff" stroke="#8a8f9a" stroke-width=".9"/><circle cx="${x}" cy="${y}" r="3.6" fill="#e8504a"/><rect x="${x - 1}" y="${y - 3 - (h - 6) * k}" width="2" height="${(h - 6) * k + 3}" fill="#e8504a"/>${lab ? `<rect x="${x + 4}" y="${y - h - 2}" width="22" height="11" rx="3" fill="#fff" stroke="#e8504a"/>${T(x + 15, y - h + 3.5, Tc + '℃', '#c03a3a', 7, 900)}` : ''}</g>`; };
+const plateS = (x, y, kind, on = true, g = '') => { const c = { heat: ['#5a6070', '#2e323c'], cold: ['#8ad0f6', '#3a8ac0'], scale: ['#e8ecf2', '#7a8090'] }[kind]; return `<rect x="${x - 20}" y="${y - 8}" width="40" height="8" rx="2" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.1"/>` + (kind === 'heat' ? `<rect x="${x - 15}" y="${y - 10}" width="30" height="2.4" rx="1" fill="${on ? '#ff6a3a' : '#8a8f9a'}"/>` : kind === 'cold' ? `<path d="M${x - 4} ${y - 4} h8 M${x} ${y - 7.5} v7 M${x - 3} ${y - 6.5} l6 5 M${x + 3} ${y - 6.5} l-6 5" stroke="#fff" stroke-width="1"/>` : `<rect x="${x - 11}" y="${y - 6.5}" width="22" height="5" rx="1" fill="#203828"/>${T(x, y - 4, g, '#7af0a0', 4.6, 900)}`); };
+const spoonS = (x, y, alum = false) => `<g transform="translate(${x} ${y})"><path d="M-14 1 L2 0" stroke="#9aa0aa" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="8" cy="0" rx="7" ry="4" fill="#c8ccd6" stroke="#7a808c" stroke-width="1"/><ellipse cx="8" cy="-1.2" rx="5" ry="2.6" fill="${alum ? '#eaf2ff' : '#fff'}"/></g>`;
+const bagS = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-9 -12 H9 L11 12 H-11z" fill="#f4f0e6" stroke="#a89a7a" stroke-width="1.2"/>${T(0, 1, 'しお', '#3a7aa8', 6.5, 900)}</g>`;
+const HW = body => HB(body, '#eef7ff');
+const FL = 86;   // え の ゆか
+
+SCENE.W01 = svg('0 0 160 100', sd() + tankS(80, FL, 110, 66) + objS('wood', 52, 39, 1.2) + objS('ice', 76, 38, 1.1) + objS('cap', 98, 37) + objS('iron', 64, 80, 1.1) + objS('stone', 98, 80, 1.1) + arrow(58, 50, 58, 42, '#3cae5a', 2) + arrow(76, 62, 76, 74, '#e8504a', 2));
+SCENE.W02 = svg('0 0 160 100', sd() + tankS(80, FL, 110, 66) + objS('clay', 52, 80, 1) + ng(52, 64) + boatS(100, 36, 1.2) + ok(100, 20) + arrow(64, 70, 86, 46, '#f08a20', 2));
+SCENE.W03 = svg('0 0 160 100', sd() + plateS(70, FL, 'scale', true, '150g') + beakerS(70, FL - 8, 1.2, { grains: 4 }) + spoonS(104, 30) + arrow(98, 36, 82, 44, '#f08a20', 2) + ques(130, 60, 10));
+SCENE.W04 = svg('0 0 160 100', sd() + plateS(70, FL, 'cold') + beakerS(70, FL - 8, 1.2, { ice: true }) + thermoS(82, FL - 16, 0, 46));
+SCENE.W05 = svg('0 0 160 100', sd() + plateS(70, FL, 'heat') + beakerS(70, FL - 8, 1.2, { boil: true, hot: true }) + thermoS(82, FL - 16, 100, 46));
+SCENE.WM01 = svg('0 0 160 100', sd() + tankS(70, FL, 100, 66, true) + objS('egg', 70, 38, 1.2) + arrow(70, 66, 70, 50, '#3cae5a', 2) + bagS(134, 40, 1.3) + arrow(120, 40, 104, 40, '#f08a20', 2));
+SCENE.WM02 = svg('0 0 160 100', sd() + plateS(46, FL, 'heat') + beakerS(46, FL - 8, 1.1, { hot: true }) + arrow(70, 60, 92, 60, '#f08a20', 2) + plateS(116, FL, 'cold') + beakerS(116, FL - 8, 1.1, { crystal: true }) + sparks(116, 66, 18, '#9ab0f0'));
+SCENE.WM03 = svg('0 0 160 100', sd() + tankS(80, FL, 120, 66) + boatS(80, 36, 1.6) + marbleS(72, 34) + marbleS(80, 34) + marbleS(88, 34) + ok(124, 22));
+SCENE.free_water = svg('0 0 160 100', sd() + tankS(46, FL, 72, 54) + objS('wood', 36, 50) + objS('iron', 54, 80) + plateS(110, FL, 'heat') + beakerS(110, FL - 8, 1.1, { boil: true }) + thermoS(120, FL - 16, 100, 40, false) + spoonS(136, 26));
+
+const fs = (a, b) => svg('0 0 100 70', tankS(50, 64, 80, 54) + objS('wood', 36, a ? 26 : 56, 1.2) + objS('iron', 64, b ? 26 : 57, 1.2));
+CHOICE.W01 = [fs(1, 0), fs(1, 1), fs(0, 0)];
+CHECK.W01 = [svg('0 0 100 70', tankS(50, 64, 80, 54) + objS('wood', 50, 26, 1.4) + T(50, 12, 'かるい', '#3cae5a', 8)), svg('0 0 100 70', tankS(50, 64, 80, 54) + objS('wood', 50, 26, 2.2) + T(50, 10, 'おおきい', '#e08a20', 8)), svg('0 0 100 70', tankS(50, 64, 80, 54) + objS('ice', 50, 26, 1.4) + T(50, 12, 'しろい', '#8a6ac8', 8))];
+CHOICE.W02 = [svg('0 0 100 70', tankS(50, 64, 80, 54) + boatS(50, 25, 1.3) + ok(80, 14)), svg('0 0 100 70', tankS(50, 64, 80, 54) + boatS(50, 57, 1.3)), svg('0 0 100 70', tankS(50, 64, 80, 54) + `<ellipse cx="50" cy="58" rx="14" ry="3" fill="#e0907a" opacity=".5"/>`)];
+CHECK.W02 = [svg('0 0 100 70', tankS(50, 64, 80, 54) + boatS(50, 25, 1.5) + arrow(50, 48, 50, 34, '#3a9ad8', 2.4)), svg('0 0 100 70', boatS(50, 34, 1.5) + T(50, 54, 'かるく？', '#e08a20', 8)), svg('0 0 100 70', tankS(50, 64, 80, 30) + boatS(50, 44, 1.5))];
+CHOICE.W03 = [svg('0 0 100 70', beakerS(50, 62, 1.4)), svg('0 0 100 70', beakerS(50, 62, 1.4, { grains: 10 })), svg('0 0 100 70', beakerS(50, 62, 1.4, { cloudy: true }))];
+CHECK.W03 = [svg('0 0 100 70', beakerS(50, 62, 1.4) + [...Array(12)].map((_, i) => `<circle cx="${36 + (i * 7) % 28}" cy="${40 + (i * 5) % 18}" r=".9" fill="#5a8ab0"/>`).join('')), svg('0 0 100 70', beakerS(50, 62, 1.4) + ng(80, 20)), svg('0 0 100 70', beakerS(50, 62, 1.4) + arrow(50, 22, 50, 6, '#8a6ac8', 2))];
+CHOICE.W04 = [svg('0 0 100 70', beakerS(50, 62, 1.4, { ice: true }) + arrow(80, 40, 80, 28, '#3cae5a', 2)), svg('0 0 100 70', beakerS(50, 62, 1.4, { ice: true, lv: 16 }) + arrow(80, 28, 80, 40, '#e08a20', 2)), svg('0 0 100 70', beakerS(50, 62, 1.4, { ice: true, lv: 18.3 }) + T(80, 34, '＝', '#8a6ac8', 14, 900))];
+CHECK.W04 = [svg('0 0 100 70', thermoS(50, 62, 0, 48)), svg('0 0 100 70', thermoS(50, 62, 100, 48)), svg('0 0 100 70', thermoS(50, 62, 50, 48))];
+const tline = (pts, c = '#e8504a') => svg('0 0 100 70', `<path d="M10 6 V62 H94" fill="none" stroke="#8a8f9a" stroke-width="1.2"/><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"/>`);
+CHOICE.W05 = [tline('12,56 50,18 92,18') , tline('12,56 92,6'), tline('12,56 40,38 92,38')];
+CHOICE.W05[0] = CHOICE.W05[0].replace('</svg>', T(70, 11, '100℃', '#c03a3a', 7) + '</svg>');
+CHOICE.W05[2] = CHOICE.W05[2].replace('</svg>', T(70, 31, '50℃', '#c03a3a', 7) + '</svg>');
+CHECK.W05 = [svg('0 0 100 70', thermoS(50, 62, 100, 48)), svg('0 0 100 70', thermoS(50, 62, 0, 48)), svg('0 0 100 70', thermoS(50, 62, 30, 48))];
+
+HOW.W01 = HW(tankS(70, 64, 76, 50) + objS('iron', 16, 60) + carry(objS('wood', 0, 0), 16, 44, 62, 30, 3));
+HOW.W02 = HW(tankS(70, 64, 76, 50) + objS('clay', 70, 56) + tapAt(72, 58, 1.6) + `<g opacity="0">${boatS(70, 32, 1.1)}<animate attributeName="opacity" values="0;0;1;1" keyTimes="0;.5;.55;1" dur="3s" repeatCount="indefinite"/></g>`);
+HOW.W03 = HW(plateS(70, 66, 'scale', true, '150g') + beakerS(70, 58, 1) + carry(spoonS(0, 0), 22, 30, 64, 20, 3));
+HOW.W04 = HW(plateS(88, 66, 'cold') + carry(beakerS(0, 0, .9), 30, 66, 88, 58, 3));
+HOW.W05 = HW(plateS(60, 66, 'heat') + beakerS(60, 58, 1, { boil: true }) + thermoS(70, 50, 100, 34, false) + tapAt(60, 62, 1.6));
+HOW.WM01 = HW(tankS(54, 64, 76, 50, true) + objS('egg', 54, 58) + carry(bagS(0, 0, .8), 104, 30, 56, 14, 3));
+HOW.WM02 = HW(plateS(34, 66, 'heat') + beakerS(34, 58, .9, { hot: true }) + plateS(92, 66, 'cold') + carry(spoonS(0, 0, true), 60, 20, 34, 14, 3));
+HOW.WM03 = HW(tankS(60, 64, 90, 50) + boatS(60, 26, 1.2) + marbleS(54, 25) + carry(marbleS(0, 0), 108, 60, 64, 18, 3));
+HOW.free_water = HW(`<rect x="6" y="10" width="26" height="52" rx="6" fill="#fff" stroke="#c8d8e4" stroke-width="1.5"/>` + beakerS(19, 34, .6) + objS('wood', 19, 50) + carry(beakerS(0, 0, .8), 19, 34, 84, 58, 3) + plateS(84, 66, 'heat'));
