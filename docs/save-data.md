@@ -79,6 +79,9 @@ localStorage と IndexedDB（`moko-dungeon`/`kv`）。形は `dungeon/README.md`
 ## まいにちの えほん（`moko-math-v1` の `book`）
 `{ story, open, last, seen:{"話id-ページ":1}, rewarded:[話id] }`。`merge()` で 足りないときは 初期値。話の id（`common/book.js` の BOOKS：egg・otsukai・abc）と 順番は 変えない（新しい話は うしろに 足す）。
 
+## まいにち しんぶん（`moko-math-v1` の `shinbun`）
+`{ start:'YYYY-MM-DD', read:{日:1}, news:{ニュースid:1}, quiz:{日:1}, star:{日:1}, qstar:{日:1}, got:[10,30,100] }`。`defShinbun()`／`merge()` で 補う。`start` は はじめて ひらいた 月の 1日（たなの カレンダーは ここから）。きじの 中身は 保存しない（`shinbun/*.js`）。ニュースの id（`n2026-12-27` など）は 変えない。ごほうび：`h_press`（10）・`a_paper`（30）・`u_newsrack`（100）。docs/shinbun-spec.md
+
 ## こどもごとに あそぶ（2026-12。docs/kids-profiles-spec.md）
 - `moko-profiles-v1`（localStorage ＋ IndexedDB `moko-house`/`kv`）：`{v, t, cur, list:[{id:'p1'|'p2', name, grade:'nencho'|'g1'|'g2', color, at}]}`。ない ＝ 1人（いままでと おなじ）。
 - 1人目（p1）は いままでの キー の まま。2人目（p2）は ぜんぶの キー の うしろ に `@p2`（`moko-math-v1@p2`、IndexedDB `moko-house`/`kv` の `moko-math-v1@p2`、学習履歴 の データベース `moko-learning-history@p2` など）。キー は core.js の `PKEY()` で つくる。

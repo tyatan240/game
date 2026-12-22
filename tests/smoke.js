@@ -1907,6 +1907,52 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 
+  console.log('25b. まいにち しんぶん（docs/shinbun-spec.md）');
+  {
+    const p = await page({ width: 390, height: 844 });
+    await p.goto(B + 'index.html'); await p.waitForTimeout(400);
+    await p.evaluate(() => { closePop(); S.pet.started = true; save(); render(); });
+    ok(await p.evaluate(() => !!document.querySelector('.minirow .sb-mini.on') && /NEW/.test(document.querySelector('.sb-mini').textContent)), 'おうちに しんぶんの アイコン（きょうの 分が まだ → NEW）');
+    // データ：12がつ は まいにち きじ・ぜんぶの え の ぶひん が ある・ひらがな（かんじ なし）
+    const data = await p.evaluate(() => {
+      const r = {}, all = [...Object.values(SB_DAYS).flat(), ...Object.values(SB_SEKKI_ITEM), ...Object.values(SB_MONTH), ...SB_NEWS];
+      r.dec = [...Array(31)].every((_, i) => (SB_DAYS['12-' + String(i + 1).padStart(2, '0')] || []).length > 0);
+      r.months = [...Array(12)].every((_, i) => !!SB_MONTH[i + 1]);
+      r.parts = all.every(a => SB_BG[a.art.bg] && a.art.parts.every(q => SB_PART[q[0]]));
+      r.kanji = all.filter(a => /[\u4e00-\u9fff]/.test(a.title + a.t.join('') + (a.s || []).join('') + (a.q ? a.q.q + a.q.c.join('') : ''))).map(a => a.id);
+      r.quiz = all.every(a => !a.q || (a.q.c.length === 3 && a.q.a >= 0 && a.q.a < 3));
+      r.ids = new Set(all.map(a => a.id)).size === all.length;
+      r.toji = [2024, 2025, 2026, 2027].map(y => sbSekkiDay(y, 23)).join();
+      r.shunbun = [2026, 2027].map(y => sbSekkiDay(y, 5)).join() + '/' + [2026, 2027].map(y => sbSekkiDay(y, 17)).join();
+      r.d1222 = sbItems('2026-12-22').map(a => a.id).join(); r.d1221 = sbItems('2026-12-21').map(a => a.id).join(); r.jan = sbItems('2027-01-15').map(a => a.id).join();
+      return r;
+    });
+    ok(data.dec && data.months && data.parts && !data.kanji.length && data.quiz && data.ids, 'しんぶん の データ：12がつ は まいにち・つきの たより 12・え の ぶひん・かんじ なし・クイズ ' + JSON.stringify(data));
+    ok(data.toji === '21,21,22,22' && data.shunbun === '20,21/23,23' && data.d1222 === 'sk_toji,d1222' && data.d1221 === 'd1221' && data.jan === 'm01', 'こよみ の けいさん（とうじ・しゅんぶん・しゅうぶん）・その日 の きじ・きじ の ない 日は つきの たより ' + JSON.stringify(data));
+    // ひらく → よむ → はんこ（⭐1）→ もう いちど は ふえない
+    await p.evaluate(() => { closePop(); document.querySelector('.sb-mini').click(); }); await p.waitForTimeout(300);
+    const t0 = await p.evaluate(() => ({ pts: S.points, mast: /モコ しんぶん/.test(document.getElementById('ov').textContent), arts: document.querySelectorAll('#ov .sb-art .sb-scene').length, next: document.querySelector('#ov [data-act=sbGo][data-arg="1"]').disabled, start: S.shinbun.start }));
+    ok(t0.mast && t0.arts >= 1 && t0.next && /-01$/.test(t0.start), 'きょうの しんぶん（え・みだし。あしたは まだ よめない。たなは その月の 1日から）' + JSON.stringify(t0));
+    await p.evaluate(() => document.querySelector('#ov [data-act=sbStamp]').click()); await p.waitForTimeout(200);
+    const t1 = await p.evaluate(() => ({ pts: S.points, read: !!S.shinbun.read[sbToday()], stamp: !!document.querySelector('#ov .sb-stamp'), mini: document.querySelector('.sb-mini') }));
+    ok(t1.pts === t0.pts + 1 && t1.read && t1.stamp, 'よんだ！ → はんこ ＋ ⭐1');
+    await p.evaluate(() => { ACT.sbClose(); }); await p.waitForTimeout(100);
+    ok(await p.evaluate(() => !document.querySelector('.sb-mini').classList.contains('on')), 'よんだら アイコンは ひからない');
+    // クイズ（12/21：まちがい → もういちど → せいかい。きょう で ない 日 は ⭐ なし）・まえの 日 を よむ
+    const q = await p.evaluate(() => { const pts = S.points; S.shinbun.start = '2026-12-01'; shinbunOpen('2026-12-21'); const ttl = document.querySelector('#ov .sb-ttl').textContent; shinbunAns(1); const miss = /もういちど/.test(document.querySelector('#ov .sb-qr').textContent); shinbunAns(0); const ok2 = /せいかい/.test(document.querySelector('#ov .sb-qr').textContent); ACT.sbStamp(); return { ttl, miss, ok2, pts: S.points - pts, read: !!S.shinbun.read['2026-12-21'] }; });
+    ok(q.ttl === 'かいぶんの ひ' && q.miss && q.ok2 && q.pts === 0 && q.read, 'まえの 日 も よめる・クイズ（まちがえても もういちど）・まえの 日 は はんこ だけ ' + JSON.stringify(q));
+    // ニュース：でた日 から 3日 のる・たなの ニュース いちらん
+    const nw = await p.evaluate(() => { const t = sbToday(); SB_NEWS.push({ id: 'ntest', date: sbAdd(t, -2), title: 'テスト ニュース', t: ['テストの ニュース だよ。'], art: { bg: 'sky', parts: [['star', 160, 80, 1]] } }); const o = { today: sbArticles(t)[0].kind === 'news', gone: !sbArticles(sbAdd(t, 1)).some(a => a.kind === 'news') }; render(); o.badge = /!/.test(document.querySelector('.sb-mini').textContent); shinbunShelf(); o.list = /テスト ニュース/.test(document.getElementById('ov').textContent); o.cal = document.querySelectorAll('#ov .sb-c.read').length >= 2; return o; });
+    ok(Object.values(nw).every(Boolean), 'モコ ニュース：でた日 から 3日・アイコンに「!」・たなの いちらん・カレンダー に はんこ ' + JSON.stringify(nw));
+    // はんこ 10こ で きしゃの ぼうし
+    const rw = await p.evaluate(() => { const B = S.shinbun; for (let i = 1; i <= 9; i++) B.read['2026-11-0' + i] = 1; delete B.read['2026-12-20']; shinbunOpen('2026-12-20'); ACT.sbStamp(); return { n: Object.keys(B.read).length, got: B.got.slice(), own: S.owned.includes('h_press'), msg: /きしゃの ぼうし/.test(document.getElementById('ov').textContent) }; });
+    ok(rw.got.includes(10) && rw.own && rw.msg, 'はんこ 10こ で「きしゃの ぼうし」 ' + JSON.stringify(rw));
+    // ほぞん（よみこみなおしても のこる）
+    await p.reload(); await p.waitForTimeout(500);
+    ok(await p.evaluate(() => !!S.shinbun.read['2026-12-21'] && S.shinbun.got.includes(10) && S.shinbun.quiz['2026-12-21'] === 1), 'よみこみなおしても はんこ が のこる');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
   console.log('22b. たからさがしダンジョン（dungeon/ の たからさがし）');
   {
     const p = await page({ width: 1024, height: 768 });
