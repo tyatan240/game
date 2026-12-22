@@ -145,7 +145,7 @@ function bookShelf() {
     return state === 'lock' ? `<div class="bk-b lock"><span class="bk-cv">${bk.cover()}</span><b>？？？</b><small>まだ よめないよ</small></div>`
       : `<button class="bk-b ${state}" data-act="bkFrom" data-arg="${i}"><span class="bk-cv">${bk.cover()}</span><b>${bk.title}</b><small>${state === 'done' ? 'よみおわった！ ⭐' : `${B.open}/${BK_PAGES}ページ`}</small></button>`;
   }).join('')}</div><p class="muted">まいにち もくひょうを 1つ たっせい すると、つぎの ページが ひらくよ</p>
-    <div class="btns"><button class="big gray" data-act="bkClose">とじる</button></div></div>`);
+    <div class="btns">${typeof shinbunShelf === 'function' ? '<button class="big sub" data-act="sbShelf">📰 しんぶんの たな</button>' : ''}<button class="big gray" data-act="bkClose">とじる</button></div></div>`);
 }
 
 Object.assign(ACT, {

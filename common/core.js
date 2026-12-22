@@ -117,7 +117,8 @@ const ITEMS=[
  {id:'a_icecream',cat:'acc',name:'アイスクリーム',test:'add1-1'},
  {id:'h_tiara',cat:'hat',name:'ティアラ',test:'add1-2'},
  {id:'h_treasure',cat:'hat',name:'たからさがしの かんむり',reward:'treasure'},
- {id:'a_dcape',cat:'acc',name:'ダンジョンの マント',reward:'dungeon'}, // イングリッシュダンジョン 20かい クリアの きねん（おみせには ならばない） // たからさがしの カード 78まい コンプリートの きねん（おみせには ならばない）
+ {id:'a_dcape',cat:'acc',name:'ダンジョンの マント',reward:'dungeon'},
+ {id:'h_press',cat:'hat',name:'きしゃの ぼうし',reward:'shinbun'},{id:'a_paper',cat:'acc',name:'モコ しんぶん',reward:'shinbun'},{id:'u_newsrack',cat:'furn',name:'しんぶんの ラック',reward:'shinbun',box:'62 196 64 86'}, // まいにち しんぶん の はんこ 10・30・100こ の きねん（おみせには ならばない。docs/shinbun-spec.md） // イングリッシュダンジョン 20かい クリアの きねん（おみせには ならばない） // たからさがしの カード 78まい コンプリートの きねん（おみせには ならばない）
  {id:'u_trophy',cat:'furn',name:'きんのトロフィー',test:'add1-3',box:'230 252 50 50'},
  {id:'a_bouquet',cat:'acc',name:'はなたば',test:'add21-1'},
  {id:'o_sailor',cat:'outfit',name:'セーラーふく',test:'add21-2'},
@@ -385,7 +386,7 @@ function defState(){return{v:1,t:0,points:0,
   ktypes:Object.fromEntries(KTYPES.map(t=>[t.id,{on:true,pts:t.pts}])),
   etypes:Object.fromEntries(ETYPES.map(t=>[t.id,{on:true,pts:t.pts}])),
   perRound:5,perfect:3,daily:5,sound:true,testScale:1,practiceMul:2,practiceBonus:5,retestPts:10,progPts:3,gachaOn:true,pracGoal:false,gachaCost:100,gachaDaily:0,abcPts:10,goalPts:10,goalAll:50,admin:false,kidsVoice:true},
- lastDay:'',stats:{q:0,ok:0},kstats:{q:0,ok:0},estats:{q:0,ok:0},tests:{},trep:{},daily:newDaily(''),gacha:{day:'',count:0,pulls:0},looks:{},hw:{},streakGot:[],adminBackup:null,notes:defNotes(),pet:defPet(),book:defBook(),baseRoom:null,roomOwner:null,baseRooms:[],baseRoomMax:2,roomAt:0,kids:{stk:{},maze:0,mz:{}}}}
+ lastDay:'',stats:{q:0,ok:0},kstats:{q:0,ok:0},estats:{q:0,ok:0},tests:{},trep:{},daily:newDaily(''),gacha:{day:'',count:0,pulls:0},looks:{},hw:{},streakGot:[],adminBackup:null,notes:defNotes(),pet:defPet(),book:defBook(),shinbun:defShinbun(),baseRoom:null,roomOwner:null,baseRooms:[],baseRoomMax:2,roomAt:0,kids:{stk:{},maze:0,mz:{}}}}
 // まいにちの えほん：story＝いま よんでいる はなしの ばんごう、open＝ひらいた ページの かず、last＝さいごに ページが ひらいた日、seen＝よんだ ページ、rewarded＝⭐を もらった はなし
 // ---------- へやを ふやす（docs/house-rooms-spec.md）----------
 // へやの しゅるい（2ばんめ から えらぶ）。wall・floor は はじめの かべ・ゆか（もっていなければ クリーム・きの ゆか）
@@ -403,6 +404,7 @@ function roomClean(r){if(!r||typeof r!=='object')return null;const id=x=>typeof 
 function roomGifts(kind){const k=ROOM_KINDS[kind]||{};return [k.wall,k.floor].filter(id=>id&&ITEM[id]&&ITEM[id].kindGift)}
 function roomNew(kind,own){const k=ROOM_KINDS[kind]||ROOM_KINDS.bed,o=x=>x&&own(x);return{kind:ROOM_KINDS[kind]?kind:'bed',wall:o(k.wall)?k.wall:'w_cream',floor:o(k.floor)?k.floor:'f_wood',furn:[],guests:[]}}
 function defBook(){return{story:0,open:0,last:'',seen:{},rewarded:[]}}
+function defShinbun(){return{start:'',read:{},news:{},quiz:{},star:{},qstar:{},got:[]}}
 // モコの ペット：eggs＝あたためちゅうの たまご、pets＝そだてた ペット、stock＝まだ あげていない ごはん、day＝その日に もらった ごはんの かず
 // home＝おへやに いる ペット（null＝いちばん あたらしい ペット）、love＝なかよし ハート { ペットid:{n,d} }（ぼくじょう。docs/ranch-spec.md）
 function defPet(){return{eggs:[],pets:[],stock:0,day:{d:'',earned:0},lastSeen:'',started:false,home:null,love:{},goods:{milk:0,wool:0,egg:0},got:{},ranchEgg:false}}
@@ -438,6 +440,7 @@ function merge(d){
  if(d.kids&&typeof d.kids==='object'){if(d.kids.stk&&typeof d.kids.stk==='object')s.kids.stk={...d.kids.stk};if(typeof d.kids.maze==='number')s.kids.maze=d.kids.maze;if(d.kids.mz&&typeof d.kids.mz==='object')s.kids.mz={...d.kids.mz}} // はじめての おべんきょう（hajime/）の シール・めいろ
  if(typeof d.roomAt==='number')s.roomAt=Math.max(0,Math.min(3,d.roomAt|0));
  if(Array.isArray(d.streakGot)) s.streakGot=d.streakGot.filter(n=>typeof n==='number');
+ if(d.shinbun&&typeof d.shinbun==='object'){const B=d.shinbun,Q=s.shinbun;if(typeof B.start==='string')Q.start=B.start;for(const k of ['read','news','quiz','star','qstar'])if(B[k]&&typeof B[k]==='object'&&!Array.isArray(B[k]))Q[k]=B[k];if(Array.isArray(B.got))Q.got=B.got}
  if(d.book&&typeof d.book==='object'){const B=d.book,Q=s.book;for(const k of ['story','open'])if(typeof B[k]==='number')Q[k]=B[k];if(typeof B.last==='string')Q.last=B.last;if(B.seen&&typeof B.seen==='object')Q.seen=B.seen;if(Array.isArray(B.rewarded))Q.rewarded=B.rewarded}
  if(d.pet&&typeof d.pet==='object'){const P=d.pet,Q=s.pet;
   if(Array.isArray(P.eggs))Q.eggs=P.eggs.filter(e=>e&&typeof e.kind==='string');
@@ -628,6 +631,8 @@ Object.assign(ACC_BACK,{
  a_wings:wingPath(-1,'#fff','#b9d8f5',1)+wingPath(1,'#fff','#b9d8f5',1),
  a_fairy:`<g>${wingPath(-1,'#d9c4ff','#b394f0',.85)}${wingPath(1,'#ffc4e1','#f08aa8',.85)}</g>`
 });
+Object.assign(HAT,{h_press:`<path d="M48 80 Q50 44 100 42 Q150 44 152 80 Q100 70 48 80 Z" fill="#8a9aa8" stroke="#5a6a78" stroke-width="3" stroke-linejoin="round"/><path d="M48 80 Q100 70 152 80 Q170 86 168 94 Q120 82 60 90 Q44 90 48 80 Z" fill="#6a7a88" stroke="#4a5a68" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="44" r="5" fill="#5a6a78"/><rect x="112" y="52" width="24" height="16" rx="2" fill="#fffaf0" stroke="#8a7a6a" stroke-width="2" transform="rotate(8 124 60)"/><path d="M116 58 H132 M116 63 H128" stroke="#e8504a" stroke-width="2" transform="rotate(8 124 60)"/>`});
+Object.assign(ACC,{a_paper:`<g transform="translate(150 190) rotate(-12)"><rect x="-22" y="-26" width="44" height="40" rx="2" fill="#fffaf0" stroke="#8a7a6a" stroke-width="2.5"/><rect x="-17" y="-21" width="34" height="8" rx="1.5" fill="#e8504a"/><path d="M-17 -6 H0 M-17 0 H0 M-17 6 H0" stroke="#a89a8a" stroke-width="2"/><rect x="4" y="-8" width="13" height="16" rx="1.5" fill="#8fc8ff"/></g>`});
 Object.assign(ACC,{a_dcape:`<circle cx="100" cy="152" r="6" fill="#ffd34f" stroke="#c8901a" stroke-width="2"/><circle cx="100" cy="152" r="2.4" fill="#ff5a8a"/>`,a_wings:'',a_fairy:`<g fill="#fff6a8">${[[30,140],[172,136],[22,190],[180,196]].map(([x,y])=>`<polygon points="${star(x,y,5,2)}"/>`).join('')}</g>`});
 Object.assign(OUTFIT,{
  o_kimono:`<path d="M70 160 Q100 152 130 160 L140 220 Q100 228 60 220 Z" fill="#ff8fa3" stroke="#e0607a" stroke-width="3"/>
@@ -756,6 +761,7 @@ const FURN={
   ${[150,165,180,195,210].map((x,i)=>{const y=[30,38,41,38,30][i];return `<rect x="${x-2.5}" y="${y-14}" width="5" height="12" fill="#fff" stroke="#e8d9c0" stroke-width="1"/><path d="M${x} ${y-21} q3 4 0 6 q-3 -2 0 -6" fill="#ffb347"/><path d="M${x} ${y+2} l4 6 l-4 6 l-4 -6z" fill="#cde8ff" stroke="#8fc8ff" stroke-width="1"/>`}).join('')}`,
  u_rug:()=>`<ellipse cx="182" cy="252" rx="94" ry="20" fill="#ffd9a8" stroke="#ffbf75" stroke-width="3" stroke-dasharray="7 5"/><ellipse cx="182" cy="252" rx="70" ry="13" fill="none" stroke="#fff" stroke-width="2"/>`
 };
+FURN.u_newsrack=()=>`<g transform="translate(52 0)"><path d="M18 280 L24 206 M66 280 L60 206" stroke="#a8703a" stroke-width="5" stroke-linecap="round"/><rect x="16" y="226" width="52" height="6" rx="2" fill="#c8985a"/><rect x="16" y="254" width="52" height="6" rx="2" fill="#c8985a"/>${[[24,'#e8504a'],[38,'#4ab0ff'],[52,'#5ac87a']].map(([x,c],i)=>`<g transform="rotate(${-6+i*5} ${x+6} 226)"><rect x="${x}" y="200" width="14" height="26" rx="1.5" fill="#fffaf0" stroke="#8a7a6a" stroke-width="1.5"/><rect x="${x+2}" y="203" width="10" height="4" fill="${c}"/></g>`).join('')}${[22,36,50].map(x=>`<rect x="${x}" y="236" width="12" height="18" rx="1.5" fill="#fffaf0" stroke="#8a7a6a" stroke-width="1.5"/>`).join('')}</g>`;
 // chars を わたすと その キャラたち（[equip…]、0〜2にん）を かく（まちの おうちの なか よう）。わたさなければ いままで どおり
 function roomSVG(st,mood='normal',cls='sway',chars){
  const used=new Set(),has=id=>st.furn.includes(id),f=id=>(used.add(id),has(id)&&!(id==='u_bed'&&has('u_canopy'))?FURN[id]():''),rest=()=>st.furn.filter(id=>!used.has(id)&&FURN[id]).map(id=>FURN[id]()).join(''); // rest：ならびに ない かぐ（あとから たした もの）は まえに

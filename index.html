@@ -122,6 +122,10 @@ a.big{text-align:center;text-decoration:none}
 <script src="common/hanamaru.js"></script>
 <script src="common/pet.js"></script>
 <script src="common/book.js"></script>
+<script src="shinbun/art.js"></script>
+<script src="shinbun/days.js"></script>
+<script src="shinbun/news.js"></script>
+<script src="common/shinbun.js"></script>
 <script src="common/roomlink.js"></script>
 <script>
 /* ---------- がめん ---------- */
@@ -178,7 +182,7 @@ const p2Card=(h,room)=>!p2Locked(room)?h:h.replace(/^<a class="study" href="[^"]
 function home(){
  bookUpdate(); // もくひょうを 1つ たっせい していたら きょうの えほんの ページが ひらく
  return `${roomTabs()}<div class="card room">${bubble?`<div class="bubble">${bubble}</div>`:''}${roomSVG(roomView(),homeMood,homeMood==='happy'?'hop':'sway',roomChars())}<a class="todoor" ${p2Locked('machi')?'data-act="p2room"':'href="machi/index.html"'} aria-label="まちへ でる">${DOOR_SVG}<span>まちへ</span></a>${roomDoors()}${petLayer()}</div>
- <div class="minirow">${hmMini()}${petMini()}${bookMini()}</div>${goalsCard()}
+ <div class="minirow">${hmMini()}${petMini()}${bookMini()}${sbMini()}</div>${goalsCard()}
  <button class="big" data-act="go" data-arg="study">おべんきょう する ▶</button>
  <p class="muted">キャラを タップしてみてね</p>`}
 /* ---------- きょうの もくひょう ---------- */

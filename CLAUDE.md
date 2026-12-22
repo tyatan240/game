@@ -26,6 +26,7 @@ common/core.js  共通：保存・ポイント・アイテム定義・キャラ/
 common/hanamaru.js はなまるスタンプ（パパ・ママから おてがみ・はなまるノート。index.html で使う。docs/daily-fun-spec.md）
 common/pet.js   モコの ペット（たまご → そだてる。index.html で使う。docs/daily-fun-spec.md）
 common/book.js  まいにち 1ページの えほん（もくひょう 1つで 1ページ・ほんだな・よみあげ。index.html で使う）
+common/shinbun.js まいにち しんぶん（きょうは なんの日＋モコ ニュース・はんこ・しんぶんの たな。きじと え は shinbun/（days.js・news.js・art.js）。docs/shinbun-spec.md）
 common/style.css 共通の見た目
 sw.js           Service Worker（全部屋のオフライン用）。sansu/sw.js・program/sw.js は旧版の片付け専用
 manifest.json   ホーム画面アプリ設定（1つだけ）
@@ -53,7 +54,7 @@ docs/           詳細仕様（下記）
 - `docs/house-rooms-spec.md` … おうちの へやを ふやす（いえごとの へやの かず・へやの しゅるい・きりかえ）・あたらしい なかま 10にん（ルルカナ・ルルカナダーク を ふくむ）の仕様 v0.2（第1〜3段階 実装済み：いえごとの へやの かず・きりかえ・モコの おうちを ひろげる・キッチン／おふろ／おしろ／とう の かぐ・あそびに くる なかま・あたらしい なかま 10にん）
 - `docs/kids-profiles-spec.md` … こどもごとに あそぶ（プレイヤー きりかえ・`moko-profiles-v1`・2人目いこうは キーに `@id`）・がくねん（ねんちゅう〜2ねん）・ようちえん レベルの もんだい の仕様 v0.3（第1〜3段階 実装済み：2人まで・きりかえ・⚙️の こども・はなまるの だれに・学習レポートの こども タブ・はじめての おべんきょう（hajime/）・ねんちょう の もくひょう・ぜんぶの へやが こどもごと）
 - `docs/science-spec.md` … モコの ふしぎな じっけんしつ（理科の科学サンドボックス）の仕様 v1.0 要約・決定事項（Phase 1A・1B・2・3・4（みず） 実装済み：じしゃく・でんき・ひかり・からくり・みず。構成・物理モデル・データの形は `science/README.md`）
-- `docs/shinbun-spec.md` … モコの まいにち しんぶん（きょうは なんの日・週2回の モコ ニュース（Claude が PR → 保護者が マージ）・本棚に たまる）の仕様 v0.1（未実装）
+- `docs/shinbun-spec.md` … モコの まいにち しんぶん（きょうは なんの日・週2回の モコ ニュース（Claude が PR → 保護者が マージ）・本棚に たまる）の仕様 v0.2（第1段階 実装済み：しくみ・12がつの きじ・つきの たより・ニュースの ひょうじ）
 - `docs/memory-game-spec.md` … モコの きおく ゲーム（くだものの おさら・マスの きおく・ペアさがし）の仕様 v0.1（未実装）
 - `docs/abc-kotoba-mahou-spec.md` … ABCぼうけん「ことばの まほう」＋「くみあわせ」の仕様・決定事項・実装メモ（実装済み）
 
@@ -94,4 +95,5 @@ docs/           詳細仕様（下記）
 - たからさがしダンジョン（`dungeon/` の たからさがしモード）：第3段階まで（カード78まい・宝箱/床/ボス/かくし部屋/かくしボスから カード・めくる演出・アルバム・もじバッジ・かけらの カードガチャ・「しらべる」→ とびらのクイズ／えいごだけのヒント／もじあつめ→学習履歴 eigo/treasure・わな・コンプリートで きせかえ `h_treasure`）。保存は `moko-dungeon-v1` の `treasure`（docs/treasure-dungeon-spec.md）
 - 管理者モード（⚙️設定）：オンで ぜんぶ アンロック（`ADMIN()`、元の持ち物は `adminBackup`）。ごほうびを渡すときは `grantItem(id)` を使う（docs/architecture.md）
 - ふしぎな じっけんしつ（`science/`）：Phase 1A・1B・2・3・4（みず）（じしゃく M01・M02・ミッション3／でんき E01・E03・E04 でんじしゃく・E05 LED・E06 けんりゅうけい・E07 モーター・ミッション11／ひかり O01〜O05・ミッション4／からくり K01〜K05（てこ・はぐるま・かっしゃ・さか・ふりこ）・ミッション4／みず W01〜W05（うく・ねんどの ふね・とける・こおる・わく）・ミッション3／自由研究・研究ノート・図鑑・ランク）。研究室は `science/js/labs/registry.js` に足す。学習記録は subject `rika`（実験の活動は正答率に入れない・確認問題は mode `check`）
+- まいにち しんぶん：きじを 足すときは `shinbun/days.js`（'MM-DD'）。ニュースは `shinbun/news.js` に うしろに 足す（date から 3日 のる・こども むけの えらぶ きまり は docs/shinbun-spec.md §3-2）。え の ぶひん は `shinbun/art.js`。足したら sw.js の CACHE を あげる
 - iPad でホーム画面アプリが別スコープになる問題があったため、アイコンは必ずトップ（`/game/`）から追加してもらう
