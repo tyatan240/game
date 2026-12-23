@@ -386,7 +386,7 @@ function defState(){return{v:1,t:0,points:0,
   ktypes:Object.fromEntries(KTYPES.map(t=>[t.id,{on:true,pts:t.pts}])),
   etypes:Object.fromEntries(ETYPES.map(t=>[t.id,{on:true,pts:t.pts}])),
   perRound:5,perfect:3,daily:5,sound:true,testScale:1,practiceMul:2,practiceBonus:5,retestPts:10,progPts:3,gachaOn:true,pracGoal:false,gachaCost:100,gachaDaily:0,abcPts:10,goalPts:10,goalAll:50,admin:false,kidsVoice:true},
- lastDay:'',stats:{q:0,ok:0},kstats:{q:0,ok:0},estats:{q:0,ok:0},tests:{},trep:{},daily:newDaily(''),gacha:{day:'',count:0,pulls:0},looks:{},hw:{},streakGot:[],adminBackup:null,notes:defNotes(),pet:defPet(),book:defBook(),shinbun:defShinbun(),baseRoom:null,roomOwner:null,baseRooms:[],baseRoomMax:2,roomAt:0,kids:{stk:{},maze:0,mz:{}}}}
+ lastDay:'',stats:{q:0,ok:0},kstats:{q:0,ok:0},estats:{q:0,ok:0},tests:{},trep:{},daily:newDaily(''),gacha:{day:'',count:0,pulls:0},looks:{},hw:{},streakGot:[],adminBackup:null,notes:defNotes(),pet:defPet(),book:defBook(),shinbun:defShinbun(),baseRoom:null,roomOwner:null,baseRooms:[],baseRoomMax:2,roomAt:0,kids:{stk:{},maze:0,mz:{}},kizuna:defKizuna()}}
 // まいにちの えほん：story＝いま よんでいる はなしの ばんごう、open＝ひらいた ページの かず、last＝さいごに ページが ひらいた日、seen＝よんだ ページ、rewarded＝⭐を もらった はなし
 // ---------- へやを ふやす（docs/house-rooms-spec.md）----------
 // へやの しゅるい（2ばんめ から えらぶ）。wall・floor は はじめの かべ・ゆか（もっていなければ クリーム・きの ゆか）
@@ -404,6 +404,9 @@ function roomClean(r){if(!r||typeof r!=='object')return null;const id=x=>typeof 
 function roomGifts(kind){const k=ROOM_KINDS[kind]||{};return [k.wall,k.floor].filter(id=>id&&ITEM[id]&&ITEM[id].kindGift)}
 function roomNew(kind,own){const k=ROOM_KINDS[kind]||ROOM_KINDS.bed,o=x=>x&&own(x);return{kind:ROOM_KINDS[kind]?kind:'bed',wall:o(k.wall)?k.wall:'w_cream',floor:o(k.floor)?k.floor:'f_wood',furn:[],guests:[]}}
 function defBook(){return{story:0,open:0,last:'',seen:{},rewarded:[]}}
+// モコの キズナ（docs/kizuna-spec.md §11）：p＝ふたりの なかよし度（id を ならべて '|'）、open＝ひらいた プロフィールの カード、cnt＝なにを なんかい したか、
+// talks＝みた キズナトーク、last＝さいごに えらんだ ふたり、now＝いっしょに しゅくだい中、news＝しんぶんを いっしょに よんだ 日、init＝おなじ いえの ふたりを ともだちから はじめた
+function defKizuna(){return{p:{},open:{},cnt:{},talks:{},last:null,now:null,news:'',init:false}}
 function defShinbun(){return{start:'',read:{},news:{},quiz:{},star:{},qstar:{},got:[]}}
 // モコの ペット：eggs＝あたためちゅうの たまご、pets＝そだてた ペット、stock＝まだ あげていない ごはん、day＝その日に もらった ごはんの かず
 // home＝おへやに いる ペット（null＝いちばん あたらしい ペット）、love＝なかよし ハート { ペットid:{n,d} }（ぼくじょう。docs/ranch-spec.md）
@@ -441,6 +444,10 @@ function merge(d){
  if(typeof d.roomAt==='number')s.roomAt=Math.max(0,Math.min(3,d.roomAt|0));
  if(Array.isArray(d.streakGot)) s.streakGot=d.streakGot.filter(n=>typeof n==='number');
  if(d.shinbun&&typeof d.shinbun==='object'){const B=d.shinbun,Q=s.shinbun;if(typeof B.start==='string')Q.start=B.start;for(const k of ['read','news','quiz','star','qstar'])if(B[k]&&typeof B[k]==='object'&&!Array.isArray(B[k]))Q[k]=B[k];if(Array.isArray(B.got))Q.got=B.got}
+ if(d.kizuna&&typeof d.kizuna==='object'){const K=d.kizuna,Q=s.kizuna,ob=x=>x&&typeof x==='object'&&!Array.isArray(x);for(const k in K)if(!(k in Q))Q[k]=K[k]; // しらない こうもく（あたらしい ばん）も のこす
+  if(ob(K.p))for(const k in K.p)if(ob(K.p[k])&&typeof K.p[k].n==='number')Q.p[k]={...K.p[k],c:{...(K.p[k].c||{})}};
+  for(const k of ['open','cnt','talks'])if(ob(K[k]))for(const i in K[k])if(ob(K[k][i]))Q[k][i]=K[k][i];
+  if(Array.isArray(K.last)&&K.last.length===2)Q.last=K.last;if(ob(K.now))Q.now=K.now;if(typeof K.news==='string')Q.news=K.news;Q.init=!!K.init}
  if(d.book&&typeof d.book==='object'){const B=d.book,Q=s.book;for(const k of ['story','open'])if(typeof B[k]==='number')Q[k]=B[k];if(typeof B.last==='string')Q.last=B.last;if(B.seen&&typeof B.seen==='object')Q.seen=B.seen;if(Array.isArray(B.rewarded))Q.rewarded=B.rewarded}
  if(d.pet&&typeof d.pet==='object'){const P=d.pet,Q=s.pet;
   if(Array.isArray(P.eggs))Q.eggs=P.eggs.filter(e=>e&&typeof e.kind==='string');
@@ -694,6 +701,39 @@ const CH={
    <g stroke="#97a1b3" stroke-width="2" stroke-linecap="round"><line x1="58" y1="120" x2="40" y2="116"/><line x1="58" y1="127" x2="40" y2="129"/><line x1="142" y1="120" x2="160" y2="116"/><line x1="142" y1="127" x2="160" y2="129"/></g>`,
   nose:'#ff9fb3',mouthW:true,blush:'#ffb3c4',bigEyes:true}
 };
+// まちの モブじゅうにん 4にん（machi/js/data/mobs.js）の え。おへやの ITEMS には いれない＝かえない（キズナの ずかんで おうちでも つかうので 2026-12 に ここへ）
+Object.assign(CH, {
+  mob_pig: {
+    body: '#ffc9d6', line: '#e895ab',
+    back: `<g fill="#ffc9d6" stroke="#e895ab" stroke-width="3" stroke-linejoin="round"><path d="M56 72 L52 40 L82 56 Z"/><path d="M144 72 L148 40 L118 56 Z"/></g><path d="M150 206 q14 -4 10 -14 q-6 -6 -10 2" fill="none" stroke="#e895ab" stroke-width="3" stroke-linecap="round"/>`,
+    belly: `<ellipse cx="100" cy="196" rx="24" ry="22" fill="#ffe0e8"/>`,
+    front: `<ellipse cx="100" cy="128" rx="17" ry="12" fill="#ffadc2" stroke="#e895ab" stroke-width="2.5"/><ellipse cx="94" cy="128" rx="3" ry="4" fill="#d9708c"/><ellipse cx="106" cy="128" rx="3" ry="4" fill="#d9708c"/>`,
+    blush: '#ff9fb8', cheek: 9, mouthW: true,
+  },
+  mob_tanuki: {
+    body: '#b9906a', line: '#80603f',
+    back: `<g fill="#b9906a" stroke="#80603f" stroke-width="3"><circle cx="62" cy="62" r="15"/><circle cx="138" cy="62" r="15"/></g><g fill="#5f4630"><circle cx="62" cy="62" r="7"/><circle cx="138" cy="62" r="7"/></g>
+      <path d="M134 210 Q180 214 170 176" fill="none" stroke="#80603f" stroke-width="20" stroke-linecap="round"/><path d="M134 210 Q180 214 170 176" fill="none" stroke="#b9906a" stroke-width="14" stroke-linecap="round"/><path d="M168 190 l8 -4 M164 200 l9 -1" stroke="#5f4630" stroke-width="5" stroke-linecap="round"/>`,
+    belly: `<ellipse cx="100" cy="196" rx="25" ry="23" fill="#f3e2c8"/>`,
+    front: `<g fill="#5f4630"><ellipse cx="78" cy="112" rx="17" ry="13" transform="rotate(-12 78 112)"/><ellipse cx="122" cy="112" rx="17" ry="13" transform="rotate(12 122 112)"/></g><ellipse cx="100" cy="132" rx="20" ry="13" fill="#f3e2c8"/>
+      <path d="M86 70 l28 0" stroke="#4fae4a" stroke-width="6" stroke-linecap="round"/><path d="M100 70 q-6 -12 0 -18 q6 6 0 18" fill="#5fbf55"/>`,
+    eyeRing: true, nose: '#4a3626', blush: '#ffb3a8',
+  },
+  mob_chick: {
+    body: '#ffe27a', line: '#e5b83a', feet: '#ffa94d', footLine: '#e08a2c',
+    back: `<g fill="#ffe27a" stroke="#e5b83a" stroke-width="3"><path d="M96 52 q-4 -16 6 -20 q-2 10 4 18 z"/><path d="M104 52 q6 -14 16 -12 q-8 6 -10 14 z"/></g>`,
+    belly: `<ellipse cx="100" cy="196" rx="26" ry="24" fill="#fff4c2"/>`,
+    front: `<g fill="#ffe27a" stroke="#e5b83a" stroke-width="3"><ellipse cx="54" cy="176" rx="10" ry="20" transform="rotate(30 54 176)"/></g>`,
+    beak: true, blush: '#ffb36b', bigEyes: true,
+  },
+  mob_frog: {
+    body: '#8fd46d', line: '#5aa04a',
+    back: `<g fill="#8fd46d" stroke="#5aa04a" stroke-width="3"><circle cx="72" cy="62" r="20"/><circle cx="128" cy="62" r="20"/></g><g fill="#fff"><circle cx="72" cy="60" r="12"/><circle cx="128" cy="60" r="12"/></g><g fill="#3a4a2e"><circle cx="74" cy="60" r="6"/><circle cx="126" cy="60" r="6"/></g>`,
+    belly: `<ellipse cx="100" cy="196" rx="26" ry="23" fill="#d8f3c4"/>`,
+    front: `<path d="M74 126 Q100 142 126 126" fill="none" stroke="#3a4a2e" stroke-width="3.5" stroke-linecap="round"/>`,
+    blush: '#ff9fb0', cheek: 11, mouthW: true,
+  },
+});
 function charInner(eq,mood){
  const C=CH[eq.char]||CH.c_moko,st=`stroke="${C.line}" stroke-width="3"`;
  return `${ACC_BACK[eq.acc]||''}${C.back||''}
