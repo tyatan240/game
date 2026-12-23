@@ -1915,8 +1915,8 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => !!document.querySelector('.minirow .sb-mini.on') && /NEW/.test(document.querySelector('.sb-mini').textContent)), 'おうちに しんぶんの アイコン（きょうの 分が まだ → NEW）');
     // データ：12がつ は まいにち きじ・ぜんぶの え の ぶひん が ある・ひらがな（かんじ なし）
     const data = await p.evaluate(() => {
-      const r = {}, all = [...Object.values(SB_DAYS).flat(), ...Object.values(SB_SEKKI_ITEM), ...Object.values(SB_MONTH), ...SB_NEWS];
-      r.dec = [...Array(31)].every((_, i) => (SB_DAYS['12-' + String(i + 1).padStart(2, '0')] || []).length > 0);
+      const r = {}, all = [...Object.values(SB_DAYS).flat(), ...Object.values(SB_SEKKI_ITEM), ...Object.values(SB_MONTH), ...SB_MONDAY.map(h => h.item), ...SB_NEWS];
+      r.dec = ['01', '12'].every(m => [...Array(31)].every((_, i) => (SB_DAYS[m + '-' + String(i + 1).padStart(2, '0')] || []).length > 0));
       r.months = [...Array(12)].every((_, i) => !!SB_MONTH[i + 1]);
       r.parts = all.every(a => SB_BG[a.art.bg] && a.art.parts.every(q => SB_PART[q[0]]));
       r.kanji = all.filter(a => /[\u4e00-\u9fff]/.test(a.title + a.t.join('') + (a.s || []).join('') + (a.q ? a.q.q + a.q.c.join('') : ''))).map(a => a.id);
@@ -1924,11 +1924,11 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       r.ids = new Set(all.map(a => a.id)).size === all.length;
       r.toji = [2024, 2025, 2026, 2027].map(y => sbSekkiDay(y, 23)).join();
       r.shunbun = [2026, 2027].map(y => sbSekkiDay(y, 5)).join() + '/' + [2026, 2027].map(y => sbSekkiDay(y, 17)).join();
-      r.d1222 = sbItems('2026-12-22').map(a => a.id).join(); r.d1221 = sbItems('2026-12-21').map(a => a.id).join(); r.jan = sbItems('2027-01-15').map(a => a.id).join();
+      r.d1222 = sbItems('2026-12-22').map(a => a.id).join(); r.d1221 = sbItems('2026-12-21').map(a => a.id).join(); r.jan = sbItems('2027-01-11').map(a => a.id).join() + '/' + sbItems('2027-01-05').map(a => a.id).join() + '/' + sbItems('2027-01-20').map(a => a.id).join() + '/' + sbItems('2027-02-15').map(a => a.id).join();
       return r;
     });
-    ok(data.dec && data.months && data.parts && !data.kanji.length && data.quiz && data.ids, 'しんぶん の データ：12がつ は まいにち・つきの たより 12・え の ぶひん・かんじ なし・クイズ ' + JSON.stringify(data));
-    ok(data.toji === '21,21,22,22' && data.shunbun === '20,21/23,23' && data.d1222 === 'sk_toji,d1222' && data.d1221 === 'd1221' && data.jan === 'm01', 'こよみ の けいさん（とうじ・しゅんぶん・しゅうぶん）・その日 の きじ・きじ の ない 日は つきの たより ' + JSON.stringify(data));
+    ok(data.dec && data.months && data.parts && !data.kanji.length && data.quiz && data.ids, 'しんぶん の データ：1がつ・12がつ は まいにち・つきの たより 12・え の ぶひん・かんじ なし・クイズ ' + JSON.stringify(data));
+    ok(data.toji === '21,21,22,22' && data.shunbun === '20,21/23,23' && data.d1222 === 'sk_toji,d1222' && data.d1221 === 'd1221' && data.jan === 'h_seijin,d0111/sk_shokan,d0105/sk_daikan,d0120/m02', 'こよみ の けいさん（とうじ・しゅんぶん・しゅうぶん）・せいじんの ひ（2ばんめの げつようび）・しょうかん／だいかん・その日 の きじ・きじ の ない 日は つきの たより ' + JSON.stringify(data));
     // ひらく → よむ → はんこ（⭐1）→ もう いちど は ふえない
     await p.evaluate(() => { closePop(); document.querySelector('.sb-mini').click(); }); await p.waitForTimeout(300);
     const t0 = await p.evaluate(() => ({ pts: S.points, mast: /モコ しんぶん/.test(document.getElementById('ov').textContent), arts: document.querySelectorAll('#ov .sb-art .sb-scene').length, next: document.querySelector('#ov [data-act=sbGo][data-arg="1"]').disabled, start: S.shinbun.start }));
