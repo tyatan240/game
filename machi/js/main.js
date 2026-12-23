@@ -455,6 +455,9 @@ function tapKizuna(wx, wy) {
 }
 // 「いっしょに しゅくだい」の もんだいを つくる（view.js から よばれる）
 window.kzMakeHw = subj => { const m = MOBS.find(m => m.subj === subj), h = m && newHomework(subj); return h ? { key: h.key, label: h.label, url: `${hwPage(m, h.key)}#hw=kizuna|${h.key}` } : null; };
+// ふたりの おねがい：まちに ある かず・つくる がめんへ
+window.kzTown = k => k === 'water' ? Object.values(town.ground).filter(g => g === 'water').length : town.objects.filter(o => { const p = PART[o.type]; return p && (k === 'bench' ? o.type === 'bench' : k === 'tree' ? p.fav === 'forest' && p.cat === 'nature' : p.fav === 'flower' && p.walk); }).length;
+window.kzGoBuild = () => setMode('build');
 window.kzRefresh = () => { kzMkT = 0; };
 
 let last = performance.now();
@@ -516,7 +519,8 @@ function activeQuests() {
 function questBadge() { activeQuestsCache = activeQuests(); const n = activeQuestsCache.filter(a => a.ok).length; const b = $id('qbadge'); if (b) { b.hidden = !n; b.textContent = n; } }
 function openQuests() {
   const list = activeQuests(), done = town.quests.done.length;
-  showPop(`<h3>💌 じゅうにんの おねがい</h3>
+  const kq = kzReqList().filter(x => x.can && x.st.ok).length;
+  showPop(`<h3>💌 じゅうにんの おねがい</h3><button class="big sub" data-act="kzReq">💜 ふたりの おねがい${kq ? `（${kq}つ かなえられるよ！）` : ''}</button>
   <div class="quests">${list.map(a => `<div class="quest ${a.ok ? 'ok' : ''}"><div class="qwho">${charHTML(a.who)}</div><div class="qbody"><b>${ITEM[a.who].name}</b><div class="qtext">「${a.q.text}」</div>
    <div class="qbar"><i style="width:${a.have / a.need * 100}%"></i></div><div class="qrow"><span>${a.have} / ${a.need}</span><span class="qrew"><img alt="" src="${iconURL(a.q.reward)}">${PART[a.q.reward].name}</span></div>
    ${a.ok ? `<button class="big" data-act="tclaim" data-arg="${a.q.id}">🎁 できた！ うけとる</button>` : ''}</div></div>`).join('') || '<p>ぜんぶの おねがいを かなえたよ！ ありがとう！</p>'}</div>
@@ -998,6 +1002,7 @@ async function start() {
   questBadge();
   kzHouseInit(town.objects.map(o => o.residents || []));
   { const m = /^#kz=(\w*)\|?(\w*)/.exec(decodeURIComponent(location.hash)); if (m) { history.replaceState(null, '', location.pathname); setTimeout(() => { if ($id('ov').classList.contains('hide')) kzWith(m[1], m[2]); }, 700); } }
+  if (location.hash === '#kzreq') { history.replaceState(null, '', location.pathname); setTimeout(() => { if ($id('ov').classList.contains('hide')) kzReq(); }, 700); }
   setTimeout(hwCheck, 400);
   // あたらしい なかま（ガチャ・おみせで ふえた キャラ）
   const mine = myChars();

@@ -405,8 +405,8 @@ function roomGifts(kind){const k=ROOM_KINDS[kind]||{};return [k.wall,k.floor].fi
 function roomNew(kind,own){const k=ROOM_KINDS[kind]||ROOM_KINDS.bed,o=x=>x&&own(x);return{kind:ROOM_KINDS[kind]?kind:'bed',wall:o(k.wall)?k.wall:'w_cream',floor:o(k.floor)?k.floor:'f_wood',furn:[],guests:[]}}
 function defBook(){return{story:0,open:0,last:'',seen:{},rewarded:[]}}
 // モコの キズナ（docs/kizuna-spec.md §11）：p＝ふたりの なかよし度（id を ならべて '|'）、open＝ひらいた プロフィールの カード、cnt＝なにを なんかい したか、
-// talks＝みた キズナトーク、last＝さいごに えらんだ ふたり、now＝いっしょに しゅくだい中、news＝しんぶんを いっしょに よんだ 日、init＝おなじ いえの ふたりを ともだちから はじめた
-function defKizuna(){return{p:{},open:{},cnt:{},talks:{},last:null,now:null,news:'',init:false}}
+// talks＝みた キズナトーク、letters＝てがみ [{id,from,to,day,w:[ことばの ばんごう],ans:'へんじを よんだ 日'}]、reqs＝かなえた おねがい {id:時刻}、last＝さいごに えらんだ ふたり、now＝いっしょに しゅくだい中、news＝しんぶんを いっしょに よんだ 日、init＝おなじ いえの ふたりを ともだちから はじめた
+function defKizuna(){return{p:{},open:{},cnt:{},talks:{},last:null,now:null,news:'',init:false,letters:[],reqs:{}}}
 function defShinbun(){return{start:'',read:{},news:{},quiz:{},star:{},qstar:{},got:[]}}
 // モコの ペット：eggs＝あたためちゅうの たまご、pets＝そだてた ペット、stock＝まだ あげていない ごはん、day＝その日に もらった ごはんの かず
 // home＝おへやに いる ペット（null＝いちばん あたらしい ペット）、love＝なかよし ハート { ペットid:{n,d} }（ぼくじょう。docs/ranch-spec.md）
@@ -447,7 +447,7 @@ function merge(d){
  if(d.kizuna&&typeof d.kizuna==='object'){const K=d.kizuna,Q=s.kizuna,ob=x=>x&&typeof x==='object'&&!Array.isArray(x);for(const k in K)if(!(k in Q))Q[k]=K[k]; // しらない こうもく（あたらしい ばん）も のこす
   if(ob(K.p))for(const k in K.p)if(ob(K.p[k])&&typeof K.p[k].n==='number')Q.p[k]={...K.p[k],c:{...(K.p[k].c||{})}};
   for(const k of ['open','cnt','talks'])if(ob(K[k]))for(const i in K[k])if(ob(K[k][i]))Q[k][i]=K[k][i];
-  if(Array.isArray(K.last)&&K.last.length===2)Q.last=K.last;if(ob(K.now))Q.now=K.now;if(typeof K.news==='string')Q.news=K.news;Q.init=!!K.init}
+  if(Array.isArray(K.last)&&K.last.length===2)Q.last=K.last;if(ob(K.now))Q.now=K.now;if(typeof K.news==='string')Q.news=K.news;Q.init=!!K.init;Q.letters=Array.isArray(K.letters)?K.letters.filter(x=>ob(x)&&Array.isArray(x.w)):[];Q.reqs=ob(K.reqs)?{...K.reqs}:{}}
  if(d.book&&typeof d.book==='object'){const B=d.book,Q=s.book;for(const k of ['story','open'])if(typeof B[k]==='number')Q[k]=B[k];if(typeof B.last==='string')Q.last=B.last;if(B.seen&&typeof B.seen==='object')Q.seen=B.seen;if(Array.isArray(B.rewarded))Q.rewarded=B.rewarded}
  if(d.pet&&typeof d.pet==='object'){const P=d.pet,Q=s.pet;
   if(Array.isArray(P.eggs))Q.eggs=P.eggs.filter(e=>e&&typeof e.kind==='string');
