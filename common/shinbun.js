@@ -53,7 +53,7 @@ function shinbunOpen(k) {
     <div class="sb-nav"><button class="bk-arrow" data-act="sbGo" data-arg="-1" ${sbCur > start ? '' : 'disabled'}>◀</button>
       <button class="bk-say" data-act="sbSay">🔊 よむ</button>
       <button class="bk-arrow" data-act="sbGo" data-arg="1" ${sbCur < today ? '' : 'disabled'}>▶</button></div>
-    <div class="sb-stampbox">${read ? `<span class="sb-stamp">${sbStampSVG(sbCur)}</span><small>しんぶんの たなに はいったよ</small>` : `<button class="big" data-act="sbStamp">📰 よんだ！</button>${sbCur === today && !B.star[today] ? '<small>おすと たなに はいるよ（⭐1）</small>' : '<small>おすと たなに はいるよ</small>'}`}</div>
+    <div class="sb-stampbox">${read ? `<span class="sb-stamp">${sbStampSVG(sbCur)}</span><small>しんぶんの たなに はいったよ</small>` : `<button class="big" data-act="sbStamp">📰 よんだ！</button>${sbCur === today && !B.star[today] ? '<small>おすと たなに はいるよ（⭐1）</small>' : '<small>おすと たなに はいるよ</small>'}`}</div>${typeof kzNewsBox === 'function' ? kzNewsBox(sbCur) : ''}
     <div class="btns"><button class="big sub" data-act="sbShelf">📚 たな</button><button class="big gray" data-act="sbClose">とじる</button></div></div>`);
   setTimeout(shinbunSay, 400);
 }
