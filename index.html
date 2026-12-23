@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common/style.css">
+<link rel="stylesheet" href="kizuna/style.css">
 <style>
 nav{grid-template-columns:repeat(5,1fr)}
 .gmach{width:210px;margin:0 auto;display:block}
@@ -126,6 +127,10 @@ a.big{text-align:center;text-decoration:none}
 <script src="shinbun/days.js"></script>
 <script src="shinbun/news.js"></script>
 <script src="common/shinbun.js"></script>
+<script src="kizuna/chars.js"></script>
+<script src="kizuna/talks.js"></script>
+<script src="common/kizuna.js"></script>
+<script src="kizuna/view.js"></script>
 <script src="common/roomlink.js"></script>
 <script>
 /* ---------- がめん ---------- */
@@ -409,7 +414,7 @@ function dress(){
   return `<h2 style="font-size:15px">${label}</h2><div class="items">${own.map(it=>{const sel=cat==='furn'||cat==='wall'||cat==='floor'?roomHas(it.id):S.equip[cat]===it.id;
    return `<button class="item ${sel?'sel':''}" data-act="wear" data-arg="${it.id}">${it.price===0&&['outfit','hat','acc'].includes(cat)?`<svg viewBox="0 0 100 100"><text x="50" y="62" text-anchor="middle" font-size="30" fill="#c9bcbc">なし</text></svg>`:thumb(it)}<div class="n">${it.name}</div>${cat==='furn'?`<div class="p">${sel?'おいてる':'しまってる'}</div>`:''}</button>`}).join('')||'<p class="muted">おみせで かってね</p>'}</div>`};
  let body;
- if(dressTab==='moko') body=`<div class="card preview dpv">${charSVG(S.equip,'happy','sway')}</div><div class="dlist" data-tab="${dressTab}">${sec('char','🐾 キャラ')}<p class="muted" style="text-align:left;margin-top:-4px">キャラごとに ふくを おぼえているよ。キャラを かえると その キャラの ふくに きがえるよ</p>${sec('outfit','👗 ふく')}${sec('hat','👒 ぼうし')}${sec('acc','🎈 こもの')}</div>`;
+ if(dressTab==='moko') body=`<div class="card preview dpv">${charSVG(S.equip,'happy','sway')}</div><div class="dlist" data-tab="${dressTab}"><button class="big sub kz-in" data-act="kzBook">📖 なかま ずかん</button>${sec('char','🐾 キャラ')}<p class="muted" style="text-align:left;margin-top:-4px">キャラごとに ふくを おぼえているよ。キャラを かえると その キャラの ふくに きがえるよ</p>${sec('outfit','👗 ふく')}${sec('hat','👒 ぼうし')}${sec('acc','🎈 こもの')}</div>`;
  else body=`<div class="card room dpv">${roomSVG(roomView(),'normal','sway',roomChars())}</div>${roomTabs()}${roomIdx()?`<div class="rkind">${roomName(roomIdx())} を もようがえ <button data-act="roomkindchg">しゅるいを かえる</button></div>`:''}<div class="dlist" data-tab="${dressTab}">${sec('wall','🧱 かべ')}${sec('floor','🟫 ゆか')}${S.owned.some(i=>ITEM[i].cat==='furn')?sec('furn','🪴 かぐ（タップで おく／しまう）'):'<h2 style="font-size:15px">🪴 かぐ</h2><p class="muted">おみせで かってね</p>'}${guestSec()}</div>`;
  return tabs([['moko','🐾 キャラ・ふく'],['room','🏠 おへや']],dressTab,'dresstab')+body}
 
@@ -584,7 +589,7 @@ Object.assign(ACT,{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&$('#gatein'))gateOk()});
 render();
-ready.then(()=>{roomPull();render();dailyCheck();goalsCheck();learnLoad();setTimeout(()=>hmCheck(),600);petUpdate().then(()=>setTimeout(()=>petCheck(),900))}); // はなまるの おてがみ（ほかの ポップアップの あと）
+ready.then(()=>{roomPull();render();dailyCheck();goalsCheck();learnLoad();setTimeout(()=>hmCheck(),600);petUpdate().then(()=>setTimeout(()=>petCheck(),900));setTimeout(()=>kzHwCheck(),1600);kzNewsHash()}); // はなまるの おてがみ（ほかの ポップアップの あと）
 window.addEventListener('pageshow',e=>{if(e.persisted){roomPull();render();setTimeout(goalsCheck,300);learnLoad();petUpdate()}}); // べんきょうから もどったら ペットの ごはんを こうしん
 </script>
 </body>

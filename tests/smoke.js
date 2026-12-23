@@ -681,6 +681,84 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
   }
 
+  console.log('14k. モコの キズナ（ずかん・いっしょに・なかよし度・キズナトーク）');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    await ctx.addInitScript(() => { const st = window.setTimeout; window.setTimeout = (f, t, ...a) => st(f, Math.min(t || 0, 60), ...a); });
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); const T = (f, a) => p.evaluate(f, a);
+    await p.goto(B + 'index.html'); await p.waitForTimeout(500);
+    ok(await T(() => S.owned.filter(i => ITEM[i].cat === 'char').length === 1 && kzMine().length === 5), 'モコだけの はじめての データ でも、まちの 4にんと あわせて 5にん');
+    // データの かたち
+    const bad = await T(() => {
+      const out = [], chars = ITEMS.filter(i => i.cat === 'char').map(i => i.id); for (const c of [...chars, 'mob_pig', 'mob_tanuki', 'mob_chick', 'mob_frog']) if (!KZ_CH[c] || !CH[c]) out.push('ない ' + c);
+      const kanji = /[\u4e00-\u9fff]/;
+      for (const c of KZ_CHARS) { for (const k of ['n', 'chara', 'hi', 'like', 'good', 'weak', 'hw', 'news', 'meet', 'fr']) if (!c[k] || kanji.test(c[k])) out.push(c.id + '.' + k); if (!KZ_CH[c.key] || c.key === c.id) out.push(c.id + '.key'); for (const k of ['p1', 'p3']) if (c[k] && (c[k].x.length < 4 || kanji.test(c[k].t + c[k].x.join('')))) out.push(c.id + '.' + k); if (c.p3 && !KZ_TALKS.some(t => t.lv === 3 && t.pair.includes(c.id) && t.pair.includes(c.key))) out.push(c.id + ' ③の はなし'); }
+      const ln = (t, l) => { if (!t.pair.includes(l[0]) || !'nho'.includes(l[1]) || !l[2] || l[2].length > 60 || kanji.test(l[2])) out.push(t.id + ' ' + l[2]); };
+      for (const t of KZ_TALKS) { if (t.lines.filter(l => l.ask).length !== 1 || kzPairTalks(...t.pair).length !== 3) out.push(t.id); for (const l of t.lines) l.ask ? (l.ask.length === 2 && l.to.length === 2 ? l.to.flat().forEach(x => ln(t, x)) : out.push(t.id + ' ask')) : ln(t, l); }
+      return out;
+    });
+    ok(bad.length === 0, '26にんの プロフィール・15わの キズナトークの データ ' + bad.slice(0, 5).join(' / '));
+    ok(await T(() => { S.owned = [...new Set([...S.owned, ...ITEMS.filter(i => i.cat === 'char').map(i => i.id)])]; let r = true; for (const c of KZ_CHARS) for (const [k] of KZ_CARDS) { if (kzOpened(c.id, k) || kzSoon(c.id, k)) continue; const q = kzCard(c.id, k); if (!q.text || !(q.need > 0) || !ACT[q.act] || !q.arg) r = false; } S.owned = S.owned.filter(i => ITEM[i].cat !== 'char' || i === 'c_moko'); return r; }), 'まだの カードには ぜんぶ「なにを・あと いくつ・いく」');
+    // なかよし度・1日の じょうげん
+    const pt = await T(() => { closePop(); const a = 'c_moko', b = 'mob_pig', o = []; for (const k of ['hw', 'hw', 'hw', 'talk', 'talk', 'news']) o.push(kizAdd(a, b, k).add); return { o, n: kzN(a, b), lv: kzLv(a, b), news: kizAdd('mob_chick', 'mob_frog', 'news').add }; });
+    ok(JSON.stringify(pt.o) === '[4,4,0,1,0,2]' && pt.n === 11 && pt.lv === 1 && pt.news === 0, 'しゅくだい 2かい・ばったり 1かい・しんぶんは ぜんぶで 1くみ ' + JSON.stringify(pt));
+    ok(await T(() => S.kizuna.open.c_moko.like === 1 && S.kizuna.open.c_moko.skill === 1 && S.kizuna.open.mob_pig.p1 === 1 && !S.kizuna.open.c_moko.p3), 'じょうけんを みたした カードだけ ひらく');
+    ok(await T(() => { const r = S.kizuna.p[kzKey('c_moko', 'mob_pig')]; r.day = '2020-01-01'; return kizAdd('mob_pig', 'c_moko', 'hw').add === 4 && r.n === 15; }), 'つぎの ひには また できる（じゅんばんが ぎゃくでも おなじ ふたり）');
+    await T(() => { const r = kzRec('c_moko', 'mob_frog'); for (let i = 0; i < 5; i++) kizAdd('c_moko', 'mob_frog', 'mob'); }); ok(await T(() => kzN('c_moko', 'mob_frog') === 12), '1くみ 1日 12まで');
+    await p.reload(); await p.waitForTimeout(500); ok(await T(() => kzN('c_moko', 'mob_pig') === 15 && S.kizuna.open.mob_pig.p1 === 1), 'ひらきなおしても のこる');
+    ok(await T(() => { const d = JSON.parse(JSON.stringify(S)); delete d.kizuna; const m = merge(d), n = merge({ ...d, kizuna: { p: { x: { n: 'だめ' } }, future: { a: 1 } } }); return JSON.stringify(m.kizuna) === JSON.stringify(defKizuna()) && !n.kizuna.p.x && n.kizuna.future.a === 1; }), 'ふるい データは しょきち・しらない こうもくは のこす');
+    // ずかん
+    await T(() => { closePop(); go('dress'); }); await p.click('[data-act=kzBook]');
+    ok(await p.locator('#ov .kz-c').count() === 26 && await p.locator('#ov .kz-c.no').count() === 21, 'ずかん：26にん（まだの 21にんは かげ）');
+    await p.click('#ov .kz-c.no >> nth=0'); ok(/おみせで ⭐400/.test(await p.textContent('#ov')), 'まだの なかまは であいかた');
+    await T(() => kzProf('mob_pig')); ok(await p.locator('#ov .kz-card').count() === 9 && await p.locator('#ov .kz-card.lock').count() === 1 && /ピヨと しんゆう/.test(await p.textContent('#ov .kz-card.lock')) && await p.isVisible('#ov .kz-card.lock .kz-go'), 'プロフィール：9まいの カードと「つぎは これ」');
+    await p.click('#ov [data-arg="mob_pig|p1"]'); ok(/いもやさん/.test(await p.textContent('#ov')), 'むかしの はなしが よめる');
+    // しんぶんを いっしょに
+    await T(() => { S.kizuna.news = ''; closePop(); shinbunOpen(); }); ok(await p.locator('#ov [data-act=kzNewsWith]').count() === 0, 'よむ まえは でない');
+    await p.click('#ov [data-act=sbStamp]'); await p.click('#ov [data-act=kzNewsWith]'); await T(() => kzWith('mob_tanuki', 'mob_chick', true)); await p.click('#ov [data-act=kzNews]');
+    ok(await T(() => kzN('mob_tanuki', 'mob_chick') === 2 && S.kizuna.last[0] === 'mob_tanuki') && /いっしょに よんだよ/.test(await p.textContent('#ov')), 'しんぶんを いっしょに よむ → ＋2・ふたりの かんそう');
+    // まち：しゅくだいの おうふく
+    await T(() => { closePop(); S.lastDay = today(); save(); }); await p.goto(B + 'machi/index.html#kz=mob_pig|mob_chick'); await p.waitForSelector('body[data-ready="1"]'); await p.waitForSelector('#ov .kz-slot');
+    ok((await p.locator('#ov .kz-slot b').allTextContents()).join() === 'ブブ,ピヨ', '#kz= で その ふたりの がめん');
+    await p.click('#ov [data-act=kzHw]'); await p.click('#ov [data-act=kzHwGo][data-arg=sansu]'); await p.waitForFunction(() => /sansu/.test(location.pathname) && typeof test !== 'undefined'); await p.waitForSelector('#ov [data-act=tstart]');
+    await p.click('#ov [data-act=tstart]'); await p.waitForFunction(() => test && test.phase === 'run', null, { timeout: 8000 }); await T(() => { test.t0 = performance.now() - test.limit; }); await p.waitForSelector('#ov .hwdone', { timeout: 8000 });
+    await p.click('#ov .hwdone a'); await p.waitForSelector('body[data-ready="1"]'); await p.waitForSelector('#ov .kz-gain');
+    ok(await T(() => kzN('mob_pig', 'mob_chick') === 4 && S.kizuna.now === null) && /いっしょに がんばった/.test(await p.textContent('#ov')), 'しゅくだいを おえて もどると ＋4（じかんぎれ でも）');
+    await p.reload(); await p.waitForSelector('body[data-ready="1"]'); await p.waitForTimeout(300); ok(await T(() => kzN('mob_pig', 'mob_chick') === 4), '2かいは もらえない');
+    // キズナトーク：うすい ハート → ひかる ハート
+    const tapM = async id => { const q = await T(id => { closePop(); __town.setMode('view'); const m = __town.kzMarks().find(m => m.t.id === id); __town.cam.x = m.x; __town.cam.y = m.y; const [x, y] = __town.toScreen(m.x, m.y); return { x, y, open: m.open, n: __town.kzMarks().length }; }, id); await p.waitForTimeout(80); await p.mouse.click(q.x, q.y); return q; };
+    let q = await tapM('pig_chick-1'); ok(!q.open && q.n === 2 && /ともだちに なると/.test(await p.textContent('#ov')) && /あと 6/.test(await p.textContent('#ov')), 'うすい ハート：だれと だれが・あと いくつ');
+    await T(() => { const r = kzRec('mob_pig', 'mob_chick'); r.n = 12; kzScan(); save(); });
+    q = await tapM('pig_chick-1'); ok(q.open && await p.isVisible('#ov .kz-scene') && /いもが 1つ/.test(await p.textContent('#ov .kz-say')), 'ひかる ハートを タップ → キズナトーク');
+    for (let i = 0; i < 6; i++) await p.click('#ov .kz-say'); ok(await p.locator('#ov .kz-ask button').count() === 2, '2たく');
+    await p.click('#ov .kz-ask button >> nth=1'); ok(/おいしいから/.test(await p.textContent('#ov .kz-say')), 'えらんだ ほうの ことば'); await p.click('#ov [data-act=kzPrev]'); ok(await p.locator('#ov .kz-ask button').count() === 2, 'もどって えらびなおせる'); await p.click('#ov .kz-ask button >> nth=0');
+    for (let i = 0; i < 20 && await p.locator('#ov .kz-say').count(); i++) await p.click('#ov .kz-say');
+    ok(await T(() => kzN('mob_pig', 'mob_chick') === 17 && S.kizuna.talks['pig_chick-1'].ch[0] === 0) && /キズナが ふかまった/.test(await p.textContent('#ov')), 'さいごまで みると ＋5・きろく');
+    await T(() => { kzTalkOpen('pig_chick-1'); for (let i = 0; i < 40 && kzT; i++) { if (kzT.q[kzT.i].ask) kzAsk(1); else kzNext(); } }); ok(await T(() => kzN('mob_pig', 'mob_chick') === 17), 'もういちど みても ふえない');
+    ok(await T(() => __town.kzMarks().some(m => m.t.id === 'pig_chick-2' && !m.open)), 'つぎの はなしの ハートに かわる');
+    // ③ → むかしの はなし③
+    ok(await T(() => { const r = kzRec('mob_pig', 'mob_chick'); r.n = 60; const locked = !kzTalkReady(KZ_TALK['pig_chick-3']); kzTalkDone('pig_chick-2', [0]); const d = kzTalkDone('pig_chick-3', [0]); return locked && d.cards.some(([c, k]) => c === 'mob_pig' && k === 'p3') && d.cards.some(([c, k]) => c === 'mob_chick' && k === 'p3'); }), 'じゅんばんに みて、③で ふたりの むかしの はなし③が ひらく');
+    ok(await T(() => { const h = kzCard('c_moko', 'p3'); const r = kzRec('c_moko', 'mob_frog'); r.n = 100; const c = kzScan(); return /おみせで ⭐400/.test(h.text) && h.need === 100 && c.some(([a, k]) => a === 'c_moko' && k === 'p3'); }), 'カギの あいてが いなくても「こころの とも」で ひらく');
+    // ばったり
+    await T(() => { closePop(); const L = __town.people.list, a = L.find(x => x.id === 'mob_tanuki'), b = L.find(x => x.id === 'mob_frog'); for (const x of L) { x.state = 'home'; x.wait = 999; } for (const [x, dx] of [[a, 0], [b, 1]]) { x.state = 'idle'; x.wait = 999; x.path = null; x.say = null; x.x = 14 + dx; x.y = 20; } });
+    const mt = await T(() => { const m = __town.kzMeets()[0]; __town.cam.x = m.x; __town.cam.y = m.y; const [x, y] = __town.toScreen(m.x, m.y); return { x, y }; }); await p.waitForTimeout(80); await p.mouse.click(mt.x, mt.y);
+    ok(await T(() => kzN('mob_tanuki', 'mob_frog') === 1 && __town.kzMeets().length === 0 && !!__town.people.list.find(x => x.id === 'mob_frog').say), 'ばったり：ふきだしを タップ → おしゃべり ＋1（1日 1かい）');
+    // なかまの タブ・管理者モード
+    await p.click('#bFriends'); ok(await p.locator('#ov .kz-tabs button').count() === 3, 'なかま：まち・ずかん・いっしょに'); await p.click('#ov .kz-tabs [data-act=kzWith]'); await p.click('#ov .kz-pick [data-arg=mob_tanuki]'); ok((await p.locator('#ov .kz-slot b').allTextContents())[1] === 'ポン' || (await p.locator('#ov .kz-slot b').allTextContents())[0] === 'ポン', 'かおを タップで あいてを かえる');
+    ok(await T(() => { closePop(); const n = JSON.stringify([S.kizuna.talks, S.kizuna.open]); adminSet(true); kzTalkOpen('cat_hamster-3'); const o = !!kzT; for (let i = 0; i < 40 && kzT; i++) { if (kzT.q[kzT.i].ask) kzAsk(0); else kzNext(); } const v = kzOpened('c_cat', 'p3'); adminSet(false); return o && v && n === JSON.stringify([S.kizuna.talks, S.kizuna.open]) && !kzOpened('c_cat', 'p3'); }), '管理者モード：ぜんぶ みられるが きろくは かえない');
+    // プログラミングの しゅくだい（おうちの データを じぶんで かく へや）でも キズナの きろくが きえない
+    const pg = await T(() => { closePop(); return { url: kzMakeHw('prog').url, k: JSON.stringify(S.kizuna) }; }); await p.goto(new URL(pg.url, B + 'machi/index.html').href); await p.waitForTimeout(500);
+    ok(await T(k => { houseWrite(d => { d.hw = d.hw || {}; d.hw[HW.mob] = Date.now(); }); const d = JSON.parse(localStorage.getItem('moko-math-v1')); return HW.mob === 'kizuna' && d.hw.kizuna > 0 && JSON.stringify(d.kizuna) === k; }, pg.k), 'プログラミングの しゅくだい：キズナの きろくは そのまま');
+    // 2人目（ねんちょう）：べつの キズナ・しゅくだいは はじめての おべんきょう
+    await T(() => localStorage.setItem('moko-profiles-v1', JSON.stringify({ v: 1, t: 1, cur: 'p2', list: [{ id: 'p1', name: 'はな', grade: 'g1' }, { id: 'p2', name: 'さくら', grade: 'nencho' }] })));
+    await p.goto(B + 'machi/index.html'); await p.waitForSelector('body[data-ready="1"]'); await p.waitForTimeout(300);
+    ok(await T(() => LS === 'moko-math-v1@p2' && kzN('mob_pig', 'mob_chick') === 0 && /hajime/.test(kzMakeHw('sansu').url)), '2人目：なかよし度は べつ・ねんちょうの しゅくだい');
+    const h2 = await T(() => { const h = kzMakeHw('sansu'); S.kizuna.now = { act: 'hw', a: 'mob_pig', b: 'mob_chick', key: h.key, at: Date.now() }; save(); return h.url; });
+    await p.goto(new URL(h2, B + 'machi/index.html').href); await p.waitForSelector('body[data-ready="1"]'); ok(await T(() => HW.mob === 'kizuna' && hwDone() && S.hw.kizuna > 0), 'はじめての おべんきょうで しゅくだいが ひらく');
+    await p.goto(B + 'machi/index.html'); await p.waitForSelector('body[data-ready="1"]'); await p.waitForSelector('#ov .kz-gain'); ok(await T(() => kzN('mob_pig', 'mob_chick') === 4 && JSON.parse(localStorage.getItem('moko-math-v1')).kizuna.p['mob_chick|mob_pig'].n > 60), 'もどると 2人目だけ ＋4');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
+  }
+
   console.log('14c. まちの ぼくじょう（ペットが くらす・なでる・おへやに つれていく・うし ひつじ にわとり・こうかん）');
   {
     const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, serviceWorkers: 'block' });

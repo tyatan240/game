@@ -108,6 +108,7 @@ function draw(time) {
   }
   const asking = new Set([...activeQuestsCache.map(a => a.who), ...MOBS.filter(m => hwState(m).active).map(m => m.id)]);
   for (const p of people.visible()) { if (p.say) bubble(p, t); else if (asking.has(p.id)) mark(p, t, time); }
+  if (ui.mode === 'view') drawKizuna(t, time);
 }
 
 // すんでいる ところ（ちずの へやの「ひっこし」で かわる）の けしき：まちの そとに その とちの ゆうめいな もの
@@ -406,6 +407,56 @@ function bubble(p, t) {
   g.fillStyle = '#5a4646'; g.fillText(p.say, sx, sy - bh / 2);
 }
 
+/* ---------- モコの キズナ（docs/kizuna-spec.md）：むらさきの ハート・ばったり ---------- */
+// キズナトークの ばしょ：spot の もの（なければ モコの おうちの うえ）。1びょうごとに しらべる
+let kzMk = [], kzMkT = 0;
+function kzSpot(spot) {
+  const mh = town.objects.find(o => o.type === 'moko_house'), near = l => l.sort((a, b) => Math.hypot(a.x - mh.x, a.y - mh.y) - Math.hypot(b.x - mh.x, b.y - mh.y))[0];
+  if (!mh) return null;
+  if (spot === 'water') { const c = near(Object.keys(town.ground).filter(k => town.ground[k] === 'water').map(k => { const [x, y] = k.split(',').map(Number); return { x, y }; }).filter(c => { const a = areaOf(c.x, c.y); return !a || town.unlockedAreas.includes(a.id); })); return c ? { x: c.x + .5, y: c.y + .2 } : null; }
+  const o = spot === 'shop' ? town.objects.find(o => o.type === 'town_shop') : spot === 'bench' ? near(town.objects.filter(o => o.type === 'bench')) : spot === 'tree' ? near(town.objects.filter(o => PART[o.type] && PART[o.type].cat === 'nature' && PART[o.type].fav === 'forest')) : null;
+  return o ? { x: o.x + sizeOf(o)[0] / 2, y: o.y - (spot === 'shop' ? 1.3 : 1) } : null;
+}
+function kzMarks() {
+  const now = performance.now(); if (kzMkT && now - kzMkT < 1000) return kzMk;
+  kzMkT = now; const mh = town.objects.find(o => o.type === 'moko_house'); let k = 0;
+  kzMk = !mh ? [] : kzNextTalks().map(({ t, open }) => ({ t, open, ...(kzSpot(t.spot) || { x: mh.x + sizeOf(mh)[0] / 2 + [0, -1.1, 1.1, -2.2, 2.2][k++ % 5], y: mh.y - 1.6 }) }));
+  const b = $id('kbadge'), n = kzMk.filter(m => m.open).length; if (b) { b.hidden = !n && !!S.kizuna.last; b.textContent = n || '!'; }
+  return kzMk;
+}
+function kzHeart(sx, sy, r, fill) { g.beginPath(); g.moveTo(sx, sy + r); g.bezierCurveTo(sx - r * 1.7, sy - r * .1, sx - r * .9, sy - r * 1.3, sx, sy - r * .4); g.bezierCurveTo(sx + r * .9, sy - r * 1.3, sx + r * 1.7, sy - r * .1, sx, sy + r); g.fillStyle = fill; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); }
+// ちかくで であった ふたり（きょう まだ おしゃべり して いない）
+function kzMeets() {
+  const v = people.visible(), out = [], used = new Set();
+  for (let i = 0; i < v.length; i++) for (let j = i + 1; j < v.length; j++) { const a = v[i], b = v[j]; if (used.has(a.id) || used.has(b.id) || a.say || b.say || Math.hypot(a.x - b.x, a.y - b.y) > 1.6 || !kzCanDo(a.id, b.id, 'talk')) continue; used.add(a.id); used.add(b.id); out.push({ a, b, x: (a.x + b.x) / 2 + .5, y: Math.min(a.y, b.y) - 1.1 }); }
+  return out;
+}
+function drawKizuna(t, time) {
+  for (const m of kzMarks()) {
+    const [sx, sy] = toScreen(m.x, m.y), r = Math.max(12, t * .3) * (m.open ? 1 + Math.sin(time / 260) * .1 : .8);
+    if (m.open) { g.fillStyle = 'rgba(255,240,255,.8)'; g.beginPath(); g.arc(sx, sy, r * 1.9, 0, 7); g.fill(); }
+    g.save(); g.globalAlpha = m.open ? 1 : .55; kzHeart(sx, sy, r, m.open ? '#a45cf0' : '#c9b2e6'); g.restore();
+  }
+  for (const m of kzMeets()) {
+    const [sx, sy] = toScreen(m.x, m.y), r = Math.max(12, t * .28);
+    g.fillStyle = '#fff'; g.strokeStyle = '#f3b8cc'; g.lineWidth = 2; g.beginPath(); g.ellipse(sx, sy, r * 1.5, r, 0, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#ff8fb1'; for (const d of [-1, 0, 1]) { g.beginPath(); g.arc(sx + d * r * .65, sy + Math.sin(time / 200 + d) * r * .15, r * .2, 0, 7); g.fill(); }
+  }
+}
+// ハート・ふきだしを タップ したか
+function tapKizuna(wx, wy) {
+  const [px, py] = toScreen(wx, wy), hit = (m, r) => { const [sx, sy] = toScreen(m.x, m.y); return Math.hypot(px - sx, py - sy) < r; }, R = Math.max(22, T() * .45);
+  const h = kzMarks().find(m => hit(m, R)); if (h) { beep(880, .05); if (h.open) kzTalkOpen(h.t.id); else kzTalkInfo(h.t.id); return true; }
+  const m = kzMeets().find(m => hit(m, R)); if (!m) return false;
+  for (const [p, k] of [[m.a, 'meet'], [m.b, 'meet']]) { p.say = KZ_CH[p.id][k]; p.sayT = 4; if (p.state === 'walk') { p.state = 'idle'; p.path = null; } p.wait = 4; }
+  const res = kizAdd(m.a.id, m.b.id, 'talk'); beep(784, .06); toast(`${KZ_CH[m.a.id].n} と ${KZ_CH[m.b.id].n}　なかよし ＋${res.add}`);
+  if (res.lv1 > res.lv0 || res.cards.length) setTimeout(() => { if ($id('ov').classList.contains('hide')) kzResult(res); }, 1800);
+  return true;
+}
+// 「いっしょに しゅくだい」の もんだいを つくる（view.js から よばれる）
+window.kzMakeHw = subj => { const m = MOBS.find(m => m.subj === subj), h = m && newHomework(subj); return h ? { key: h.key, label: h.label, url: `${hwPage(m, h.key)}#hw=kizuna|${h.key}` } : null; };
+window.kzRefresh = () => { kzMkT = 0; };
+
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
@@ -490,7 +541,7 @@ function hwState(m) {
 }
 const hwLink = (m, st) => `${hwPage(m, st.key)}#hw=${m.id}|${st.key}`;
 function openHomework(m) {
-  const h = hwState(m);
+  const h = hwState(m); setTimeout(() => popAdd(`<button class="linkb" data-act="kzProf" data-arg="${m.id}">📖 ${m.name}の プロフィール</button>`), 0);
   showPop(`${charSVG(mobEquip(m.id), h.active ? 'normal' : 'happy', 'hop')}<h3>${m.name}</h3>
   ${h.active ? `<div style="font-weight:800;font-size:17px">「${m.sname}の しゅくだいを てつだって！」</div><div class="muted" style="margin:6px 0">${h.active.label}</div><div>おわったら まちに もどってきてね。おれいに ⭐${HW_REWARD}</div>
    <div class="btns"><button class="big gray" data-act="close">あとで</button><a class="big" href="${hwLink(m, h.active)}" style="text-decoration:none;text-align:center">✏️ てつだう</a></div>`
@@ -502,12 +553,13 @@ function hwCheck() {
   for (const m of MOBS) {
     const st = town.mobs[m.id];
     if (!st || st.doneAt || !(S.hw && S.hw[m.id] > st.at)) continue;
-    st.doneAt = Date.now(); S.points += HW_REWARD; save(); saveNow(); updPts();
+    st.doneAt = Date.now(); S.points += HW_REWARD; const kz = kizAdd(avatar(), m.id, 'mob'); save(); saveNow(); updPts();
     if ($id('ov').classList.contains('hide')) {
       beep(523); setTimeout(() => beep(659), 90); setTimeout(() => beep(784), 180);
-      showPop(`<div class="srlabel">📒 しゅくだい おわったよ！</div>${charSVG(mobEquip(m.id), 'happy', 'hop')}<h3>${m.name}</h3><div>「てつだって くれて ありがとう！」</div><div class="stars" style="margin:8px 0">⭐＋${HW_REWARD}</div><div class="muted">1じかん たったら また たのむね</div><div class="btns"><button class="big" data-act="close">どういたしまして！</button></div>`);
+      showPop(`<div class="srlabel">📒 しゅくだい おわったよ！</div>${charSVG(mobEquip(m.id), 'happy', 'hop')}<h3>${m.name}</h3><div>「てつだって くれて ありがとう！」</div><div class="stars" style="margin:8px 0">⭐＋${HW_REWARD}</div>${kzGainLine(kz)}<div class="muted">1じかん たったら また たのむね</div><div class="btns"><button class="big" data-act="close">どういたしまして！</button></div>`);
     }
   }
+  kzHwCheck();   // いっしょに しゅくだい（キズナ）
 }
 
 function claimQuest(id) {
@@ -591,6 +643,7 @@ function tapBuild(wx, wy) {
 
 function tapView(wx, wy) {
   if (wx < 0 || wy < 0 || wx >= W || wy >= H) return tapOutside(wx, wy);   // まちの そと：かんばん・ゆうめいな もの
+  if (tapKizuna(wx, wy)) return; // キズナトークの ハート・ばったり
   const rp = ranchOf() && ranchPetAt(wx, wy);
   if (rp) { beep(880, .05); return petOpen(rp.id); } // ペットの カード（pet.js：なでる・ごはん・おへやに つれていく）
   const p = people.at(wx, wy);
@@ -844,7 +897,7 @@ function openMokoHouse(o) {
 }
 function openFriends() {
   const chars = myChars();
-  showPop(`<h3>🐾 まちの なかま</h3>
+  showPop(`${kzTabs('town')}<h3>🐾 まちの なかま</h3>
   <div class="people">${chars.map(c => { const h = c === avatar() ? town.objects.find(o => o.type === 'moko_house') : liveIn(c); return `<button class="person ${h ? 'on' : 'off'}" data-act="tfind" data-arg="${c}">${charHTML(c)}${ITEM[c].name}<small>${h ? PART[h.type].name : 'おうちが まだ ないよ'}</small><small>すき：${FAV_NAME[FAV[c] || 'park']}</small></button>`; }).join('')}</div>
   <p class="muted" style="margin:6px 0 0">おうちを タップすると すむ ひとを きめられるよ</p>
   <div class="btns"><button class="big gray" data-act="close">とじる</button></div>`);
@@ -943,6 +996,8 @@ async function start() {
   updPts();
   checkLevel(true);
   questBadge();
+  kzHouseInit(town.objects.map(o => o.residents || []));
+  { const m = /^#kz=(\w*)\|?(\w*)/.exec(decodeURIComponent(location.hash)); if (m) { history.replaceState(null, '', location.pathname); setTimeout(() => { if ($id('ov').classList.contains('hide')) kzWith(m[1], m[2]); }, 700); } }
   setTimeout(hwCheck, 400);
   // あたらしい なかま（ガチャ・おみせで ふえた キャラ）
   const mine = myChars();
@@ -951,7 +1006,7 @@ async function start() {
   saveTown(town);
   requestAnimationFrame(t => { last = t; frame(t); });
   // テスト・あとの フェーズ よう
-  window.__town = { get town() { return town; }, residentNames, cam, ui, people, hist, toScreen, toWorld, setMode, chooseTool, tapBuild, tapView, placePending, buy, toggleResident, saveNow, objectAt, levelInfo, checkLevel, openInside, buyLand, landInfo, setInside, changed, activeQuests, claimQuest, openLooks, hwState, hwCheck, openHomework, ranchPets: () => [...rpets].map(([id, r]) => ({ id, x: r.x, y: r.y })), scenery: () => { refreshHome(); return { id: SCN.id, n: SCN.items.length, name: SCN.name, land: landKind() }; } };
+  window.__town = { kzMarks: () => { kzMkT = 0; return kzMarks(); }, kzMeets, get town() { return town; }, residentNames, cam, ui, people, hist, toScreen, toWorld, setMode, chooseTool, tapBuild, tapView, placePending, buy, toggleResident, saveNow, objectAt, levelInfo, checkLevel, openInside, buyLand, landInfo, setInside, changed, activeQuests, claimQuest, openLooks, hwState, hwCheck, openHomework, ranchPets: () => [...rpets].map(([id, r]) => ({ id, x: r.x, y: r.y })), scenery: () => { refreshHome(); return { id: SCN.id, n: SCN.items.length, name: SCN.name, land: landKind() }; } };
   document.body.dataset.ready = '1';
 }
 // ほかの へやで ⭐ が かわったら（core.js の resync から よばれる）
