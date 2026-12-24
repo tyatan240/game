@@ -10,7 +10,7 @@
   const SHAKAI_TOPIC = { 'jp-region': '日本の地方', 'jp-pref': '都道府県の名前と場所', 'jp-goods': '都道府県の名産品', 'w-cont': '世界の大陸', 'w-country': '世界の国の名前と場所', 'w-flag': '国旗', 'w-goods': '世界の国の名産品', 'w-learn': '世界の国（ステップの練習）', 'w-learn-test': '世界の国（ステップのテスト）', 'j-learn': '都道府県（ステップの練習）', 'j-learn-test': '都道府県（ステップのテスト）', jplace: '都道府県の場所（テスト）', jgoods: '都道府県の名産品（テスト）', wplace: '世界の国の場所（テスト）', wflag: '国旗（テスト）', wgoods: '世界の国の名産品（テスト）' };
   const PROG_TOPIC = { seq: 'ならべて うごかす（1〜6）', loop: 'くりかえし（7〜12）', seq2: 'もっと ならべて（13〜20）', loop2: 'もっと くりかえし（21〜30）', ptest: 'テスト（3問のパズル）' };
   // 理科（ふしぎな じっけんしつ）：実験・ミッション・自由研究は「活動」、mode 'check' だけが確認問題（正答率に入れる）
-  const RIKA_LAB = { magnet: '磁石の研究室', electricity: '電気の研究室', optics: '光の研究室', mechanics: 'からくりの研究室', water: '水と温度の研究室' };
+  const RIKA_LAB = { magnet: '磁石の研究室', electricity: '電気の研究室', optics: '光の研究室', mechanics: 'からくりの研究室', water: '水と温度の研究室', biology: '植物の研究室' };
   const RIKA_MODE = { experiment: 'はじめての実験', mission: '研究ミッション', free: '自由研究' };
   const isQ = a => a.subject !== 'prog' && !(a.subject === 'rika' && a.mode !== 'check');   // 正誤問題として数えるもの
   const MODE = { practice: '練習', test: 'テスト', testprac: 'テスト練習', stage: 'ステージ' };

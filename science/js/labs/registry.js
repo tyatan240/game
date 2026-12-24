@@ -4,6 +4,7 @@ import electricity from './electricity/index.js';
 import optics from './optics/index.js';
 import mechanics from './mechanics/index.js';
 import water from './water/index.js';
+import biology from './biology/index.js';
 
 export const LABS = [
   { id: 'magnet', ready: true, mod: magnet },
@@ -11,7 +12,7 @@ export const LABS = [
   { id: 'optics', ready: true, mod: optics },
   { id: 'mechanics', ready: true, mod: mechanics },
   { id: 'water', ready: true, mod: water },
-  { id: 'biology', ready: false, name: 'しょくぶつ の けんきゅうしつ', short: 'しょくぶつ', color: '#4aa860', bg: '#e6f6e6', topic: 'はつが・せいちょう・ひかり・みず' },
+  { id: 'biology', ready: true, mod: biology },
   { id: 'space', ready: false, name: 'うちゅう の けんきゅうしつ', short: 'うちゅう', color: '#5a5ac8', bg: '#e6e6fa', topic: 'ひる と よる・つき・きせつ' },
 ];
 export const LAB = Object.fromEntries(LABS.filter(l => l.ready).map(l => [l.id, l.mod]));
