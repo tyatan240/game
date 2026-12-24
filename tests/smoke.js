@@ -2993,7 +2993,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     // こわれた データ が あっても ほかの へや の データ は そのまま
     await p.evaluate(() => localStorage.setItem('moko-science-v1', '{こわれた'));
     await p.goto(B + 'science/index.html'); await p.waitForSelector('body[data-ready="1"]');
-    ok(await p.locator('.room').count() === 7 && await p.locator('.room.soon').count() === 2, 'けんきゅうじょ：けんきゅうしつ 7つ（じしゃく・でんき・ひかり・からくり・みず が あそべる）');
+    ok(await p.locator('.room').count() === 7 && await p.locator('.room.soon').count() === 1, 'けんきゅうじょ：けんきゅうしつ 7つ（じしゃく・でんき・ひかり・からくり・みず・しょくぶつ が あそべる）');
     ok(JSON.parse(await p.evaluate(() => localStorage.getItem('moko-math-v1'))).points === JSON.parse(math0).points, 'こわれた じっけんしつ の データ で おうち の データ は かわらない');
     // ぶつり：じしゃく
     const mag = await p.evaluate(async () => {
@@ -3162,6 +3162,28 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       ad('m5'); ad('m6'); r.floor = !f(s, 'm5').state.in && !f(s, 'm5').state.on; put('m4'); put('m5'); r.five = goal(s); put('m6'); r.sinks = !goal(s) && !s.sim.res('c').float;
       return r;
     });
+    // しょくぶつ：はつが の じょうけん（みず・あたたかさ・くうき。ひかり は いらない）・ひかり と みどり・まがる・はな と たね・しおれる・ひりょう
+    const bio = await p.evaluate(async () => {
+      const lab = (await import('./js/labs/biology/index.js')).default;
+      const mk = def => { const sess = { def, obs: [], keys: new Set(), emit(o) { if (this.keys.has(o.key)) return; this.keys.add(o.key); this.obs.push(o); }, toast() {} }; sess.ws = { instances: def.setup(), connections: [] }; sess.sim = lab.createSim(sess); sess.sim.fast = true; return sess; };
+      const E = id => lab.experiments.find(e => e.id === id) || lab.missions.find(e => e.id === id), goal = s => lab.conditions[s.def.goal](s).done, f = (s, id) => s.ws.instances.find(i => i.instanceId === id);
+      const move = (s, id, x, y) => { const i = f(s, id); s.sim.dragTo(i, x, y); s.sim.drop(i); };
+      const days = (s, n) => { for (let k = 0; k < n * 20; k++) s.sim.tick(0.03); };
+      const dsc = s => lab.discoveries.filter(d => d.cond(s)).map(d => d.id);
+      const r = {};
+      let s = mk(E('P01')); days(s, 2); r.dry = !goal(s) && !s.sim.res('a').germ;
+      move(s, 'w', 0.13, 0.17); r.back = f(s, 'w').position.x === 0.4 && f(s, 'a').state.w === 1; days(s, 4); r.p01 = goal(s) && s.sim.res('a').germ && !s.sim.res('b').germ && dsc(s).includes('p_water');
+      s = mk(E('P02')); days(s, 5); r.p02 = goal(s) && !s.sim.res('b').germ && !s.sim.res('c').germ && s.sim.res('d').germ && ['p_temp', 'p_air', 'p_nolight'].every(d => dsc(s).includes(d));
+      s = mk(E('P03')); days(s, 4); r.p03 = goal(s) && s.sim.res('a').green > 0.8 && s.sim.res('b').green < 0.3 && dsc(s).includes('p_light');
+      s = mk(E('P04')); days(s, 2); r.straight = !goal(s); s.sim.onTap(f(s, 'L')); days(s, 2); r.bend = goal(s) && s.sim.res('a').bend > 15;
+      s = mk(E('P05')); days(s, 6); r.wilt = s.sim.res('a').wilt && !goal(s);
+      s = mk(E('P05')); for (let d = 0; d < 16; d++) { if (d % 3 === 0) move(s, 'w', 0.2, 0.17); days(s, 1); } r.seed = goal(s) && s.sim.res('a').seeds && dsc(s).includes('p_flower');
+      s = mk(E('PM01')); r.wilted = s.sim.res('a').wilt; move(s, 'w', 0.2, 0.15); days(s, 0.2); r.pm01 = goal(s) && !s.sim.res('a').wilt;
+      s = mk(E('PM02')); days(s, 4); r.stop = !goal(s) && s.sim.res('a').h <= 40; move(s, 'f', 0.2, 0.17); move(s, 'w', 0.2, 0.17); days(s, 3); r.pm02 = goal(s) && dsc(s).includes('p_fert');
+      s = mk(E('PM03')); days(s, 1); r.stillY = !goal(s); move(s, 'x', 0.36, 0.2); r.off = !f(s, 'x').state.on; days(s, 2); r.pm03 = goal(s);
+      return r;
+    });
+    ok(Object.values(bio).every(Boolean), 'しょくぶつ：みず で め が でる・つめたい／みず の なか では でない・くらくても でる・ひかり で みどり・ランプ へ まがる・はな → たね・しおれる → もどる・ひりょう ' + JSON.stringify(bio));
     ok(Object.values(wat).every(Boolean), 'みず：うく・しずむ・ねんど の ふね・しお が とける（おもさ そのまま・とけのこり）・0℃ で こおる・100℃ で わく・たまご・みょうばん・ビーだま 5こ まで ' + JSON.stringify(wat));
     ok(Object.values(mech).every(Boolean), 'からくり：てこ の つりあい・いわ・はぐるま（はんたい・はやい・はた）・かっしゃ（はんぶん）・さか・まさつ・ふりこ ' + JSON.stringify(mech));
     ok(Object.values(opt).every(Boolean), 'ひかり：かげ・かがみ（はいる かくど＝でる かくど）・しょうてん・にじ・きいろ・ミッション4つ ' + JSON.stringify(opt));
@@ -3265,6 +3287,13 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.goto(B + 'science/index.html#exp=W05'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
     { const a = await mpx(0.272, 0.271); await p.mouse.click(a.x, a.y); } await p.waitForTimeout(300); ok(await p.evaluate(() => __sci.X.sess.wsObj.inst('H').state.heat === true && __sci.X.sess.wsObj.undoS.length > 0), 'コンロ を タップ で つける（もどす で もどせる）');
     await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 20000 }); ok(await p.evaluate(() => Math.round(__sci.X.sim.res('t').T) === 100 && !!__sci.SCI.disc.w_boil), 'みず が 100℃ で わいて はっけん');
+    // しょくぶつ の へや：え の カード・じょうろ を ドラッグ・⏩ はやおくり で め が でる
+    await p.goto(B + 'science/index.html#lab=biology'); await p.waitForSelector('.pcard'); ok(await p.locator('.pcard .pimg svg').count() === 9, 'しょくぶつ の へや：じっけん 5・ミッション 3・じゆう けんきゅう が え の カード');
+    await p.goto(B + 'science/index.html#exp=P01'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
+    { const w = await p.evaluate(() => __sci.X.sess.wsObj.inst('w').position); await mdrag(await mpx(w.x, w.y), await mpx(0.13, 0.16)); } await p.waitForTimeout(300);
+    ok(await p.evaluate(() => __sci.X.sess.wsObj.inst('a').state.w === 1 && Math.abs(__sci.X.sess.wsObj.inst('w').position.x - 0.4) < 1e-6), 'じょうろ を うえきばち の うえ で はなす → みず が はいって もどる');
+    await p.click('[data-x=opt][data-a=fast]'); await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 12000 }); await p.waitForFunction(() => !!__sci.SCI.disc.p_water, null, { timeout: 8000 }).catch(() => {});
+    ok(await p.evaluate(() => __sci.X.sim.res('a').germ && !__sci.X.sim.res('b').germ && !!__sci.SCI.disc.p_water), '⏩ はやおくり → みず の たね だけ め が でて はっけん');
     await p.evaluate(() => { __sci.SCI.settings.level = 'adv'; __sci.saveSci(); }); await p.goto(B + 'science/index.html#exp=O01'); await p.waitForSelector('#ov [data-x=pred]');
     ok(await p.locator('#ov .picb svg').count() === 3, '「くわしく」モード では いままで どおり よそう から'); await p.evaluate(() => { __sci.SCI.settings.level = 'easy'; __sci.saveSci(); });
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));

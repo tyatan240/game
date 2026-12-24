@@ -63,7 +63,7 @@ function ctrl() {
    <button class="cb" data-x="reset">🔄<span>はじめから</span></button>
    ${X.kind !== 'free' ? `<button class="cb" data-x="hint">💡<span>ヒント</span></button>` : `<button class="cb" data-x="save">💾<span>ほぞん</span></button>`}
    ${rt ? `<button class="cb" data-x="speed">${sp < 1 ? '🐢' : sp > 1 ? '🐇' : '🚶'}<span>${sp < 1 ? 'ゆっくり' : sp > 1 ? 'はやい' : 'ふつう'}</span></button>` : ''}
-   ${(X.lab.freeTools || []).map(t => `<button class="cb tog ${X.opts[t.id] ? 'on' : ''}" data-x="opt" data-a="${t.id}">👁<span>${t.short || (t.id === 'field' ? 'さてつ' : 'ながれ')}</span></button>`).join('')}`;
+   ${(X.lab.freeTools || []).map(t => `<button class="cb tog ${X.opts[t.id] ? 'on' : ''}" data-x="opt" data-a="${t.id}">${t.icon || '👁'}<span>${t.short || (t.id === 'field' ? 'さてつ' : 'ながれ')}</span></button>`).join('')}`;
 }
 function fit() {
   if (!X) return; const st = $('#xstage'); if (!st) return;
@@ -108,6 +108,7 @@ function advNote() {
   if (X.lab.id === 'optics') return `<div class="adv">はんしゃ：はいる かくど ＝ はねかえる かくど（てんせん は ほうせん）　／　くっせつ：n₁ sinθ₁ ＝ n₂ sinθ₂</div>`;
   if (X.lab.id === 'water') return `<div class="adv">うく・しずむ：みつど（おなじ かさ の おもさ）が みず より ちいさい と うく　／　ふりょく ＝ おしのけた みず の おもさ　／　みず は 0℃ で こおり 100℃ で わく（かわる あいだ は おんど が かわらない）</div>`;
   if (X.lab.id === 'mechanics') return `<div class="adv">てこ：おもさ × ささえ から の きょり が おなじ だと つりあう　／　はぐるま：まわる はやさ は はの かず に はんぴれい　／　ふりこ：T ＝ 2π√(L÷g)</div>`;
+  if (X.lab.id === 'biology') return `<div class="adv">はつが の じょうけん：みず・てきとう な おんど・くうき（ひかり は いらない）　／　せいちょう：ひかり（こうごうせい）・みず・ひりょう　／　1にち ＝ 2.5びょう（⏩ 0.6びょう）</div>`;
   if (X.lab.id === 'magnet') return `<div class="adv">えらんだ もの に はたらく じきてきな ちから を ピンク の やじるし で しめす よ（ながさ は つよさ の めやす）</div>`;
   return '';
 }
@@ -286,7 +287,7 @@ function click(e) {
     doreset: () => { closePop(); W.commit(); const keep = W.undoS.slice(); W.load(X.initial); W.undoS = keep; X.sel = null; X.selWire = null; X.pend = null; X.sim.reset(); renderInsp(); ctrl(); sfx('tap'); },
     hint: () => { const h = (X.def && X.def.hints) || []; if (!h.length) return; const t = h[Math.min(X.hintN, h.length - 1)]; X.hintN++; Learn.note('hints'); SCI.stats.hints++; msg('💡 ' + t, true, /まわ/.test(t) ? HOW.rotate : howPic()); },
     speed: () => { const s = SCI.settings.speed; SCI.settings.speed = s === 1 ? 2 : s === 2 ? 0.5 : 1; saveSci(); ctrl(); },
-    opt: () => { X.opts[a] = !X.opts[a]; if (a === 'flow') SCI.settings.flow = X.opts[a]; if (a === 'field') SCI.settings.field = X.opts[a]; saveSci(); ctrl(); if (X.opts[a] && a === 'field') msg('さてつ を まいた ように、じば の むき を せん で みせて いるよ。こい ところ ほど じば が つよい。'); if (X.opts[a] && a === 'flow') msg('きいろい つぶ は、でんき が ながれる むき（＋ → －）を しめす しるし だよ。ほんとう は め に みえないよ。'); },
+    opt: () => { X.opts[a] = !X.opts[a]; if (a === 'flow') SCI.settings.flow = X.opts[a]; if (a === 'field') SCI.settings.field = X.opts[a]; saveSci(); ctrl(); if (X.opts[a] && a === 'field') msg('さてつ を まいた ように、じば の むき を せん で みせて いるよ。こい ところ ほど じば が つよい。'); if (X.opts[a] && a === 'fast') msg('⏩ はやおくり：ひ が はやく すすむ よ。もう いちど おすと もとに もどる。'); if (X.opts[a] && a === 'flow') msg('きいろい つぶ は、でんき が ながれる むき（＋ → －）を しめす しるし だよ。ほんとう は め に みえないよ。'); },
     save: () => saveFree(),
     add: () => addTool(a),
     rot: () => { const inst = W.inst(X.sel); if (!inst) return; W.rotate(X.sel, (+a) * Math.PI / 4); Learn.note('changes'); SCI.stats.changes++; X.sim.reset(); renderInsp(); ctrl(); sfx('tap'); },

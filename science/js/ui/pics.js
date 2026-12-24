@@ -451,3 +451,64 @@ HOW.WM01 = HW(tankS(54, 64, 76, 50, true) + objS('egg', 54, 58) + carry(bagS(0, 
 HOW.WM02 = HW(plateS(34, 66, 'heat') + beakerS(34, 58, .9, { hot: true }) + plateS(92, 66, 'cold') + carry(spoonS(0, 0, true), 60, 20, 34, 14, 3));
 HOW.WM03 = HW(tankS(60, 64, 90, 50) + boatS(60, 26, 1.2) + marbleS(54, 25) + carry(marbleS(0, 0), 108, 60, 64, 18, 3));
 HOW.free_water = HW(`<rect x="6" y="10" width="26" height="52" rx="6" fill="#fff" stroke="#c8d8e4" stroke-width="1.5"/>` + beakerS(19, 34, .6) + objS('wood', 19, 50) + carry(beakerS(0, 0, .8), 19, 34, 84, 58, 3) + plateS(84, 66, 'heat'));
+
+/* ---------- しょくぶつ ---------- */
+// potS(x, y, o)：o = { h（たかさ）, dark（きいろ）, flower, seeds, bud, bend（-1〜1）, wilt, seed（たね だけ）, wet, cot（だっしめん）, s（おおきさ） }
+function potS(x, y, o = {}) {
+  const s = o.s || 1, g = o.dark ? ['#d8cc60', '#a89a30'] : ['#5ac070', '#2e8a4a'], h = (o.h || 0) * s, top = y - 18 * s;
+  let b = `<path d="M${x - 14 * s} ${top + 3 * s} H${x + 14 * s} L${x + 10.5 * s} ${y} H${x - 10.5 * s}z" fill="#e08a5a" stroke="#a85a32" stroke-width="1.1"/><rect x="${x - 16 * s}" y="${top}" width="${32 * s}" height="${4.5 * s}" rx="1.5" fill="#e89a6a" stroke="#a85a32" stroke-width="1.1"/><path d="M${x - 14 * s} ${top + .3 * s} Q${x} ${top - 2.6 * s} ${x + 14 * s} ${top + .3 * s}z" fill="${o.cot ? '#f4f8fc' : o.wet ? '#7a5a3a' : '#c8a070'}"/>` + (o.cot ? T(x, y - 7 * s, 'わた', '#fff', 5 * s, 900) : '');
+  if (o.seed) b += `<ellipse cx="${x}" cy="${top - 1.6 * s}" rx="${2.6 * s}" ry="${1.8 * s}" fill="#5a3a24" stroke="#2e1e12" stroke-width=".5"/>`;
+  if (h) {
+    const bend = (o.bend || 0) * h * .5, tx = o.wilt ? x + h * .45 : x + bend, ty = o.wilt ? top - h * .6 : top - h, w = (o.dark ? 1.2 : 2) * s;
+    b += `<path d="M${x} ${top} Q${x + (tx - x) * .1} ${top - h * .55} ${tx} ${ty}" stroke="${g[0]}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+    const lf = (lx, ly, d, k = 1) => `<path transform="translate(${lx} ${ly}) scale(${d * s * k} ${s * k}) rotate(${o.wilt ? 40 : -10})" d="M0 0 C3 -3 8 -5 10 -2 C11 0 9 3 6 4 C4 4.5 1.5 3 0 0z" fill="${g[0]}" stroke="${g[1]}" stroke-width=".6"/>`;
+    const n = Math.max(0, Math.floor((h / s - 10) / 12));
+    for (let k = 1; k <= n; k++) { const t = Math.min(.9, k * 12 * s / h), lx = x + (tx - x) * t * t, ly = top - (top - ty) * t; b += lf(lx, ly, k % 2 ? 1 : -1, o.dark ? .6 : 1); }
+    if (h / s < 22) b += lf(tx, ty, 1, o.dark ? .5 : .7) + lf(tx, ty, -1, o.dark ? .5 : .7);
+    if (o.seeds) b += [-3, 0, 3].map(d => `<circle cx="${tx + d * s}" cy="${ty - 1.5 * s}" r="${2.6 * s}" fill="#c8a060" stroke="#7a5a2a" stroke-width=".7"/>`).join('');
+    else if (o.flower) b += `<path transform="translate(${tx} ${ty})" d="M${-1.4 * s} ${1.5 * s} L${-7 * s} ${-7 * s} Q0 ${-10 * s} ${7 * s} ${-7 * s} L${1.4 * s} ${1.5 * s}z" fill="#7c8cf8" stroke="#4a4ac8" stroke-width=".8"/><ellipse cx="${tx}" cy="${ty - 7 * s}" rx="${7 * s}" ry="${2.4 * s}" fill="#9aa8ff" stroke="#4a4ac8" stroke-width=".8"/>`;
+    else if (o.bud) b += `<ellipse cx="${tx}" cy="${ty - 3 * s}" rx="${1.6 * s}" ry="${4 * s}" fill="#9ab0f8" stroke="#4a6ac8" stroke-width=".7"/>`;
+  }
+  return b;
+}
+const boxS = (x, y, w = 36, h = 70) => `<rect x="${x - w / 2}" y="${y - h}" width="${w}" height="${h}" fill="rgba(40,30,30,.5)" stroke="#5a4030" stroke-width="1.6"/>`;
+const lampS = (x, y, on = true, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">${on ? `<circle cx="0" cy="-50" r="26" fill="#fff36a" opacity=".35"/>` : ''}<rect x="-7" y="-3" width="14" height="3" rx="1.5" fill="#7a808c"/><path d="M0 -3 V-46" stroke="#7a808c" stroke-width="2"/><circle cx="0" cy="-50" r="4.5" fill="${on ? '#fff36a' : '#e8e8e0'}" stroke="${on ? '#e0a020' : '#9a9a90'}" stroke-width="1"/><path d="M-6 -52 H6 L4 -58 H-4z" fill="#ff8a5a" stroke="#c85a32" stroke-width=".8"/></g>`;
+const canS = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-8" y="-6" width="12" height="11" rx="2.5" fill="#5ab0f0" stroke="#2a7ab0" stroke-width="1"/><path d="M-7 -5 Q-12 0 -7 4" stroke="#2a7ab0" stroke-width="1.4" fill="none"/><path d="M3 1.5 L10 -5" stroke="#2a7ab0" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="11" cy="-6" rx="2.2" ry="1.4" fill="#8fd0ff" stroke="#2a7ab0" stroke-width=".7"/></g>`;
+const dropsS = (x, y) => [0, 1, 2].map(i => `<path d="M${x + i * 3} ${y + i * 2} q1.4 2 0 3 q-1.4 -1 0 -3z" fill="#8fd0ff" stroke="#4a90c8" stroke-width=".5"/>`).join('');
+const fertS = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-6 -8 H6 L7 8 H-7z" fill="#fff6dc" stroke="#b89a5a" stroke-width="1"/><ellipse cx="0" cy="-1" rx="3" ry="1.8" fill="#7cd18a"/></g>`;
+const cupS = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-9" y="-26" width="18" height="25" fill="#9ed2f4" opacity=".8"/><ellipse cx="0" cy="-5" rx="2.2" ry="1.5" fill="#5a3a24"/><path d="M-10 -30 L-9 0 H9 L10 -30" fill="none" stroke="#7aa0b8" stroke-width="1.4"/></g>`;
+const coldS = (x, y, w = 40) => `<rect x="${x - w / 2}" y="${y - 7}" width="${w}" height="7" rx="2" fill="#8ad0f6" stroke="#3a8ac0" stroke-width="1"/>`;
+const sdB = () => sd() + `<rect x="10" y="12" width="26" height="22" fill="#cfeeff" stroke="#c8a070" stroke-width="1.6"/><circle cx="29" cy="19" r="3" fill="#ffe066"/>`;
+const HP = body => HB(body, '#eef8ee');
+
+SCENE.P01 = svg('0 0 160 100', sdB() + potS(56, FL, { h: 14, wet: true, s: 1.3 }) + canS(70, 24, 1.4) + dropsS(84, 32) + potS(116, FL, { seed: true, s: 1.3 }) + ques(116, 40, 8));
+SCENE.P02 = svg('0 0 160 100', sdB() + potS(26, FL, { h: 12, wet: true }) + coldS(62, FL) + potS(62, FL - 7, { seed: true, wet: true }) + cupS(96, FL) + boxS(132, FL, 30, 58) + potS(132, FL, { h: 14, dark: true, wet: true }) + ques(80, 30, 9));
+SCENE.P03 = svg('0 0 160 100', sdB() + potS(52, FL, { h: 40, wet: true, s: 1.2 }) + boxS(112, FL, 40, 76) + potS(112, FL, { h: 50, dark: true, wet: true, s: 1.2 }));
+SCENE.P04 = svg('0 0 160 100', sdB() + potS(66, FL, { h: 36, bend: .7, wet: true, s: 1.3 }) + lampS(120, FL, true, 1.1));
+SCENE.P05 = svg('0 0 160 100', sdB() + potS(60, FL, { h: 52, flower: true, wet: true, s: 1.2 }) + arrow(84, 40, 100, 40, '#f08a20', 2) + potS(124, FL, { h: 52, seeds: true, wet: true, s: 1.2 }));
+SCENE.PM01 = svg('0 0 160 100', sdB() + potS(70, FL, { h: 44, wilt: true, s: 1.3 }) + canS(124, 34, 1.5) + dropsS(108, 44));
+SCENE.PM02 = svg('0 0 160 100', sdB() + potS(66, FL, { h: 40, cot: true, wet: true, s: 1.3 }) + fertS(118, 40, 1.6) + arrow(108, 46, 90, 54, '#f08a20', 2));
+SCENE.PM03 = svg('0 0 160 100', sdB() + potS(70, FL, { h: 42, dark: true, wet: true, s: 1.3 }) + `<g opacity=".8">${boxS(116, FL - 6, 34, 70)}</g>` + arrow(96, 30, 110, 30, '#f08a20', 2));
+SCENE.free_biology = svg('0 0 160 100', sdB() + potS(40, FL, { h: 30, wet: true }) + potS(82, FL, { h: 46, flower: true, wet: true }) + lampS(124, FL, true, 1) + canS(140, 72, 1.1));
+
+CHOICE.P01 = [svg('0 0 100 70', potS(50, 66, { h: 16, wet: true, s: 1.4 })), svg('0 0 100 70', potS(50, 66, { seed: true, wet: true, s: 1.4 })), svg('0 0 100 70', potS(50, 66, { wet: true, s: 1.4 }) + ques(50, 22, 7))];
+CHECK.P01 = [svg('0 0 100 70', canS(50, 34, 2.4) + dropsS(70, 44)), svg('0 0 100 70', `<ellipse cx="50" cy="46" rx="24" ry="8" fill="#f0d8a0"/>` + T(50, 22, 'すな', '#a8884a', 9)), svg('0 0 100 70', T(50, 36, '♪', '#8a6ac8', 30))];
+CHOICE.P02 = [svg('0 0 100 70', lampS(50, 66, true, 1.1)), svg('0 0 100 70', canS(50, 36, 2.4) + dropsS(70, 46)), svg('0 0 100 70', T(50, 36, '20℃', '#e8504a', 16, 900))];
+CHECK.P02 = CHOICE.P02;
+CHOICE.P03 = [svg('0 0 100 70', boxS(50, 66, 40, 64) + potS(50, 66, { h: 26, dark: true, s: 1.1 })), svg('0 0 100 70', boxS(50, 66, 40, 64) + potS(50, 66, { h: 20, s: 1.1 })), svg('0 0 100 70', boxS(50, 66, 40, 64) + potS(50, 66, { h: 20, flower: true, s: 1.1 }))];
+CHECK.P03 = [svg('0 0 100 70', sparks(50, 30, 18, '#f0c020') + `<circle cx="50" cy="30" r="9" fill="#ffd34f"/>`), svg('0 0 100 70', `<rect x="20" y="8" width="60" height="54" rx="6" fill="#2a2d5a"/>`), svg('0 0 100 70', T(50, 36, '♪♪', '#8a6ac8', 24))];
+CHOICE.P04 = [svg('0 0 100 70', potS(40, 66, { h: 26, bend: .7, s: 1.1 }) + lampS(78, 66, true, .8)), svg('0 0 100 70', potS(40, 66, { h: 26, bend: -.7, s: 1.1 }) + lampS(78, 66, true, .8)), svg('0 0 100 70', potS(40, 66, { h: 26, s: 1.1 }) + lampS(78, 66, true, .8))];
+CHECK.P04 = [svg('0 0 100 70', potS(40, 66, { h: 26, bend: .7, s: 1.1 }) + lampS(78, 66, true, .8)), svg('0 0 100 70', potS(40, 66, { h: 26, bend: -.7, s: 1.1 }) + lampS(78, 66, true, .8)), svg('0 0 100 70', potS(50, 66, { h: 20, s: 1.3 }) + arrow(50, 30, 50, 60, '#e8504a', 2))];
+CHOICE.P05 = [svg('0 0 100 70', potS(50, 66, { h: 26, seeds: true, s: 1.1 })), svg('0 0 100 70', potS(50, 66, { h: 26, s: 1.1 })), svg('0 0 100 70', potS(50, 66, { h: 12, s: 1.3 }))];
+CHECK.P05 = [svg('0 0 100 70', [-10, 0, 10].map(d => `<ellipse cx="${50 + d}" cy="36" rx="4.5" ry="3.2" fill="#5a3a24"/>`).join('')), svg('0 0 100 70', `<ellipse cx="50" cy="38" rx="16" ry="11" fill="#a8a8b0" stroke="#6a6a74" stroke-width="1.4"/>`), svg('0 0 100 70', `<rect x="36" y="24" width="28" height="26" rx="5" fill="#e4f4ff" stroke="#8ac4e8" stroke-width="1.4"/>`)];
+
+HOW.P01 = HP(potS(60, 66, { seed: true }) + carry(canS(0, 0, 1.2), 100, 56, 62, 28, 3));
+HOW.P02 = HP(potS(30, 66, { h: 12, wet: true }) + coldS(64, 66, 30) + potS(64, 60, { seed: true }) + cupS(96, 66, .9) + `<g transform="translate(100 14)"><rect x="-14" y="-8" width="28" height="16" rx="5" fill="#fff" stroke="#c8a0d8"/><path d="M-7 -4 L-1 0 L-7 4z M0 -4 L6 0 L0 4z" fill="#7a4a9a"/></g>` + tapAt(100, 14, 1.6));
+HOW.P03 = HP(potS(36, 66, { h: 30, wet: true }) + boxS(86, 66, 30, 56) + potS(86, 66, { h: 36, dark: true, wet: true }));
+HOW.P04 = HP(potS(46, 66, { h: 30, bend: .5 }) + lampS(92, 66, true, .9) + tapAt(92, 30, 1.6));
+HOW.P05 = HP(potS(56, 66, { h: 40, flower: true, wet: true }) + carry(canS(0, 0, 1.2), 104, 56, 66, 22, 3));
+HOW.PM01 = HP(potS(56, 66, { h: 34, wilt: true }) + carry(canS(0, 0, 1.2), 104, 56, 66, 22, 3));
+HOW.PM02 = HP(potS(56, 66, { h: 26, cot: true, wet: true }) + carry(fertS(0, 0, 1.2), 104, 56, 58, 24, 3));
+HOW.PM03 = HP(potS(56, 66, { h: 34, dark: true, wet: true }) + carry(boxS(0, 0, 30, 56), 56, 66, 100, 66, 3));
+HOW.free_biology = HP(`<rect x="6" y="10" width="26" height="52" rx="6" fill="#fff" stroke="#c8d8e4" stroke-width="1.5"/>` + canS(19, 26, .9) + potS(19, 56, { h: 10, s: .6 }) + carry(potS(0, 0, { h: 16, s: .8 }), 19, 56, 80, 66, 3));
+
