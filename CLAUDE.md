@@ -26,7 +26,7 @@ common/core.js  共通：保存・ポイント・アイテム定義・キャラ/
 common/hanamaru.js はなまるスタンプ（パパ・ママから おてがみ・はなまるノート。index.html で使う。docs/daily-fun-spec.md）
 common/pet.js   モコの ペット（たまご → そだてる。index.html で使う。docs/daily-fun-spec.md）
 common/book.js  まいにち 1ページの えほん（もくひょう 1つで 1ページ・ほんだな・よみあげ。index.html で使う）
-common/kizuna.js モコの キズナの しくみ（ふたりの なかよし度・プロフィールの カード・キズナトーク。データと がめんは kizuna/（chars.js・talks.js・view.js・style.css）。index.html と machi/ で使う。docs/kizuna-spec.md）
+common/kizuna.js モコの キズナの しくみ（ふたりの なかよし度・プロフィールの カード・キズナトーク。データと がめんは kizuna/（chars.js・talks.js・letters.js・requests.js・view.js・style.css）。index.html と machi/・chizu/ で使う。docs/kizuna-spec.md）
 common/shinbun.js まいにち しんぶん（きょうは なんの日＋モコ ニュース・はんこ・しんぶんの たな。きじと え は shinbun/（days.js・news.js・art.js）。docs/shinbun-spec.md）
 common/style.css 共通の見た目
 sw.js           Service Worker（全部屋のオフライン用）。sansu/sw.js・program/sw.js は旧版の片付け専用
@@ -56,7 +56,7 @@ docs/           詳細仕様（下記）
 - `docs/kids-profiles-spec.md` … こどもごとに あそぶ（プレイヤー きりかえ・`moko-profiles-v1`・2人目いこうは キーに `@id`）・がくねん（ねんちゅう〜2ねん）・ようちえん レベルの もんだい の仕様 v0.3（第1〜3段階 実装済み：2人まで・きりかえ・⚙️の こども・はなまるの だれに・学習レポートの こども タブ・はじめての おべんきょう（hajime/）・ねんちょう の もくひょう・ぜんぶの へやが こどもごと）
 - `docs/science-spec.md` … モコの ふしぎな じっけんしつ（理科の科学サンドボックス）の仕様 v1.0 要約・決定事項（Phase 1A・1B・2・3・4 実装済み：じしゃく・でんき・ひかり・からくり・みず・しょくぶつ。構成・物理モデル・データの形は `science/README.md`）
 - `docs/shinbun-spec.md` … モコの まいにち しんぶん（きょうは なんの日・週2回の モコ ニュース（Claude が PR → 保護者が マージ）・本棚に たまる）の仕様 v0.2（第1段階 実装済み：しくみ・12がつ・1がつの きじ・つきの たより・ニュースの ひょうじ）
-- `docs/kizuna-spec.md` … モコの キズナ（キャラの プロフィール・ふたりの なかよし度・キズナトーク・むかしの はなし・大きな なぞ）の仕様 v0.2（第1段階 実装済み：しくみ・ずかん・いっしょに（しゅくだい・しんぶん・ばったり）・キズナトーク 15わ・8にんの むかしの はなし。2段階から りょこう・てがみ）
+- `docs/kizuna-spec.md` … モコの キズナ（キャラの プロフィール・ふたりの なかよし度・キズナトーク・むかしの はなし・大きな なぞ）の仕様 v0.3（第1・2段階 実装済み：しくみ・ずかん・いっしょに（しゅくだい・しんぶん・ばったり・りょこう・てがみ）・ふたりの おねがい・キズナず・キズナトーク 15わ・8にんの カード。のこり 18にんは 第3段階）
 - `docs/memory-game-spec.md` … モコの きおく ゲーム（くだものの おさら・マスの きおく・ペアさがし）の仕様 v0.1（未実装）
 - `docs/abc-kotoba-mahou-spec.md` … ABCぼうけん「ことばの まほう」＋「くみあわせ」の仕様・決定事項・実装メモ（実装済み）
 

@@ -1,11 +1,11 @@
-/* モコの キズナ：しくみ（docs/kizuna-spec.md）。core.js・kizuna/chars.js・kizuna/talks.js の あとに よむ（index.html・machi/）
+/* モコの キズナ：しくみ（docs/kizuna-spec.md）。core.js・kizuna/（chars・talks・letters・requests）.js の あとに よむ（index.html・machi/・chizu/）
    ふたりの なかよし度（へらない）・プロフィールの カードが ひらく じょうけん・キズナトークが みられるか
    ほぞん：S.kizuna（core.js の defKizuna／merge） */
 'use strict';
 const KZ_LV = [[0, 'しりあい', '🤝'], [10, 'ともだち', '🌱'], [30, 'なかよし', '🌼'], [60, 'しんゆう', '💛'], [100, 'こころの とも', '🌈']];
-const KZ_PTS = { hw: 4, mob: 4, news: 2, talk: 1 };      // いっしょに する こと → ポイント
-const KZ_LIMIT = { hw: 2, mob: 9, news: 1, talk: 1 };    // 1くみ 1日 なんかい まで
-const KZ_CAP = 12, KZ_TALK_PTS = 5;                       // 1くみ 1日の じょうげん（キズナトークは べつ）
+const KZ_PTS = { hw: 4, mob: 4, news: 2, talk: 1, trip: 6, letter: 3 };      // いっしょに する こと → ポイント
+const KZ_LIMIT = { hw: 2, mob: 9, news: 1, talk: 1, trip: 1, letter: 9 };    // 1くみ 1日 なんかい まで
+const KZ_CAP = 12, KZ_TALK_PTS = 5, KZ_REQ_PTS = 5, KZ_LOSE_PTS = 3;   // 1くみ 1日の じょうげん（1かいきりの キズナトーク・おねがいは べつ）
 const kzDay = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 const kzKey = (a, b) => [a, b].sort().join('|');
 const kzHas = id => !!KZ_CH[id] && (id.startsWith('mob_') || S.owned.includes(id));
@@ -30,13 +30,13 @@ function kzLeft(a, b, kind) {
 }
 const kzCanDo = (a, b, kind) => a !== b && kzHas(a) && kzHas(b) && kzLeft(a, b, kind) > 0;
 // ふたりが なにかを した → ポイントを たす。けっか { a, b, kind, add, n, lv0, lv1, cards:[[だれ, カード]] }
-function kizAdd(a, b, kind) {
+function kizAdd(a, b, kind, pts = KZ_PTS[kind]) {
   const out = { a, b, kind, add: 0, n: 0, lv0: 0, lv1: 0, cards: [] };
   if (a === b || !kzHas(a) || !kzHas(b)) return out;
   const can = kzLeft(a, b, kind) > 0, r = kzRec(a, b); out.lv0 = kzLvOf(r.n);
-  if (can) { out.add = Math.min(KZ_PTS[kind], KZ_CAP - r.got); r.n += out.add; r.got += out.add; r.c[kind] = (r.c[kind] || 0) + 1; }
+  if (can) { out.add = Math.min(pts, KZ_CAP - r.got); r.n += out.add; r.got += out.add; r.c[kind] = (r.c[kind] || 0) + 1; }
   if (kind === 'news') S.kizuna.news = kzDay();
-  for (const c of [a, b]) { const q = S.kizuna.cnt[c] || (S.kizuna.cnt[c] = {}); q.any = (q.any || 0) + 1; if (kind === 'hw' || kind === 'mob') q.hw = (q.hw || 0) + 1; }
+  for (const c of [a, b]) { const q = S.kizuna.cnt[c] || (S.kizuna.cnt[c] = {}); q.any = (q.any || 0) + 1; const k = kind === 'mob' ? 'hw' : kind; q[k] = (q[k] || 0) + 1; }
   out.n = r.n; out.lv1 = kzLvOf(r.n); out.cards = kzScan(); save(); if (window.kzRefresh) kzRefresh();
   return out;
 }
@@ -61,7 +61,8 @@ function kzTalkDone(id, ch) {
 
 /* ---------- プロフィールの カード ---------- */
 const KZ_CARDS = [['me', '👋', 'せいかく'], ['like', '💗', 'すきな もの'], ['skill', '💪', 'とくい・にがて'], ['home', '🏡', 'ふるさと'], ['tre', '🎁', 'たからもの'], ['p1', '📖', 'むかしの はなし①'], ['p2', '📖', 'むかしの はなし②'], ['p3', '📖', 'むかしの はなし③'], ['dream', '🌟', 'ゆめ']];
-const kzSoon = (c, k) => ['home', 'tre', 'p2', 'dream'].includes(k) || ((k === 'p1' || k === 'p3') && !KZ_CH[c][k]);   // まだ つくって いない（第2段階〜）
+const KZ_STORY = ['home', 'tre', 'p1', 'p2', 'p3', 'dream'];
+const kzSoon = (c, k) => KZ_STORY.includes(k) && !KZ_CH[c][k];   // まだ つくって いない（のこりの なかまは 第3段階、モコの ふるさと・ゆめは 第4段階）
 const kzOpened = (c, k) => !kzSoon(c, k) && (k === 'me' ? kzHas(c) : !!(S.kizuna.open[c] || {})[k] || ADMIN());
 const kzHow = id => { const i = ITEM[id]; return !i ? '' : i.price ? `おみせで ⭐${i.price}` : i.gacha ? 'ガチャで あえるよ' : lockHint(i); };
 // じょうけん：{ ok, have, need, text, act, arg }（まだの カードには かならず「なにを・あと いくつ・いく」を だす）
@@ -70,6 +71,14 @@ function kzCard(c, k) {
   if (k === 'me') return { ok: kzHas(c), have: 0, need: 1, text: kzHow(c) };
   if (k === 'like') return { ok: (q.any || 0) >= 1, have: Math.min(1, q.any || 0), need: 1, text: `${C.n}を さそって、だれかと いっしょに あそぼう`, act: 'kzWith', arg: c };
   if (k === 'skill') return { ok: (q.hw || 0) >= 2, have: Math.min(2, q.hw || 0), need: 2, text: `${C.n}と だれかで しゅくだいを しよう`, act: 'kzWith', arg: c };
+  if (k === 'home') return { ok: (q.home || 0) >= 1, have: Math.min(1, q.home || 0), need: 1, text: `${C.n}の ふるさとへ いっしょに りょこうしよう。ヒント：${C.home.hint}`, act: 'kzTrip', arg: `${c}|${(kzFriends(c)[0] || {}).id || ''}` };
+  if (k === 'tre') return { ok: KZ_REQS.some(r => r.who === c && S.kizuna.reqs[r.id]), have: 0, need: 1, text: `${C.n}の おねがいを 1つ かなえよう`, act: 'kzReq', arg: c };
+  if (k === 'p2') {
+    const f = kzFriends(c)[0], n = f ? f.n : 0, min = KZ_LV[2][0], w = S.kizuna.letters.find(l => !l.ans && (l.from === c || l.to === c));
+    if (q.let || n >= min) return { ok: !!q.let, have: 0, need: 1, text: w ? 'へんじを まとう。あした とどくよ' : `なかよしの ${KZ_CH[f ? f.id : 'c_moko'].n}と てがみを かこう`, act: w ? 'kzMail' : 'kzLetter', arg: `${c}|${f ? f.id : ''}` };
+    return { ok: false, have: n, need: min, text: f ? `${KZ_CH[f.id].n}と なかよしに なって てがみを かこう` : 'だれかと なかよしに なって てがみを かこう', act: 'kzWith', arg: `${c}|${f ? f.id : ''}` };
+  }
+  if (k === 'dream') { const ks = KZ_CARDS.map(x => x[0]).filter(x => x !== 'me' && x !== 'dream'), n = ks.filter(x => (S.kizuna.open[c] || {})[x]).length, nx = kzNextCard(c) || {}; return { ok: n >= ks.length, have: n, need: ks.length, text: 'のこりの カードを ぜんぶ あけよう', act: nx.act || 'kzProf', arg: nx.arg || c }; }
   if (k === 'p1') { const f = kzFriends(c)[0], n = f ? f.n : 0; return { ok: n >= KZ_LV[1][0], have: Math.min(n, KZ_LV[1][0]), need: KZ_LV[1][0], text: f ? `だれかと ともだちに なろう（いちばん ちかいのは ${KZ_CH[f.id].n}）` : 'だれかと ともだちに なろう', act: 'kzWith', arg: `${c}|${f ? f.id : ''}` }; }
   if (k === 'p3') {
     const K = C.key, ts = kzPairTalks(c, K), t3 = ts.find(t => t.lv === 3), oth = kzFriends(c).find(f => f.id !== K), on = oth ? oth.n : 0, max = KZ_LV[4][0], ok = !!(t3 && kzSeen(t3.id)) || on >= max;
@@ -92,8 +101,51 @@ function kzScan() {
 const kzCount = c => KZ_CARDS.filter(([k]) => kzOpened(c, k)).length;
 // いちばん ちかい つぎの カード
 function kzNextCard(c) {
-  return KZ_CARDS.map(([k]) => k).filter(k => k !== 'me' && !kzSoon(c, k) && !kzOpened(c, k)).map(k => ({ k, ...kzCard(c, k) })).sort((a, b) => b.have / b.need - a.have / a.need)[0] || null;
+  return KZ_CARDS.map(([k]) => k).filter(k => k !== 'me' && k !== 'dream' && !kzSoon(c, k) && !kzOpened(c, k)).map(k => ({ k, ...kzCard(c, k) })).sort((a, b) => b.have / b.need - a.have / a.need)[0] || null;
 }
+/* ---------- りょこう（chizu/ の すごろく。with＝のっている ふたり）---------- */
+// かち ＋6・まけ ＋3。ふるさとに ついたら カードが ひらく（すんでいる ところが ふるさと なら どこへ いっても）
+function kzTripDone(w, win, dest, homeId) {
+  if (!Array.isArray(w) || !KZ_CH[w[0]] || !KZ_CH[w[1]]) return null;
+  const at = [];
+  if (win) for (const c of w) { const h = KZ_CH[c].home; if (h && (h.at === dest || h.at === homeId)) { const q = S.kizuna.cnt[c] || (S.kizuna.cnt[c] = {}); q.home = (q.home || 0) + 1; at.push(c); } }
+  return { ...kizAdd(w[0], w[1], 'trip', win ? KZ_PTS.trip : KZ_LOSE_PTS), at };
+}
+
+/* ---------- てがみ（ぜんぶで 1日 1つう。へんじは つぎの 日）---------- */
+const kzCanWrite = () => !S.kizuna.letters.some(l => l.day === kzDay());
+const kzMails = () => S.kizuna.letters.filter(l => !l.ans && l.day !== kzDay() && kzHas(l.from) && kzHas(l.to));
+function kzSend(from, to, w) {
+  if (!kzCanWrite() || from === to || !kzHas(from) || !kzHas(to)) return null;
+  const l = { id: S.kizuna.letters.length + 1, from, to, day: kzDay(), w: w.slice(), ans: '' }; S.kizuna.letters.push(l); save(); return l;
+}
+// へんじを よんだ：＋3。なかよし どうし なら、ふたりの「むかしの はなし②」が ひらく
+function kzReply(id) {
+  const l = S.kizuna.letters.find(x => x.id === id); if (!l || l.ans || l.day === kzDay()) return null;
+  l.ans = kzDay();
+  if (kzLv(l.from, l.to) >= 2) for (const c of [l.from, l.to]) { const q = S.kizuna.cnt[c] || (S.kizuna.cnt[c] = {}); q.let = (q.let || 0) + 1; }
+  return kizAdd(l.from, l.to, 'letter');
+}
+
+/* ---------- ふたりの おねがい ---------- */
+// まちの かずは まちの なか だけで わかる（window.kzTown(しゅるい)）。ほかの へやでは have が null
+function kzReqState(r) {
+  const n = r.need, need = n.town ? n.n : n.news || n.n;
+  const have = n.town ? (window.kzTown ? kzTown(n.town) : null) : n.news ? Object.keys((S.shinbun || {}).read || {}).length : (S.kizuna.cnt[r.who] || {})[n.cnt] || 0;
+  return { done: !!S.kizuna.reqs[r.id], have: have === null ? null : Math.min(have, need), need, ok: have !== null && have >= need };
+}
+// 1人に 1つずつ（まだの もの・あいてが いる もの から）
+function kzReqList(first) {
+  return KZ_CHARS.map(c => c.id).filter(kzHas).map(c => { const l = KZ_REQS.filter(r => r.who === c && !S.kizuna.reqs[r.id]); return l.find(r => kzHas(r.to)) || l[0]; }).filter(Boolean)
+    .map(r => ({ r, st: kzReqState(r), can: kzHas(r.to) })).sort((a, b) => (b.r.who === first) - (a.r.who === first) || (b.can && b.st.ok) - (a.can && a.st.ok));
+}
+function kzReqDone(id) {
+  const r = KZ_REQ[id]; if (!r || S.kizuna.reqs[id] || !kzHas(r.who) || !kzHas(r.to) || !kzReqState(r).ok) return null;
+  const q = kzRec(r.who, r.to), lv0 = kzLvOf(q.n); q.n += KZ_REQ_PTS; S.kizuna.reqs[id] = Date.now();
+  const cards = kzScan(); save(); if (window.kzRefresh) kzRefresh();
+  return { a: r.who, b: r.to, kind: 'req', add: KZ_REQ_PTS, n: q.n, lv0, lv1: kzLvOf(q.n), cards, says: r.ok };
+}
+
 // はじめの 1かい：まちで おなじ いえに すんでいる ふたりは「ともだち」から
 function kzHouseInit(houses) {
   if (S.kizuna.init) return; S.kizuna.init = true;

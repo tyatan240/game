@@ -164,3 +164,7 @@ nav.cnav button.on{color:#3a7ac8}
 .cttime i.low{background:#ff8f8f}
 .cttests .card{margin:0 0 10px;padding:10px;background:#fff;border-radius:16px}
 body.intest .ctop>a.cbtn{visibility:hidden}
+
+/* ふたりで りょこう */
+.czp{text-align:center}.czp svg{width:84px;height:100px;display:block}.sayb.wide2{display:block;margin:4px auto 8px}
+.menu .kzrow{display:block}.menu .kzrow small{display:block;margin-top:2px}

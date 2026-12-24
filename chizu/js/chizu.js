@@ -775,6 +775,7 @@
         ${P.trip ? `<button class="wide test" data-act="czTripGo" data-arg="resume">▶ つづきから <small>${placeName(P.trip.dest)} へ</small></button>` : ''}
         <button class="wide" data-act="czTripGo" data-arg="trip">✈️ りょこう <small>いって かえる・おみやげ</small></button>
         <button class="wide trip" data-act="czTripGo" data-arg="move">🏡 ひっこし <small>すむ ところが かわる・まちの けしきも</small></button>
+        <button class="wide" data-act="czKz">💜 ふたりで りょこう <small>なかまの ふるさとへ・なかよし ＋6</small></button>
         <button class="wide pass" data-act="czShelf">🎁 おみやげ だな <small>${P.souv.length}こ</small></button>
       </div>
       <div class="robosel">ド・ロボーの つよさ：${Object.keys(ROBO).map(k => `<button class="${(P.robo || 'normal') === k ? 'on' : ''}" data-act="czRobo" data-arg="${k}">${ROBO[k].name}</button>`).join('')}<small>${{ easy: 'ド・ロボーの サイコロは 1〜4', normal: 'ド・ロボーの サイコロは 1〜6', hard: 'サイコロ 1〜6。クイズの マスで ときどき ＋2' }[P.robo || 'normal']}</small></div>
@@ -815,6 +816,25 @@
       <p class="qtext">${placeName(dest)}へ ${mode === 'move' ? 'ひっこし' : 'りょこう'}！<br>ド・ロボーより さきに つこう！</p>
       <button class="big next" data-act="czBoard" data-arg="${mode}|${dest}">🎲 しゅっぱつ！</button>`;
     say(`${placeName(dest)}へ ${mode === 'move' ? 'ひっこし' : 'りょこう'} だよ`);
+  }
+  /* モコの キズナ：ふたりで りょこう（docs/kizuna-spec.md）。st.pair＝えらんでいる ふたり → T.with に のこす */
+  function kzTripMenu(a, b) {
+    tripMenu(); const l = S.kizuna.last || [], mine = kzMine(); if (!mine.includes(a)) a = mine.includes(l[0]) ? l[0] : S.equip.char; if (!mine.includes(b) || a === b) b = [l[1], l[0], KZ_CH[a].key, 'mob_chick', 'mob_pig'].find(x => x !== a && mine.includes(x));
+    st.pair = [a, b]; const left = kzLeft(a, b, 'trip');
+    const row = c => { const h = KZ_CH[c].home; if (!h) return ''; const op = kzOpened(c, 'home'), here = h.at === P.home; return here ? `<p class="tip">🏠 ${KZ_CH[c].n}の ふるさとは すんでいる ところ と おなじ！ どこへ りょこうしても ふるさとの はなしが きけるよ</p>` : `<button class="wide trip kzrow" data-act="czKzGo" data-arg="${h.at}">🏡 ${KZ_CH[c].n}の ふるさとへ <small>${op ? h.name : `ヒント：${h.hint}`}</small></button>`; };
+    side.innerHTML = `<div class="qhead"><span>💜 ふたりで りょこう</span><button data-act="czTrip">もどる</button></div>
+      <div class="kz-two">${[a, b].map(c => `<div class="czp">${kzPic(c)}<b>${KZ_CH[c].n}</b></div>`).join('<span class="kz-and">と</span>')}</div>
+      <button class="sayb wide2" data-act="kzWith" data-arg="${a}|${b}">🤝 ふたりを かえる</button>
+      <div class="menu">${row(a)}${row(b)}<button class="wide" data-act="czKzGo">✈️ どこかへ りょこう <small>ルーレットで きめる</small></button></div>
+      <p class="tip">${left ? 'かつと なかよし ＋6・まけても ＋3' : 'きょうの なかよし度は もう もらったよ（りょこうは できるよ）'}</p>`;
+  }
+  window.kzTripOpen = kzTripMenu;
+  function kzTripGo(dest) { if (!st.pair) return kzTripMenu(); dest ? destCard('trip', dest) : roulette('trip'); }
+  // おわった とき：なかよし度と ふるさとの はなし
+  function kzTripEnd(T, win) {
+    const r = T.with && kzTripDone(T.with, win, T.dest, T.home); if (!r) return '';
+    st.kzRes = r;
+    return `${r.at.map(c => `<div class="kz-line"><b>${KZ_CH[c].n}</b>${KZ_CH[c].home.x.map(t => `「${t}」`).join('<br>')}</div>`).join('')}${kzGainLine(r) || '<div class="kz-gain">ふたりの りょこう、たのしかったね</div>'}${r.cards.length || r.lv1 > r.lv0 ? '<button class="kz-ready" data-act="czKzRes">💜 あたらしく わかった ことが あるよ！</button>' : ''}`;
   }
   // マスを つくる（すんでいる ところ → もくてきち）
   const plen = ps => ps.slice(1).reduce((n, q, i) => n + Math.hypot(q[0] - ps[i][0], q[1] - ps[i][1]), 0);
@@ -924,7 +944,7 @@
       ${T.pts.map((p, i) => { if (T.sq[i] === 'ride') return T.tr.ids ? `<g class="sq"><circle cx="${p[0]}" cy="${p[1]}" r="${(r * .62).toFixed(2)}" fill="#fff" stroke="#3a6ac8" stroke-width="${(r * .2).toFixed(2)}"/></g>` : ''; const k = i === 0 ? 'home' : i === T.N ? 'goal' : T.sq[i], c = k === 'home' ? '#ff8fb1' : k === 'goal' ? '#ffd46a' : SQ[k].c, rr = (k === 'home' || k === 'goal') ? r * 1.35 : r;
         return `<g class="sq"><circle cx="${p[0]}" cy="${p[1]}" r="${rr.toFixed(2)}" fill="${c}" stroke="#4a5a6a" stroke-width="${(r * .16).toFixed(2)}"/>${k === 'home' ? `<path d="M${p[0] - rr * .55} ${p[1] + rr * .5}V${p[1] - rr * .05}L${p[0]} ${p[1] - rr * .6}L${p[0] + rr * .55} ${p[1] - rr * .05}V${p[1] + rr * .5}Z" fill="#fff" stroke="#c84a7a" stroke-width="${(r * .14).toFixed(2)}" stroke-linejoin="round"/>` : k === 'goal' ? `<path d="M${p[0] - rr * .35} ${p[1] + rr * .6}V${p[1] - rr * .65}M${p[0] - rr * .35} ${p[1] - rr * .65}H${p[0] + rr * .5}L${p[0] + rr * .3} ${p[1] - rr * .35}L${p[0] + rr * .5} ${p[1] - rr * .05}H${p[0] - rr * .35}" fill="#e8403a" stroke="#4a3a3a" stroke-width="${(r * .14).toFixed(2)}" stroke-linejoin="round"/>` : (k === 'station' || k === 'airport' || k === 'arrive') ? `<g transform="translate(${(p[0] - rr * .85).toFixed(2)} ${(p[1] - rr * .5).toFixed(2)}) scale(${(rr * 1.7 / 100).toFixed(4)})">${VEH[T.tr.kind]}</g>${T.tr.ids ? `<text class="stn" x="${p[0]}" y="${(p[1] + rr * 2.1).toFixed(1)}" font-size="${(rr * .85).toFixed(2)}" style="stroke-width:${(r * .25).toFixed(2)}px">${stName(T, k === 'arrive')}えき</text>` : ''}` : SQ[k].t ? `<text x="${p[0]}" y="${(p[1] + rr * .05).toFixed(1)}" font-size="${(rr * 1.15).toFixed(2)}" style="stroke-width:${(r * .15).toFixed(2)}px">${SQ[k].t}</text>` : ''}</g>`; }).join('')}
       <g id="tkRobo"><g class="tkv" transform="translate(${(-r * 1.3).toFixed(2)} ${(r * 1.2).toFixed(2)}) scale(${(r * 5 / 100).toFixed(4)})" style="display:none">${T.tr ? VEH[T.tr.kind] : ''}</g><g transform="scale(${(r * 2.4 / 100).toFixed(4)})">${roboIn()}</g></g>
-      <g id="tkMe"><g class="tkv" transform="translate(${(-r * 1.2).toFixed(2)} ${(r * 1.7).toFixed(2)}) scale(${(r * 5 / 100).toFixed(4)})" style="display:none">${T.tr ? VEH[T.tr.kind] : ''}</g><g transform="scale(${(r * 2.6 / 200).toFixed(4)})">${typeof charInner === 'function' && typeof S !== 'undefined' ? charInner(S.equip, 'happy') : '<circle cx="100" cy="120" r="80" fill="#ffb8d0"/>'}</g></g>`;
+      <g id="tkMe"><g class="tkv" transform="translate(${(-r * 1.2).toFixed(2)} ${(r * 1.7).toFixed(2)}) scale(${(r * 5 / 100).toFixed(4)})" style="display:none">${T.tr ? VEH[T.tr.kind] : ''}</g><g transform="scale(${(r * 2.6 / 200).toFixed(4)})">${typeof charInner === 'function' && typeof S !== 'undefined' ? (T.with ? `<g transform="translate(-105 -10)">${charInner(kzEq(T.with[1]), 'happy')}</g>${charInner(kzEq(T.with[0]), 'happy')}` : charInner(S.equip, 'happy')) : '<circle cx="100" cy="120" r="80" fill="#ffb8d0"/>'}</g></g>`;
     svg.appendChild(g); setView(view); placeTokens();
   }
   function colorEnds() { const T = st.trip; paint(); for (const id of [T.home, T.dest]) { const f = feat[T.world][T.world === 'w' && /^JP-/.test(id) ? 'JPN' : id]; if (f) f.el.style.fill = id === T.dest ? '#ffd46a' : '#ff8fb1'; } }
@@ -940,13 +960,13 @@
     for (const el of svg.querySelectorAll('path[data-id^="JP-"]')) { try { if (el.isPointInFill && el.isPointInFill(new DOMPoint(pt[0], pt[1]))) return el.dataset.id; } catch (e) { } }
     let best = null, bd = 1e9; for (const [id, f] of Object.entries(feat.jp)) { const d = Math.hypot(f.o.lx - pt[0], f.o.ly - pt[1]); if (d < bd) { bd = d; best = id; } } return best;
   }
-  function startBoard(mode, dest) { snd(sTap); P.trips.n = (P.trips.n || 0) + 1; st.trip = newBoard(mode, dest); P.trip = st.trip; saveP(); drawBoardTurn(`${placeName(dest)}を めざして しゅっぱつ！`); }
+  function startBoard(mode, dest) { snd(sTap); P.trips.n = (P.trips.n || 0) + 1; st.trip = newBoard(mode, dest); if (st.pair && mode === 'trip') { st.trip.with = st.pair; S.kizuna.last = st.pair.slice(); save(); } P.trip = st.trip; saveP(); drawBoardTurn(`${placeName(dest)}を めざして しゅっぱつ！`); }
   function drawBoardTurn(msg) {
     const T = st.trip; st.pickHome = false; $id('worldTabs').classList.add('lock');
     if (!$id('board')) drawBoard(); else { colorEnds(); clearLabels(); drawBoardView(); placeTokens(); }
     const bar = (n, c) => `<div class="bar"><i style="width:${Math.min(100, n / T.N * 100)}%;background:${c}"></i></div>`;
     side.innerHTML = `<div class="qhead"><span>${T.mode === 'move' ? '🏡 ひっこし' : '✈️ りょこう'}：${placeName(T.dest)}</span><button data-act="czTripStop">やめる</button></div>
-      <div class="race"><div><b>モコ</b>${bar(T.me, '#ff8fb1')}<span>${Math.min(T.me, T.N)} / ${T.N}</span></div><div><b>ド・ロボー</b>${bar(T.robo, '#8a96a8')}<span>${Math.min(T.robo, T.N)} / ${T.N}</span></div></div>
+      <div class="race"><div><b>${T.with ? T.with.map(c => KZ_CH[c].n).join('と ') : 'モコ'}</b>${bar(T.me, '#ff8fb1')}<span>${Math.min(T.me, T.N)} / ${T.N}</span></div><div><b>ド・ロボー</b>${bar(T.robo, '#8a96a8')}<span>${Math.min(T.robo, T.N)} / ${T.N}</span></div></div>
       <div class="dice" id="dice">${dieSVG(T.last || 1, 72)}</div>
       <p class="qtext" id="tmsg">${msg || 'サイコロを ふってね'}</p>
       <button class="big next" id="rollBtn" data-act="czRoll">🎲 サイコロを ふる</button>
@@ -1004,7 +1024,7 @@
     }
     fr.push({ p: line[line.length - 1], q: line[line.length - 1], st: null });
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); $id('board').appendChild(g); if (tk) tk.style.opacity = '0';
-    g.innerHTML = VEH[tr.kind] + `<g transform="translate(64 -30) scale(.32)">${me ? (typeof charInner === 'function' && typeof S !== 'undefined' ? charInner(S.equip, 'happy') : '') : roboIn()}</g>`;
+    g.innerHTML = VEH[tr.kind] + `<g transform="translate(64 -30) scale(.32)">${me ? (typeof charInner === 'function' && typeof S !== 'undefined' ? charInner(T.with ? kzEq(T.with[0]) : S.equip, 'happy') : '') : roboIn()}</g>`;
     let lastA = 0, half = Math.floor(fr.length / 2);
     for (let i = 0; i < fr.length; i++) {
       const { p, q } = fr[i]; let a = lastA;
@@ -1077,7 +1097,7 @@
       else if (k === 'storm') { T.roboRest = 1; tmsg('ド・ロボーは あらしに あった！'); }
       await wait(500);
     }
-    T.busy = false; P.trip = T; saveP(); drawBoardTurn(T.meRest ? 'あらしで やすみ。つぎへ を おしてね' : 'モコの ばん！ サイコロを ふってね');
+    T.busy = false; P.trip = T; saveP(); drawBoardTurn(T.meRest ? 'あらしで やすみ。つぎへ を おしてね' : `${T.with ? 'ふたり' : 'モコ'}の ばん！ サイコロを ふってね`);
   }
   async function finish(win) {
     const T = st.trip; T.busy = false; P.trip = null; goalDone();
@@ -1085,9 +1105,11 @@
       P.trips.lose = (P.trips.lose || 0) + 1; saveP(); $id('worldTabs').classList.remove('lock');
       const items = placeItems(T.dest).slice(0, 2);
       say('ド・ロボーに さきを こされた');
-      return showPop(`<h3>ド・ロボーに さきを こされた！</h3><div class="robo pop">${roboSVG(90)}</div><p>「${placeName(T.dest)}の おみやげは ぼくが もらうロボー！」</p>
+      const kz = kzTripEnd(T, false); st.pair = T.with || null;
+      showPop(`<h3>ド・ロボーに さきを こされた！</h3>${kz}<div class="robo pop">${roboSVG(90)}</div><p>「${placeName(T.dest)}の おみやげは ぼくが もらうロボー！」</p>
         <div class="info"><div class="qart">${badge(T.dest, 110)}</div><b>${placeName(T.dest)}</b><div class="goods">${items.map(([a, t]) => `<div>${artSVG(a, 56)}<span>${t}</span></div>`).join('')}</div></div>
         <div class="btns"><button class="big gray" data-act="czTrip">メニュー</button><button class="big" data-act="czBoard" data-arg="${T.mode}|${T.dest}">もういちど</button></div>`);
+      if (kz) kzWide(); return;
     }
     tmsg('とうちゃく！'); await wait(500);
     // にゅうこく（こっき・めいぶつを えらぶ）
@@ -1106,11 +1128,13 @@
     saveP(); $id('worldTabs').classList.remove('lock');
     const hi = GREET[T.dest] || (/^JP-/.test(T.dest) ? 'ようこそ' : 'ハロー');
     say(`${hi}！ ${placeName(T.dest)}に ついたよ`);
-    showPop(`<h3>${placeName(T.dest)}に とうちゃく！ 🎉</h3><div class="qart">${badge(T.dest, 120)}</div>
+    const kz = kzTripEnd(T, true); st.pair = T.with || null;
+    showPop(`<h3>${placeName(T.dest)}に とうちゃく！ 🎉</h3>${kz}<div class="qart">${badge(T.dest, 120)}</div>
       <p class="greet">「${hi}！」</p>
       ${it ? `<div class="goods">${artSVG(it[0], 80)}</div><p>${isNew ? `おみやげ「${it[1]}」を もらった！<br>` : ''}⭐＋3</p>` : '<p>⭐＋3</p>'}
       ${T.mode === 'move' ? `<p><b>${placeName(T.dest)}に ひっこしたよ！</b><br>まちの けしきが かわるよ</p>` : ''}
       <div class="btns"><button class="big gray" data-act="czTrip">メニュー</button><button class="big" data-act="czTripGo" data-arg="trip">つぎの りょこう</button></div>`);
+    if (kz) kzWide();
   }
   function shelf() {
     snd(sTap);
@@ -1148,9 +1172,10 @@
     czInfo: id => { closePop(); infoPop(id); },
     czItem: a => itemPop(a),
     czSayT: t => say(decodeURIComponent(t)),
-    czTrip: () => tripMenu(),
+    czTrip: () => { st.pair = null; tripMenu(); },
     czHome: w => homePick(w),
-    czTripGo: m => { closePop(); roulette(m); },
+    czTripGo: m => { closePop(); if (m === 'move') st.pair = null; roulette(m); },
+    czKz: () => kzTripMenu(), czKzGo: d => kzTripGo(d), czKzRes: () => { const r = st.kzRes; kzTripMenu(r.a, r.b); kzResult(r); },
     czBoard: a => { closePop(); const [m, d] = String(a).split('|'); clearBoard(); startBoard(m, d); },
     czRoll: () => roll(),
     czTripStop: () => { if (st.trip && st.trip.busy) return; P.trip = st.trip; saveP(); toast('つづきは「つづきから」で できるよ'); tripMenu(); },
@@ -1167,6 +1192,7 @@
   if (/[?&#]w(orld)?=w\b/.test(location.href)) st.world = 'w';
   if (typeof S !== 'undefined' && $id('pts')) $id('pts').textContent = S.points;
   home();
+  { const m = /^#kz=(\w*)\|?(\w*)/.exec(decodeURIComponent(location.hash)); if (m) { history.replaceState(null, '', location.pathname); kzTripMenu(m[1], m[2]); } }
   if (/#tests\b/.test(location.href)) testMenu(null, true);
   window.__cz = { st, P, feat, ctEnd, makeCT, makeCTW, answer: k => answer(k, side.querySelector(`.choices [data-arg="${k}"]`)), start, home, minLv, lvOf, destPool, roll, newBoard };
   document.body.dataset.ready = '1';

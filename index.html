@@ -129,6 +129,8 @@ a.big{text-align:center;text-decoration:none}
 <script src="common/shinbun.js"></script>
 <script src="kizuna/chars.js"></script>
 <script src="kizuna/talks.js"></script>
+<script src="kizuna/letters.js"></script>
+<script src="kizuna/requests.js"></script>
 <script src="common/kizuna.js"></script>
 <script src="kizuna/view.js"></script>
 <script src="common/roomlink.js"></script>
@@ -589,7 +591,7 @@ Object.assign(ACT,{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&$('#gatein'))gateOk()});
 render();
-ready.then(()=>{roomPull();render();dailyCheck();goalsCheck();learnLoad();setTimeout(()=>hmCheck(),600);petUpdate().then(()=>setTimeout(()=>petCheck(),900));setTimeout(()=>kzHwCheck(),1600);kzNewsHash()}); // はなまるの おてがみ（ほかの ポップアップの あと）
+ready.then(()=>{roomPull();render();dailyCheck();goalsCheck();learnLoad();setTimeout(()=>hmCheck(),600);petUpdate().then(()=>setTimeout(()=>petCheck(),900));setTimeout(()=>kzHwCheck(),1600);setTimeout(()=>kzMailCheck(),2200);kzNewsHash()}); // はなまるの おてがみ（ほかの ポップアップの あと）
 window.addEventListener('pageshow',e=>{if(e.persisted){roomPull();render();setTimeout(goalsCheck,300);learnLoad();petUpdate()}}); // べんきょうから もどったら ペットの ごはんを こうしん
 </script>
 </body>

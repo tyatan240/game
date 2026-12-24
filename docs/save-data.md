@@ -80,7 +80,7 @@ localStorage と IndexedDB（`moko-dungeon`/`kv`）。形は `dungeon/README.md`
 `{ story, open, last, seen:{"話id-ページ":1}, rewarded:[話id] }`。`merge()` で 足りないときは 初期値。話の id（`common/book.js` の BOOKS：egg・otsukai・abc）と 順番は 変えない（新しい話は うしろに 足す）。
 
 ## モコの キズナ（`moko-math-v1` の `kizuna`）
-`{ p:{'idA|idB':{n,day,got,c:{hw,mob,news,talk}}}, open:{キャラid:{like,skill,p1,p3,…:1}}, cnt:{キャラid:{any,hw}}, talks:{トークid:{at,ch}}, last:[a,b]|null, now:null|{act:'hw',a,b,key,at}, news:'YYYY-MM-DD', init:bool }`。`defKizuna()`／`merge()` で 補う（知らない 項目は 残す）。`p` の キーは id を ならべかえて `|` で つなぐ。`n` は へらさない・`open` は 閉じない。キャラ・トークの id は 変えない。しゅくだいの 完了は `hw.kizuna`（時刻）。
+`{ p:{'idA|idB':{n,day,got,c:{hw,mob,news,talk}}}, open:{キャラid:{like,skill,p1,p3,…:1}}, cnt:{キャラid:{any,hw,news,talk,trip,letter,home,let}}, talks:{トークid:{at,ch}}, last:[a,b]|null, now:null|{act:'hw',a,b,key,at}, news:'YYYY-MM-DD', init:bool, letters:[{id,from,to,day,w:[ことばの 番号×4],ans:'返事を 読んだ 日'|''}], reqs:{おねがいid:時刻} }`。`defKizuna()`／`merge()` で 補う（知らない 項目は 残す）。`p` の キーは id を ならべかえて `|` で つなぐ。`n` は へらさない・`open` は 閉じない。キャラ・トーク・おねがいの id と、手紙の ことばの 並び順は 変えない。`moko-chizu-v1` の `trip.with:[a,b]` は ふたり旅の とき だけ。しゅくだいの 完了は `hw.kizuna`（時刻）。
 
 ## まいにち しんぶん（`moko-math-v1` の `shinbun`）
 `{ start:'YYYY-MM-DD', read:{日:1}, news:{ニュースid:1}, quiz:{日:1}, star:{日:1}, qstar:{日:1}, got:[10,30,100] }`。`defShinbun()`／`merge()` で 補う。`start` は はじめて ひらいた 月の 1日（たなの カレンダーは ここから）。きじの 中身は 保存しない（`shinbun/*.js`）。ニュースの id（`n2026-12-27` など）は 変えない。ごほうび：`h_press`（10）・`a_paper`（30）・`u_newsrack`（100）。docs/shinbun-spec.md

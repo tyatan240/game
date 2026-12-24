@@ -711,7 +711,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await T(() => { closePop(); go('dress'); }); await p.click('[data-act=kzBook]');
     ok(await p.locator('#ov .kz-c').count() === 26 && await p.locator('#ov .kz-c.no').count() === 21, 'ずかん：26にん（まだの 21にんは かげ）');
     await p.click('#ov .kz-c.no >> nth=0'); ok(/おみせで ⭐400/.test(await p.textContent('#ov')), 'まだの なかまは であいかた');
-    await T(() => kzProf('mob_pig')); ok(await p.locator('#ov .kz-card').count() === 9 && await p.locator('#ov .kz-card.lock').count() === 1 && /ピヨと しんゆう/.test(await p.textContent('#ov .kz-card.lock')) && await p.isVisible('#ov .kz-card.lock .kz-go'), 'プロフィール：9まいの カードと「つぎは これ」');
+    await T(() => kzProf('mob_pig')); ok(await p.locator('#ov .kz-card').count() === 9 && await p.locator('#ov .kz-card.lock').count() === 5 && /ピヨと しんゆう/.test(await p.textContent('#ov')) && await p.locator('#ov .kz-card.lock .kz-go').count() === 5 && await p.locator('#ov .kz-card.next').count() === 1, 'プロフィール：9まいの カードと「つぎは これ」');
     await p.click('#ov [data-arg="mob_pig|p1"]'); ok(/いもやさん/.test(await p.textContent('#ov')), 'むかしの はなしが よめる');
     // しんぶんを いっしょに
     await T(() => { S.kizuna.news = ''; closePop(); shinbunOpen(); }); ok(await p.locator('#ov [data-act=kzNewsWith]').count() === 0, 'よむ まえは でない');
@@ -756,6 +756,68 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     const h2 = await T(() => { const h = kzMakeHw('sansu'); S.kizuna.now = { act: 'hw', a: 'mob_pig', b: 'mob_chick', key: h.key, at: Date.now() }; save(); return h.url; });
     await p.goto(new URL(h2, B + 'machi/index.html').href); await p.waitForSelector('body[data-ready="1"]'); ok(await T(() => HW.mob === 'kizuna' && hwDone() && S.hw.kizuna > 0), 'はじめての おべんきょうで しゅくだいが ひらく');
     await p.goto(B + 'machi/index.html'); await p.waitForSelector('body[data-ready="1"]'); await p.waitForSelector('#ov .kz-gain'); ok(await T(() => kzN('mob_pig', 'mob_chick') === 4 && JSON.parse(localStorage.getItem('moko-math-v1')).kizuna.p['mob_chick|mob_pig'].n > 60), 'もどると 2人目だけ ＋4');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
+  }
+
+  console.log('14l. モコの キズナ 第2段階（りょこう・てがみ・おねがい・キズナず）');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    await ctx.addInitScript(() => { const st = window.setTimeout; window.setTimeout = (f, t, ...a) => st(f, Math.min(t || 0, 60), ...a); });
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); const T = (f, a) => p.evaluate(f, a);
+    await p.goto(B + 'index.html'); await p.waitForTimeout(500);
+    const bad = await T(() => {
+      const out = [], kanji = /[\u4e00-\u9fff]/, eight = ['c_moko', 'c_hamster', 'c_penguin', 'c_cat', 'mob_pig', 'mob_tanuki', 'mob_chick', 'mob_frog'];
+      for (const c of eight) { const C = KZ_CH[c]; for (const k of KZ_STORY) if (!C[k] && !(c === 'c_moko' && (k === 'home' || k === 'dream'))) out.push(c + '.' + k); if (kanji.test(JSON.stringify(C).replace('せかい一', ''))) out.push(c + ' かんじ'); if (KZ_REQS.filter(r => r.who === c).length !== 2 || !KZ_REQS.some(r => r.who === c && (r.to === 'c_moko' || r.to.startsWith('mob_')))) out.push(c + ' おねがい'); }
+      for (const r of KZ_REQS) if (!KZ_CH[r.to] || r.who === r.to || r.ok.length !== 2 || kanji.test(r.t + r.ok) || !(kzReqState(r).need > 0) || /undefined/.test(KZ_NEED(r))) out.push(r.id);
+      for (const q of KZ_LETTER) if (q.x.length < 4 || q.x.some(x => kanji.test(x.t + (x.re || '')))) out.push(q.q);
+      return out;
+    });
+    ok(bad.length === 0, '8にんの ふるさと・たからもの・はなし②・ゆめ・おねがい・てがみの データ ' + bad.join(' / '));
+    // てがみ
+    await T(() => { closePop(); kzRec('c_moko', 'mob_pig').n = 30; kzScan(); save(); });
+    ok(await T(() => { const q = kzCard('mob_pig', 'p2'); return /てがみを かこう/.test(q.text) && q.act === 'kzLetter'; }), 'なかよしに なると「てがみを かこう」');
+    await T(() => kzWith('c_moko', 'mob_pig')); ok(await p.locator('#ov .kz-dos .kz-do').count() === 4, 'いっしょに：しゅくだい・しんぶん・りょこう・てがみ');
+    await p.click('#ov [data-act=kzLetter]');
+    for (let i = 0; i < 4; i++) { if (i === 2) { await p.click('#ov [data-act=kzLetBack]'); await p.click('#ov [data-act=kzLetPick] >> nth=0'); } await p.click('#ov [data-act=kzLetPick] >> nth=1'); }
+    ok(/ブブへ/.test(await p.textContent('#ov .kz-paper')) && /モコより/.test(await p.textContent('#ov .kz-paper')) && !/しゅくだいを したね|りょこうに/.test(await p.textContent('#ov .kz-paper')), '4つの ことばで てがみ（して いない ことは でない）');
+    await p.click('#ov [data-act=kzLetSend]');
+    ok(await T(() => S.kizuna.letters.length === 1 && !kzCanWrite() && kzMails().length === 0 && kzReply(1) === null && kzSend('mob_pig', 'mob_frog', [0, 4, 0, 0]) === null), '1日 1つう・へんじは その日は まだ');
+    ok(await T(() => /あした とどくよ/.test(kzCard('mob_pig', 'p2').text)), 'まっている あいだの ヒント');
+    await T(() => { S.lastDay = today(); S.kizuna.letters[0].day = '2020-01-01'; save(); }); await p.reload(); await p.waitForTimeout(600);
+    await T(() => { closePop(); kzMailCheck(); }); await p.waitForSelector('#ov .kz-env'); await p.click('#ov [data-act=kzMail]'); ok(/てがみ、ありがとう/.test(await p.textContent('#ov .kz-paper')), 'つぎの日：おうちに へんじの ふうとう');
+    await p.click('#ov [data-act=kzMailOk]');
+    ok(await T(() => kzN('c_moko', 'mob_pig') === 33 && S.kizuna.open.c_moko.p2 === 1 && S.kizuna.open.mob_pig.p2 === 1 && kzReply(1) === null), 'よむと ＋3・ふたりの むかしの はなし②（1かいだけ）');
+    ok(await T(() => { const l = { id: 2, from: 'mob_chick', to: 'mob_frog', day: '2020-01-02', w: [0, 4, 0, 0], ans: '' }; S.kizuna.letters.push(l); kzReply(2); return !(S.kizuna.open.mob_frog || {}).p2; }), 'まだ しりあい なら はなし②は ひらかない');
+    await T(() => kzProf('mob_pig')); await p.click('#ov [data-act=kzMailOld]'); ok(await p.locator('#ov .kz-paper').count() === 2, 'もらった てがみを よみかえせる');
+    // キズナず
+    await T(() => kzMap('mob_pig')); ok(await p.locator('#ov .kz-map line').count() === 2 && await p.isVisible('#ov .kz-map'), 'キズナず：なかよしの せん（モコ）と まだの あいて（ピヨ）');
+    await p.locator('#ov .kz-map [data-act=kzPair][data-arg="mob_pig|mob_chick"]').click(); ok(/かんけい：？/.test(await p.textContent('#ov')) && /あと 10/.test(await p.textContent('#ov')), 'せんの しるし：かんけいは「？」と あと いくつ');
+    await T(() => kzMap('mob_pig')); await p.locator('#ov .kz-map [data-act=kzMap][data-arg=c_moko]').click(); ok(/モコの キズナず/.test(await p.textContent('#ov')), 'かおを おすと まんなかが かわる');
+    // おねがい（おうち）
+    await T(() => kzReq('mob_tanuki')); ok(await p.locator('#ov .kz-req').count() === 5 && /ポン/.test(await p.textContent('#ov .kz-req >> nth=0')) && /まちで かぞえるよ/.test(await p.textContent('#ov')), 'おねがい：いる なかまに 1つずつ');
+    ok(await T(() => { S.shinbun.read = { a: 1, b: 1, c: 1 }; const r = kzReqDone('c_moko-1'); return r && r.add === 5 && S.kizuna.reqs['c_moko-1'] > 0 && S.kizuna.open.c_moko.tre === 1 && kzReqDone('c_moko-1') === null && kzReqDone('c_moko-2') === null; }), 'かなえると ＋5・たからもの（1かいだけ・あいてが いないと まだ）');
+    // まちの おねがい
+    await T(() => { closePop(); save(); }); await p.goto(B + 'machi/index.html#kzreq'); await p.waitForSelector('body[data-ready="1"]'); await p.waitForSelector('#ov .kz-reqs');
+    ok(await T(() => kzTown('tree') === 3 && kzTown('flower') === 3 && kzTown('water') === 6 && kzTown('bench') === 0 && !kzReqState(KZ_REQ['mob_tanuki-1']).ok), 'まちの かずを かぞえる');
+    await T(() => { for (let i = 0; i < 4; i++) __town.town.objects.push({ id: 'kt' + i, type: 'tree_basic', x: 5 + i, y: 5, r: 0 }); kzReq(); }); await p.click('#ov [data-act=kzReqOk][data-arg=mob_tanuki-1]');
+    ok(await T(() => kzN('mob_tanuki', 'mob_frog') === 5 && S.kizuna.open.mob_tanuki.tre === 1) && /ぶたいだ/.test(await p.textContent('#ov')), 'きを うえる → かなう・ふたりの ことば');
+    await T(() => { closePop(); }); await p.click('#bQuests').catch(() => T(() => ACT.tquests())); ok(await p.isVisible('#ov [data-act=kzReq]'), '「おねがい」から ふたりの おねがいへ');
+    // りょこう
+    await T(() => { closePop(); kzWith('mob_pig', 'mob_chick'); }); await p.click('#ov [data-act=kzTrip]'); await p.waitForFunction(() => /chizu/.test(location.pathname) && window.__cz); await p.waitForSelector('[data-act=czKzGo]');
+    ok(await p.locator('[data-act=czKzGo]').count() === 3 && /ヒント：さつまいも/.test(await p.textContent('#side')), 'ちずの へや：ふたりの ふるさと（ヒント）と どこか');
+    ok(await T(() => KZ_CHARS.filter(c => c.home).every(c => { const b = __cz.newBoard('trip', c.home.at); return b.N >= 10 && __cz.destPool().includes(c.home.at); })), 'ふるさとは ぜんぶ すごろくで いける');
+    const race = async win => { for (let k = 0; k < 90 && !(await p.isVisible('.pop')); k++) { if (await T(() => !!__cz.st.quiz)) { await T(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); continue; } await T(win => { const t = __cz.st.trip; if (!t || t.busy) return; if (win) { t.roboRest = 9; t.me = Math.max(t.me, t.N - 1); } else { t.meRest = 1; t.robo = t.N - 1; } const b = document.getElementById('rollBtn'); if (b && !b.disabled) __cz.roll(); }, win); await p.waitForTimeout(150); } };
+    await p.click('[data-act=czKzGo][data-arg=JP-46]'); await p.click('[data-act=czBoard]'); await p.waitForTimeout(150);
+    ok(await T(() => __cz.st.trip.with.join() === 'mob_pig,mob_chick' && JSON.parse(localStorage.getItem('moko-chizu-v1')).trip.with.length === 2) && /ブブと ピヨ/.test(await p.textContent('.race')), 'すごろくの コマに ふたり（とちゅうで やめても のこる）');
+    await race(false); ok(await T(() => kzN('mob_pig', 'mob_chick') === 3 && !(S.kizuna.open.mob_pig || {}).home) && /さきを こされた/.test(await p.textContent('.pop')), 'まけ：＋3・ふるさとは まだ');
+    await p.click('.pop [data-act=czBoard]'); await p.waitForTimeout(150); await race(true);
+    ok(await T(() => kzN('mob_pig', 'mob_chick') === 3 && S.kizuna.open.mob_pig.home === 1 && !(S.kizuna.open.mob_chick || {}).home) && /ブブの ふるさと/.test(await p.textContent('.pop')), 'もういちど → かち：ふるさとが ひらく（ポイントは 1日 1かい）');
+    await p.click('.pop [data-act=czKzRes]'); ok(/りょこうしたよ/.test(await p.textContent('.pop')) && await T(() => !__cz.st.trip), 'けっか・おわった すごろくは のこらない');
+    ok(await T(() => { const r = kzTripDone(['mob_tanuki', 'mob_chick'], true, 'JP-13', 'JP-36'); return r.add === 6 && r.at.join() === 'mob_tanuki'; }), 'すんでいる ところが ふるさと なら どこへ いっても ひらく');
+    await T(() => { closePop(); ACT.czTrip(); ACT.czBoard('trip|JP-13'); }); ok(await T(() => !__cz.st.trip.with), 'ひとりの りょこうは いままでどおり');
+    // ゆめ：2〜8が ぜんぶ ひらいたら
+    ok(await T(() => { const o = S.kizuna.open.mob_pig = { like: 1, skill: 1, home: 1, tre: 1, p1: 1, p2: 1 }; kzScan(); const n = kzCard('mob_pig', 'dream'), a = !o.dream && n.have === 6 && n.need === 7 && !!n.act; o.p3 = 1; kzScan(); return a && o.dream === 1 && kzCount('mob_pig') === 9; }), 'ゆめ：のこりの カードが ぜんぶ ひらくと');
+    ok(await T(() => { const m = merge(JSON.parse(JSON.stringify(S))); return JSON.stringify(m.kizuna.letters) === JSON.stringify(S.kizuna.letters) && m.kizuna.reqs['c_moko-1'] > 0 && merge({ kizuna: { p: {}, letters: 'x', reqs: null } }).kizuna.letters.length === 0; }), 'てがみ・おねがいの ほぞん（第1段階の データも よめる）');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
   }
 
