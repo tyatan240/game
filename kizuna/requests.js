@@ -38,8 +38,27 @@ const KZ_REQS = [
   { id: 'c_polar-2', who: 'c_polar', to: 'c_mermaid', t: '……マリンと、ならんで すわりたい', need: { town: 'bench', n: 1 }, ok: ['……ここ、マリンの せき', 'えっ、いいの！？ うれしい！ ありがとう！'] },
   { id: 'c_lion-1', who: 'c_lion', to: 'mob_chick', t: 'ピヨに おれの つよい ところを みせて やる！ べんきょうだ！', need: { cnt: 'hw', n: 3 }, ok: ['ど、どうだ！ さいごまで やったぞ！', 'レオさん、かっこいい！ なかなかったね！'] },
   { id: 'c_lion-2', who: 'c_lion', to: 'c_cat', t: 'ミルクに ひるねの とくとうせきを つくって やる', need: { town: 'bench', n: 2 }, ok: ['おうさまの せきだぞ。……いっしょに ねるか？', '……もう ねてる。すー'] },
+  { id: 'c_unicorn-1', who: 'c_unicorn', to: 'c_moko', t: 'モコに にじいろの おはなばたけを みせたいの', need: { town: 'flower', n: 8 }, ok: ['みて、にじが じめんに おりて きたみたい', 'ほんとだ！ ゆめ、まよわずに こられたね！'] },
+  { id: 'c_unicorn-2', who: 'c_unicorn', to: 'c_sheep', t: 'ふわりと よるに おはなし できる ベンチが ほしいの', need: { town: 'bench', n: 2 }, ok: ['ここなら、ほしも みえるわ', 'うん。ねむく なるまで、はなそうね'] },
+  { id: 'c_sheep-1', who: 'c_sheep', to: 'mob_frog', t: 'ケロに、もりで きもちよく おひるねして ほしいな', need: { town: 'tree', n: 7 }, ok: ['はっぱの おと、こもりうたみたいでしょ', 'ふしぎケロ……まぶたが おもい……ケロ……'] },
+  { id: 'c_sheep-2', who: 'c_sheep', to: 'c_unicorn', t: 'ゆめに きかせる おはなしを、しんぶんで さがしたいな', need: { news: 6 }, ok: ['こんやは、この おはなしに するね', 'うれしい！ さいごまで おきて いられるかしら'] },
+  { id: 'c_starfox-1', who: 'c_starfox', to: 'c_moko', t: 'モコと みずべで かくれんぼが したい！', need: { town: 'water', n: 10 }, ok: ['みーつけた！ みずに しっぽが うつってるよ！', 'わあ、みつかっちゃった！ ……あれ、ルルが おに？'] },
+  { id: 'c_starfox-2', who: 'c_starfox', to: 'c_owl', t: 'ホーホに きょうの できごとを いっぱい おしえるんだ！', need: { news: 7 }, ok: ['それでね、これが きょうの ビッグニュース！', 'ホッホッ、わしの しらん ことばかりじゃ！'] },
+  { id: 'c_angelbear-1', who: 'c_angelbear', to: 'mob_pig', t: 'ブブの おいもはこびを てつだいたいな。つかれたら すわれる ベンチも！', need: { town: 'bench', n: 3 }, ok: ['ふう。きょうは ちゃんと ひとやすみ', 'えらいブー！ おいも 1つ どうぞだブー！'] },
+  { id: 'c_angelbear-2', who: 'c_angelbear', to: 'c_fawn', t: 'ノエルと、がんばりすぎないで しゅくだいを したいな', need: { cnt: 'hw', n: 3 }, ok: ['きょうは ここまでに しよう？', 'はい！ ……あと 1もん、も、がまんします！'] },
+  { id: 'c_lulucana-1', who: 'c_lulucana', to: 'mob_chick', t: 'ピヨの うたに あわせて、おはなの ステージを つくるわ！', need: { town: 'flower', n: 9 }, ok: ['さあ、ひかりの まほうで スポットライト！', 'ドキドキするけど、うたう！ ラララ〜！'] },
+  { id: 'c_lulucana-2', who: 'c_lulucana', to: 'c_lulucanadark', t: 'ダークと いっしょに りょこうが したいの！', need: { cnt: 'trip', n: 1 }, ok: ['つぎは どこに いく？ ダークが きめて！', '……つきが よく みえる ところ'] },
+  { id: 'c_lulucanadark-1', who: 'c_lulucanadark', to: 'mob_tanuki', t: '……ポンの おはなしに、かげえを つけて あげる。こかげが いるわ', need: { town: 'tree', n: 9 }, ok: ['……べつに、たのしみに してた わけじゃ ないわ', 'かげの たぬきが うごいたポン！ すごいポン！'] },
+  { id: 'c_lulucanadark-2', who: 'c_lulucanadark', to: 'c_lulucana', t: '……ルルカナと ならんで すわれる ばしょが あっても いいわ', need: { town: 'bench', n: 3 }, ok: ['……もうすこし、こっちに きても いいわよ', 'えへへ、ぴったり くっついちゃう！'] },
+  { id: 'c_fawn-1', who: 'c_fawn', to: 'c_moko', t: 'モコさんの まちに、まいごに ならない なみきみちを つくりたいです', need: { town: 'tree', n: 10 }, ok: ['この きを たどれば、おうちに つきます！', 'これなら、だれでも ただいまが いえるね！'] },
+  { id: 'c_fawn-2', who: 'c_fawn', to: 'c_angelbear', t: 'ハニーさんと、おやすみの りょこうが したいです', need: { cnt: 'trip', n: 2 }, ok: ['きょうは なにも しない れんしゅうです', 'いっしょに、ぼーっと しようね'] },
+  { id: 'c_owl-1', who: 'c_owl', to: 'mob_frog', t: 'ケロと「どうして？」を しらべたいのう。しんぶんを よんで くれんか', need: { news: 4 }, ok: ['ふむ、わからん！ いっしょに しらべよう！', 'わからんって いう はかせ、かっこいいケロ！'] },
+  { id: 'c_owl-2', who: 'c_owl', to: 'c_starfox', t: 'ルルと ほしを みる ベンチが ほしいのう', need: { town: 'bench', n: 3 }, ok: ['ほれ、なつの だいさんかくの なかを みなされ', 'いた！ ぼくの ふるさとだ！'] },
+  { id: 'c_dragon-1', who: 'c_dragon', to: 'mob_pig', t: 'ブブと やきいもを したい！ おちばの でる きを うえて！', need: { town: 'tree', n: 6 }, ok: ['ちいさく、ちいさく……ぼお！', 'ほくほくだブー！ 1こ、2こ、3こ！'] },
+  { id: 'c_dragon-2', who: 'c_dragon', to: 'c_penguin', t: 'ペペと いっしょに りょこうが したい！ おいて いかないでね！', need: { cnt: 'trip', n: 2 }, ok: ['また いっしょに いこうね！ ぜったいだよ！', 'うん！ やくそく！ ドララは ぼくの なかまだもん！'] },
 ];
 const KZ_REQ = Object.fromEntries(KZ_REQS.map(r => [r.id, r]));
 // ほんぺんの ふたりの かんけい（キズナず。キズナトーク①を みるまで「？」）
 const KZ_REL = { 'c_hamster|c_moko': 'さいしょの ともだち', 'mob_chick|mob_pig': 'べんきょう なかま', 'mob_frog|mob_tanuki': 'でこぼこ コンビ', 'c_penguin|mob_chick': 'とべない とり どうし', 'c_cat|c_hamster': 'ねこと ハムスター',
-  'c_lily|c_princess': 'てがみの ともだち', 'c_koala|c_panda': 'はっぱずき どうし', 'c_poodle|c_squirrel': 'おかしやさんと ざいりょうがかり', 'c_mermaid|c_polar': 'おしゃべりと だんまり', 'c_cat|c_lion': 'つよがりと みぬく こ' };
+  'c_lily|c_princess': 'てがみの ともだち', 'c_koala|c_panda': 'はっぱずき どうし', 'c_poodle|c_squirrel': 'おかしやさんと ざいりょうがかり', 'c_mermaid|c_polar': 'おしゃべりと だんまり', 'c_cat|c_lion': 'つよがりと みぬく こ',
+  'c_sheep|c_unicorn': 'ねむれない よるの ともだち', 'c_angelbear|c_fawn': 'がんばりすぎ どうし', 'c_lulucana|c_lulucanadark': 'ひかりと かげの ふたご', 'c_owl|c_starfox': 'ほしと ほしを よむ ひと', 'c_dragon|c_penguin': 'たまごの ひからの ともだち' };

@@ -30,21 +30,21 @@ const kzGainLine = r => !r || !r.add ? '' : `<div class="kz-gain">💜 ${KZ_CH[r
 
 /* ---------- ずかん ---------- */
 function kzBook() {
-  kzStop();
+  kzStop(); kzFresh();
   showPop(`${kzTabs('book')}<h3>📖 なかま ずかん</h3>${kzMailBtn()}<div class="kz-grid">${KZ_CHARS.map(c => {
-    const has = kzHas(c.id), n = kzCount(c.id), nx = has && kzNextCard(c.id);
-    return `<button class="kz-c ${has ? '' : 'no'}" data-act="kzProf" data-arg="${c.id}">${kzPic(c.id, has ? 'happy' : 'normal')}<b>${has ? c.n : '？？？'}</b><small>${has ? `${n} / ${KZ_CARDS.length}` : 'まだ だよ'}</small>${nx && nx.have / nx.need >= .6 ? '<i class="kz-near">もうすぐ</i>' : ''}</button>`;
+    const has = kzHas(c.id), n = kzCount(c.id), nw = has && kzNew[c.id], nx = has && kzNextCard(c.id);
+    return `<button class="kz-c ${has ? '' : 'no'}" data-act="kzProf" data-arg="${c.id}">${kzPic(c.id, has ? 'happy' : 'normal')}<b>${has ? c.n : '？？？'}</b><small>${has ? `${n} / ${KZ_CARDS.length}` : 'まだ だよ'}</small>${nw ? '<i class="kz-near new">NEW</i>' : nx && nx.have / nx.need >= .6 ? '<i class="kz-near">もうすぐ</i>' : ''}</button>`;
   }).join('')}</div><div class="btns"><button class="big gray" data-act="kzClose">とじる</button></div>`);
   kzWide();
 }
-const kzVal = (c, k) => { const C = KZ_CH[c]; return k === 'me' ? C.chara : k === 'like' ? C.like : k === 'skill' ? `とくい：${C.good}<br>にがて：${C.weak}` : k === 'home' ? `<b>${C.home.name}</b><br>${C.home.x[0]}` : k === 'tre' ? `<b>${C.tre.n}</b><br>${C.tre.x}` : k === 'dream' ? C.dream : ''; };
+const kzVal = (c, k) => { const C = KZ_CH[c]; return k === 'me' ? C.chara : k === 'like' ? C.like : k === 'skill' ? `とくい：${C.good}<br>にがて：${C.weak}` : k === 'home' ? `<b>${C.home.name}</b><br>${C.home.by ? C.home.x.join('<br>') : C.home.x[0]}` : k === 'tre' ? `<b>${C.tre.n}</b><br>${C.tre.x}` : k === 'dream' ? C.dream : ''; };
 function kzProf(c) {
   if (!KZ_CH[c]) return kzBook(); kzStop();
   const C = KZ_CH[c];
   if (!kzHas(c)) { showPop(`<div class="kz-sil">${kzPic(c, 'normal')}</div><h3>？？？</h3><div>なかまに なると プロフィールが よめるよ</div><div class="kz-hint">👉 ${kzHow(c)}</div><div class="btns"><button class="big gray" data-act="kzBook">ずかんへ</button></div>`); return; }
-  const nx = kzNextCard(c), fr = kzFriends(c);
+  kzFresh(); const nx = kzNextCard(c), fr = kzFriends(c), nw = kzNew[c] || {}; delete kzNew[c];
   const row = ([k, icon, name]) => {
-    if (kzOpened(c, k)) return `<div class="kz-card on"><b>${icon} ${name}${k[0] === 'p' ? `「${C[k].t}」` : ''}</b>${k[0] === 'p' ? `<button class="kz-go" data-act="kzRead" data-arg="${c}|${k}">よむ</button>` : `<span>${kzVal(c, k)}</span>`}</div>`;
+    if (kzOpened(c, k)) return `<div class="kz-card on"><b>${icon} ${name}${k[0] === 'p' ? `「${C[k].t}」` : ''}${nw[k] ? '<i>NEW</i>' : ''}</b>${k[0] === 'p' ? `<button class="kz-go" data-act="kzRead" data-arg="${c}|${k}">よむ</button>` : `<span>${kzVal(c, k)}</span>`}</div>`;
     if (kzSoon(c, k)) return `<div class="kz-card soon"><b>${icon} ${name}</b><span>じゅんびちゅう。もうすぐ ひらくよ</span></div>`;
     const q = kzCard(c, k);
     return `<div class="kz-card lock ${nx && nx.k === k ? 'next' : ''}"><b>🔒 ${name}${nx && nx.k === k ? '<i>つぎは これ！</i>' : ''}</b><span>👉 ${q.text}</span><div class="kz-prog">${kzBar(q.have, q.need)}<small>あと ${Math.max(0, q.need - q.have) || 1}</small><button class="kz-go" data-act="${q.act}" data-arg="${q.arg}">いく</button></div></div>`;
@@ -126,7 +126,7 @@ function kzNews() {
 }
 const kzNewsBox = k => k === kzDay() && S.shinbun.read[k] && S.kizuna.news !== k ? '<button class="big kz-in" data-act="kzNewsWith">🤝 だれと いっしょに よむ？</button>' : '';
 // まちから #shinbun で きた：きょうの しんぶんを ひらく（ほかの ポップアップが なければ）
-function kzNewsHash() { if (location.hash !== '#shinbun') return; history.replaceState(null, '', location.pathname); let n = 0; const go = () => { if (document.querySelector('#ov').classList.contains('hide')) shinbunOpen(); else if (n++ < 60) setTimeout(go, 500); }; setTimeout(go, 300); }
+function kzNewsHash() { const ehon = location.hash === '#ehon'; if (!ehon && location.hash !== '#shinbun') return; history.replaceState(null, '', location.pathname); let n = 0; const go = () => { if (document.querySelector('#ov').classList.contains('hide')) ehon ? bookOpen() : shinbunOpen(); else if (n++ < 60) setTimeout(go, 500); }; setTimeout(go, 300); }
 
 /* ---------- けっか ---------- */
 function kzResult(r) {
@@ -296,6 +296,7 @@ function kzPair(arg) {
 Object.assign(ACT, {
   kzTrip: a => kzTrip(a), kzLetter: a => kzLetter(a), kzLetPick: k => { if (kzL && kzL.w.length < KZ_LETTER.length) { kzL.w.push(+k); beep(700, .03); kzLetDraw(); } }, kzLetBack: () => { kzL.w.pop(); kzLetDraw(); }, kzLetSend: () => kzLetSend(),
   kzMail: () => kzMail(), kzMailOk: id => kzResult(kzReply(+id)), kzMailOld: id => { const l = S.kizuna.letters.find(x => x.id === +id); if (l) kzMailView(l, false); },
+  kzGoTo: u => kzTo(u), kzBookGo: () => { if (KZ_TOWN || KZ_MAP) kzTo('index.html#ehon'); else bookOpen(); },
   kzReq: c => kzReq(c), kzReqOk: id => kzResult(kzReqDone(id)), kzReqTown: () => kzTo('machi/index.html#kzreq'), kzBuild: () => { ACT.kzClose(); if (window.kzGoBuild) kzGoBuild(); }, kzNewsGo: () => { if (KZ_TOWN || KZ_MAP) kzTo('index.html#shinbun'); else shinbunOpen(); },
   kzMap: c => kzMap(c), kzPair: a => kzPair(a),
   kzTown: () => { const b = document.getElementById('bFriends'); if (b) b.click(); }, kzBook: () => kzBook(), kzProf: c => kzProf(c), kzRead: a => kzRead(a), kzReadSay: () => kzReading && kzSay(kzReading.x.join(' ')),

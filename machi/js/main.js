@@ -420,10 +420,12 @@ function kzSpot(spot) {
 function kzMarks() {
   const now = performance.now(); if (kzMkT && now - kzMkT < 1000) return kzMk;
   kzMkT = now; const mh = town.objects.find(o => o.type === 'moko_house');
-  const used = {}, OFF = [0, -1.1, 1.1, -2.2, 2.2, -3.3, 3.3];   // おなじ ばしょの ハートは よこに ならべる（7つより おおい ときは 2だんめ）
+  // ハートどうしが かさならない ように、あいている ところまで よこ → うえに ずらす（みられる ものから さきに）
+  const put = [], OFF = [0, -1.1, 1.1, -2.2, 2.2, -3.3, 3.3];
   kzMk = !mh ? [] : kzNextTalks().sort((a, b) => b.open - a.open).map(({ t, open }) => {
-    const s = kzSpot(t.spot), at = s || { x: mh.x + sizeOf(mh)[0] / 2, y: mh.y - 1.6 }, id = s ? t.spot : 'home', n = used[id] = (used[id] ?? -1) + 1;
-    return { t, open, x: at.x + OFF[n % 7], y: at.y - 1.1 * Math.floor(n / 7) };
+    const at = kzSpot(t.spot) || { x: mh.x + sizeOf(mh)[0] / 2, y: mh.y - 1.6 }; let x = at.x, y = at.y;
+    for (let n = 0; n < 70; n++) { x = at.x + OFF[n % 7]; y = at.y - 1.1 * Math.floor(n / 7); if (put.every(q => Math.hypot(q.x - x, q.y - y) >= 1.05)) break; }
+    const m = { t, open, x, y }; put.push(m); return m;
   });
   const b = $id('kbadge'), n = kzMk.filter(m => m.open).length; if (b) { b.hidden = !n && !!S.kizuna.last; b.textContent = n || '!'; }
   return kzMk;

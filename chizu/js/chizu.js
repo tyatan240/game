@@ -821,7 +821,7 @@
   function kzTripMenu(a, b) {
     tripMenu(); const l = S.kizuna.last || [], mine = kzMine(); if (!mine.includes(a)) a = mine.includes(l[0]) ? l[0] : S.equip.char; if (!mine.includes(b) || a === b) b = [l[1], l[0], KZ_CH[a].key, 'mob_chick', 'mob_pig'].find(x => x !== a && mine.includes(x));
     st.pair = [a, b]; const left = kzLeft(a, b, 'trip');
-    const row = c => { const h = KZ_CH[c].home; if (!h) return ''; const op = kzOpened(c, 'home'), here = h.at === P.home; return here ? `<p class="tip">🏠 ${KZ_CH[c].n}の ふるさとは すんでいる ところ と おなじ！ どこへ りょこうしても ふるさとの はなしが きけるよ</p>` : `<button class="wide trip kzrow" data-act="czKzGo" data-arg="${h.at}">🏡 ${KZ_CH[c].n}の ふるさとへ <small>${op ? h.name : `ヒント：${h.hint}`}</small></button>`; };
+    const row = c => { const h = KZ_CH[c].home; if (!h) return ''; if (h.by) return kzOpened(c, 'home') ? '' : `<p class="tip">🌈 ${KZ_CH[c].n}の ふるさとは ちずに のって いないよ。👉 ${kzCard(c, 'home').text}</p>`; const op = kzOpened(c, 'home'), here = h.at === P.home; return here ? `<p class="tip">🏠 ${KZ_CH[c].n}の ふるさとは すんでいる ところ と おなじ！ どこへ りょこうしても ふるさとの はなしが きけるよ</p>` : `<button class="wide trip kzrow" data-act="czKzGo" data-arg="${h.at}">🏡 ${KZ_CH[c].n}の ふるさとへ <small>${op ? h.name : `ヒント：${h.hint}`}</small></button>`; };
     side.innerHTML = `<div class="qhead"><span>💜 ふたりで りょこう</span><button data-act="czTrip">もどる</button></div>
       <div class="kz-two">${[a, b].map(c => `<div class="czp">${kzPic(c)}<b>${KZ_CH[c].n}</b></div>`).join('<span class="kz-and">と</span>')}</div>
       <button class="sayb wide2" data-act="kzWith" data-arg="${a}|${b}">🤝 ふたりを かえる</button>
