@@ -52,3 +52,12 @@
 .kz-talkhop{animation:kzhop .5s ease-out}@keyframes kzhop{40%{transform:translateY(-10px)}}
 @media (prefers-reduced-motion:reduce){.kz-ready,.kz-say i,.kz-talkhop{animation:none}}
 @media (orientation:landscape) and (max-height:500px){.kz-talk{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.kz-thead,.kz-talk .bk-nav{grid-column:1/-1}.kz-say,.kz-ask{min-height:0;margin-top:0}.kz-say span{font-size:17px}.pop svg.kz-scene{max-height:52vh}.kz-pop.kz-tpop{max-width:720px}}
+/* てがみ・おねがい・キズナず（第2段階） */
+.kz-paper{background:repeating-linear-gradient(#fffdf4 0 33px,#eadfc4 33px 34px);border:3px solid #efe2c0;border-radius:14px;padding:4px 14px;text-align:left;margin:8px 0}.kz-paper p{margin:0;font-size:17px;line-height:34px;font-weight:800;color:#4a3a4a}.kz-paper .r{text-align:right}.kz-paper .kz-pen{color:#b89ae0}.kz-paper.mine{opacity:.85}
+.kz-two .kz-and{font-size:26px}.kz-ready.mail{background:linear-gradient(90deg,#7a6ae0,#a45cf0)}
+.pop .kz-env svg{width:170px;height:auto}
+.kz-reqs{display:flex;flex-direction:column;gap:8px;text-align:left}.kz-req{display:flex;gap:8px;align-items:center;background:#f7f4fb;border-radius:16px;padding:8px 10px;font-size:15px;line-height:1.5}.kz-req.ok{background:#fff4cf;outline:3px solid #ffc94a}.kz-req>div:last-child{flex:1;min-width:0}.kz-req .big{margin-top:6px}.kz-req small{color:#6a5a7a}
+.kz-rq2{flex:none;width:64px}.kz-rq2 svg{width:58px!important;height:66px!important;display:block}.kz-rq2 svg+svg{width:44px!important;height:50px!important;margin:-14px 0 0 20px}
+.pop svg.kz-map{width:100%;max-width:400px;height:auto;max-height:62vh}.kz-mf{cursor:pointer}.kz-mt{font:800 13px "M PLUS Rounded 1c",sans-serif;fill:#5a4646}
+.kz-tl{background:#f4f3f5;border-radius:12px;padding:10px;color:#7a7280;font-weight:800;font-size:15px}.kz-tl small{display:block}
+.kz-mt{paint-order:stroke;stroke:#fff;stroke-width:4px}
