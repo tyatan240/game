@@ -118,6 +118,7 @@ const ITEMS=[
  {id:'h_tiara',cat:'hat',name:'ティアラ',test:'add1-2'},
  {id:'h_treasure',cat:'hat',name:'たからさがしの かんむり',reward:'treasure'},
  {id:'a_dcape',cat:'acc',name:'ダンジョンの マント',reward:'dungeon'},
+ {id:'a_postbag',cat:'acc',name:'ゆうびんやさんの かばん',reward:'kizuna'}, // モコの キズナ「ぎんいろの ふうとう」を といた きねん
  {id:'h_press',cat:'hat',name:'きしゃの ぼうし',reward:'shinbun'},{id:'a_paper',cat:'acc',name:'モコ しんぶん',reward:'shinbun'},{id:'u_newsrack',cat:'furn',name:'しんぶんの ラック',reward:'shinbun',box:'62 196 64 86'}, // まいにち しんぶん の はんこ 10・30・100こ の きねん（おみせには ならばない。docs/shinbun-spec.md） // イングリッシュダンジョン 20かい クリアの きねん（おみせには ならばない） // たからさがしの カード 78まい コンプリートの きねん（おみせには ならばない）
  {id:'u_trophy',cat:'furn',name:'きんのトロフィー',test:'add1-3',box:'230 252 50 50'},
  {id:'a_bouquet',cat:'acc',name:'はなたば',test:'add21-1'},
@@ -406,7 +407,7 @@ function roomNew(kind,own){const k=ROOM_KINDS[kind]||ROOM_KINDS.bed,o=x=>x&&own(
 function defBook(){return{story:0,open:0,last:'',seen:{},rewarded:[]}}
 // モコの キズナ（docs/kizuna-spec.md §11）：p＝ふたりの なかよし度（id を ならべて '|'）、open＝ひらいた プロフィールの カード、cnt＝なにを なんかい したか、
 // talks＝みた キズナトーク、letters＝てがみ [{id,from,to,day,w:[ことばの ばんごう],ans:'へんじを よんだ 日'}]、reqs＝かなえた おねがい {id:時刻}、last＝さいごに えらんだ ふたり、now＝いっしょに しゅくだい中、news＝しんぶんを いっしょに よんだ 日、init＝おなじ いえの ふたりを ともだちから はじめた
-function defKizuna(){return{p:{},open:{},cnt:{},talks:{},last:null,now:null,news:'',init:false,letters:[],reqs:{}}}
+function defKizuna(){return{p:{},open:{},cnt:{},talks:{},last:null,now:null,news:'',init:false,letters:[],reqs:{},myst:0}}
 function defShinbun(){return{start:'',read:{},news:{},quiz:{},star:{},qstar:{},got:[]}}
 // モコの ペット：eggs＝あたためちゅうの たまご、pets＝そだてた ペット、stock＝まだ あげていない ごはん、day＝その日に もらった ごはんの かず
 // home＝おへやに いる ペット（null＝いちばん あたらしい ペット）、love＝なかよし ハート { ペットid:{n,d} }（ぼくじょう。docs/ranch-spec.md）
@@ -447,7 +448,7 @@ function merge(d){
  if(d.kizuna&&typeof d.kizuna==='object'){const K=d.kizuna,Q=s.kizuna,ob=x=>x&&typeof x==='object'&&!Array.isArray(x);for(const k in K)if(!(k in Q))Q[k]=K[k]; // しらない こうもく（あたらしい ばん）も のこす
   if(ob(K.p))for(const k in K.p)if(ob(K.p[k])&&typeof K.p[k].n==='number')Q.p[k]={...K.p[k],c:{...(K.p[k].c||{})}};
   for(const k of ['open','cnt','talks'])if(ob(K[k]))for(const i in K[k])if(ob(K[k][i]))Q[k][i]=K[k][i];
-  if(Array.isArray(K.last)&&K.last.length===2)Q.last=K.last;if(ob(K.now))Q.now=K.now;if(typeof K.news==='string')Q.news=K.news;Q.init=!!K.init;Q.letters=Array.isArray(K.letters)?K.letters.filter(x=>ob(x)&&Array.isArray(x.w)):[];Q.reqs=ob(K.reqs)?{...K.reqs}:{}}
+  if(Array.isArray(K.last)&&K.last.length===2)Q.last=K.last;if(ob(K.now))Q.now=K.now;if(typeof K.news==='string')Q.news=K.news;Q.init=!!K.init;Q.myst=typeof K.myst==='number'?K.myst:0;Q.letters=Array.isArray(K.letters)?K.letters.filter(x=>ob(x)&&Array.isArray(x.w)):[];Q.reqs=ob(K.reqs)?{...K.reqs}:{}}
  if(d.book&&typeof d.book==='object'){const B=d.book,Q=s.book;for(const k of ['story','open'])if(typeof B[k]==='number')Q[k]=B[k];if(typeof B.last==='string')Q.last=B.last;if(B.seen&&typeof B.seen==='object')Q.seen=B.seen;if(Array.isArray(B.rewarded))Q.rewarded=B.rewarded}
  if(d.pet&&typeof d.pet==='object'){const P=d.pet,Q=s.pet;
   if(Array.isArray(P.eggs))Q.eggs=P.eggs.filter(e=>e&&typeof e.kind==='string');
@@ -640,6 +641,7 @@ Object.assign(ACC_BACK,{
 });
 Object.assign(HAT,{h_press:`<path d="M48 80 Q50 44 100 42 Q150 44 152 80 Q100 70 48 80 Z" fill="#8a9aa8" stroke="#5a6a78" stroke-width="3" stroke-linejoin="round"/><path d="M48 80 Q100 70 152 80 Q170 86 168 94 Q120 82 60 90 Q44 90 48 80 Z" fill="#6a7a88" stroke="#4a5a68" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="44" r="5" fill="#5a6a78"/><rect x="112" y="52" width="24" height="16" rx="2" fill="#fffaf0" stroke="#8a7a6a" stroke-width="2" transform="rotate(8 124 60)"/><path d="M116 58 H132 M116 63 H128" stroke="#e8504a" stroke-width="2" transform="rotate(8 124 60)"/>`});
 Object.assign(ACC,{a_paper:`<g transform="translate(150 190) rotate(-12)"><rect x="-22" y="-26" width="44" height="40" rx="2" fill="#fffaf0" stroke="#8a7a6a" stroke-width="2.5"/><rect x="-17" y="-21" width="34" height="8" rx="1.5" fill="#e8504a"/><path d="M-17 -6 H0 M-17 0 H0 M-17 6 H0" stroke="#a89a8a" stroke-width="2"/><rect x="4" y="-8" width="13" height="16" rx="1.5" fill="#8fc8ff"/></g>`});
+Object.assign(ACC,{a_postbag:`<path d="M72 160 Q104 176 134 196" stroke="#6a7a9a" stroke-width="5" fill="none"/><rect x="112" y="188" width="42" height="32" rx="6" fill="#8fa4c8" stroke="#5a6a8a" stroke-width="3"/><path d="M112 194 L133 208 L154 194" fill="#b8c8e4" stroke="#5a6a8a" stroke-width="3" stroke-linejoin="round"/><path d="M129 216 q-5 -7 0 -9 q-3 -8 1 -8 q3 1 3 7 q1 -6 4 -6 q3 1 -1 8 q4 3 0 8z" fill="#fff"/>`});
 Object.assign(ACC,{a_dcape:`<circle cx="100" cy="152" r="6" fill="#ffd34f" stroke="#c8901a" stroke-width="2"/><circle cx="100" cy="152" r="2.4" fill="#ff5a8a"/>`,a_wings:'',a_fairy:`<g fill="#fff6a8">${[[30,140],[172,136],[22,190],[180,196]].map(([x,y])=>`<polygon points="${star(x,y,5,2)}"/>`).join('')}</g>`});
 Object.assign(OUTFIT,{
  o_kimono:`<path d="M70 160 Q100 152 130 160 L140 220 Q100 228 60 220 Z" fill="#ff8fa3" stroke="#e0607a" stroke-width="3"/>
@@ -726,6 +728,10 @@ Object.assign(CH, {
     front: `<g fill="#ffe27a" stroke="#e5b83a" stroke-width="3"><ellipse cx="54" cy="176" rx="10" ry="20" transform="rotate(30 54 176)"/></g>`,
     beak: true, blush: '#ffb36b', bigEyes: true,
   },
+  // ド・ロボー（すごろくの ライバル。なぞが とけると まちに すむ。え は ちずの へやと おなじ かたち）
+  mob_robo: {
+    raw: m => `<g transform="translate(8 46) scale(1.84)"><path d="M50 14 q-6 -10 2 -12 q8 2 2 8" stroke="#6a7a8a" stroke-width="3" fill="none"/><circle cx="52" cy="4" r="4" fill="#ff5a6a"/><rect x="18" y="16" width="64" height="50" rx="20" fill="#a8b4c4" stroke="#5a6a7a" stroke-width="4"/><rect x="18" y="30" width="64" height="16" fill="#2a2a3a"/>${m === 'happy' ? '<path d="M32 40 q6 -8 12 0 M56 40 q6 -8 12 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>' : '<circle cx="38" cy="38" r="6" fill="#fff"/><circle cx="62" cy="38" r="6" fill="#fff"/><circle cx="39" cy="39" r="3" fill="#2a2a3a"/><circle cx="63" cy="39" r="3" fill="#2a2a3a"/>'}<path d="${m === 'oops' ? 'M40 58 q10 -8 20 0' : 'M38 54 q12 8 24 0'}" stroke="#2a2a3a" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="28" y="66" width="44" height="26" rx="10" fill="#8a96a8" stroke="#5a6a7a" stroke-width="4"/><rect x="40" y="72" width="20" height="10" rx="3" fill="#ffd34f"/><path d="M28 74 l-12 8 M72 74 l12 8" stroke="#5a6a7a" stroke-width="5" stroke-linecap="round"/></g>`,
+  },
   mob_frog: {
     body: '#8fd46d', line: '#5aa04a',
     back: `<g fill="#8fd46d" stroke="#5aa04a" stroke-width="3"><circle cx="72" cy="62" r="20"/><circle cx="128" cy="62" r="20"/></g><g fill="#fff"><circle cx="72" cy="60" r="12"/><circle cx="128" cy="60" r="12"/></g><g fill="#3a4a2e"><circle cx="74" cy="60" r="6"/><circle cx="126" cy="60" r="6"/></g>`,
@@ -735,7 +741,7 @@ Object.assign(CH, {
   },
 });
 function charInner(eq,mood){
- const C=CH[eq.char]||CH.c_moko,st=`stroke="${C.line}" stroke-width="3"`;
+ const C=CH[eq.char]||CH.c_moko;if(C.raw)return C.raw(mood);const st=`stroke="${C.line}" stroke-width="3"`;
  return `${ACC_BACK[eq.acc]||''}${C.back||''}
  <g stroke="${C.footLine||C.line}" stroke-width="3" fill="${C.feet||C.body}"><ellipse cx="82" cy="222" rx="16" ry="10"/><ellipse cx="118" cy="222" rx="16" ry="10"/></g>
  <g ${st} fill="${C.body}"><ellipse cx="100" cy="188" rx="42" ry="36"/></g>${C.belly||''}

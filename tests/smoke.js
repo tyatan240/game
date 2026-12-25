@@ -697,7 +697,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       for (const t of KZ_TALKS) { if (t.lines.filter(l => l.ask).length !== 1 || kzPairTalks(...t.pair).length !== 3) out.push(t.id); for (const l of t.lines) l.ask ? (l.ask.length === 2 && l.to.length === 2 ? l.to.flat().forEach(x => ln(t, x)) : out.push(t.id + ' ask')) : ln(t, l); }
       return out;
     });
-    ok(bad.length === 0, '26にんの プロフィール・15わの キズナトークの データ ' + bad.slice(0, 5).join(' / '));
+    ok(bad.length === 0, '26にんの プロフィール・キズナトークの データ ' + bad.slice(0, 5).join(' / '));
     ok(await T(() => { S.owned = [...new Set([...S.owned, ...ITEMS.filter(i => i.cat === 'char').map(i => i.id)])]; let r = true; for (const c of KZ_CHARS) for (const [k] of KZ_CARDS) { if (kzOpened(c.id, k) || kzSoon(c.id, k)) continue; const q = kzCard(c.id, k); if (!q.text || !(q.need > 0) || !ACT[q.act] || !q.arg) r = false; } S.owned = S.owned.filter(i => ITEM[i].cat !== 'char' || i === 'c_moko'); return r; }), 'まだの カードには ぜんぶ「なにを・あと いくつ・いく」');
     // なかよし度・1日の じょうげん
     const pt = await T(() => { closePop(); const a = 'c_moko', b = 'mob_pig', o = []; for (const k of ['hw', 'hw', 'hw', 'talk', 'talk', 'news']) o.push(kizAdd(a, b, k).add); return { o, n: kzN(a, b), lv: kzLv(a, b), news: kizAdd('mob_chick', 'mob_frog', 'news').add }; });
@@ -766,13 +766,13 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); const T = (f, a) => p.evaluate(f, a);
     await p.goto(B + 'index.html'); await p.waitForTimeout(500);
     const bad = await T(() => {
-      const out = [], kanji = /[\u4e00-\u9fff]/, eight = ['c_moko', 'c_hamster', 'c_penguin', 'c_cat', 'mob_pig', 'mob_tanuki', 'mob_chick', 'mob_frog'];
-      for (const c of eight) { const C = KZ_CH[c]; for (const k of KZ_STORY) if (!C[k] && !(c === 'c_moko' && (k === 'home' || k === 'dream'))) out.push(c + '.' + k); if (kanji.test(JSON.stringify(C).replace('せかい一', ''))) out.push(c + ' かんじ'); if (KZ_REQS.filter(r => r.who === c).length !== 2 || !KZ_REQS.some(r => r.who === c && (r.to === 'c_moko' || r.to.startsWith('mob_')))) out.push(c + ' おねがい'); }
+      const out = [], kanji = /[\u4e00-\u9fff]/, told = KZ_CHARS.filter(c => c.p1).map(c => c.id);
+      for (const c of told) { const C = KZ_CH[c]; for (const k of KZ_STORY) if (!C[k] && !(c === 'c_moko' && (k === 'home' || k === 'dream'))) out.push(c + '.' + k); if (kanji.test(JSON.stringify(C).replace('せかい一', ''))) out.push(c + ' かんじ'); if (KZ_REQS.filter(r => r.who === c).length !== 2 || !KZ_REQS.some(r => r.who === c && (r.to === 'c_moko' || r.to.startsWith('mob_')))) out.push(c + ' おねがい'); }
       for (const r of KZ_REQS) if (!KZ_CH[r.to] || r.who === r.to || r.ok.length !== 2 || kanji.test(r.t + r.ok) || !(kzReqState(r).need > 0) || /undefined/.test(KZ_NEED(r))) out.push(r.id);
       for (const q of KZ_LETTER) if (q.x.length < 4 || q.x.some(x => kanji.test(x.t + (x.re || '')))) out.push(q.q);
       return out;
     });
-    ok(bad.length === 0, '8にんの ふるさと・たからもの・はなし②・ゆめ・おねがい・てがみの データ ' + bad.join(' / '));
+    ok(bad.length === 0, 'ふるさと・たからもの・はなし②・ゆめ・おねがい・てがみの データ ' + bad.join(' / '));
     // てがみ
     await T(() => { closePop(); kzRec('c_moko', 'mob_pig').n = 30; kzScan(); save(); });
     ok(await T(() => { const q = kzCard('mob_pig', 'p2'); return /てがみを かこう/.test(q.text) && q.act === 'kzLetter'; }), 'なかよしに なると「てがみを かこう」');
@@ -805,7 +805,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     // りょこう
     await T(() => { closePop(); kzWith('mob_pig', 'mob_chick'); }); await p.click('#ov [data-act=kzTrip]'); await p.waitForFunction(() => /chizu/.test(location.pathname) && window.__cz); await p.waitForSelector('[data-act=czKzGo]');
     ok(await p.locator('[data-act=czKzGo]').count() === 3 && /ヒント：さつまいも/.test(await p.textContent('#side')), 'ちずの へや：ふたりの ふるさと（ヒント）と どこか');
-    ok(await T(() => KZ_CHARS.filter(c => c.home).every(c => { const b = __cz.newBoard('trip', c.home.at); return b.N >= 10 && __cz.destPool().includes(c.home.at); })), 'ふるさとは ぜんぶ すごろくで いける');
+    ok(await T(() => KZ_CHARS.filter(c => c.home && c.home.at).every(c => { const b = __cz.newBoard('trip', c.home.at); return b.N >= 10 && __cz.destPool().includes(c.home.at); })), 'ふるさとは ぜんぶ すごろくで いける');
     const race = async win => { for (let k = 0; k < 90 && !(await p.isVisible('.pop')); k++) { if (await T(() => !!__cz.st.quiz)) { await T(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); continue; } await T(win => { const t = __cz.st.trip; if (!t || t.busy) return; if (win) { t.roboRest = 9; t.me = Math.max(t.me, t.N - 1); } else { t.meRest = 1; t.robo = t.N - 1; } const b = document.getElementById('rollBtn'); if (b && !b.disabled) __cz.roll(); }, win); await p.waitForTimeout(150); } };
     await p.click('[data-act=czKzGo][data-arg=JP-46]'); await p.click('[data-act=czBoard]'); await p.waitForTimeout(150);
     ok(await T(() => __cz.st.trip.with.join() === 'mob_pig,mob_chick' && JSON.parse(localStorage.getItem('moko-chizu-v1')).trip.with.length === 2) && /ブブと ピヨ/.test(await p.textContent('.race')), 'すごろくの コマに ふたり（とちゅうで やめても のこる）');
@@ -818,6 +818,84 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     // ゆめ：2〜8が ぜんぶ ひらいたら
     ok(await T(() => { const o = S.kizuna.open.mob_pig = { like: 1, skill: 1, home: 1, tre: 1, p1: 1, p2: 1 }; kzScan(); const n = kzCard('mob_pig', 'dream'), a = !o.dream && n.have === 6 && n.need === 7 && !!n.act; o.p3 = 1; kzScan(); return a && o.dream === 1 && kzCount('mob_pig') === 9; }), 'ゆめ：のこりの カードが ぜんぶ ひらくと');
     ok(await T(() => { const m = merge(JSON.parse(JSON.stringify(S))); return JSON.stringify(m.kizuna.letters) === JSON.stringify(S.kizuna.letters) && m.kizuna.reqs['c_moko-1'] > 0 && merge({ kizuna: { p: {}, letters: 'x', reqs: null } }).kizuna.letters.length === 0; }), 'てがみ・おねがいの ほぞん（第1段階の データも よめる）');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
+  }
+
+  console.log('14m. モコの キズナ 第3段階（のこりの なかま）');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); const T = (f, a) => p.evaluate(f, a);
+    await p.goto(B + 'machi/index.html'); await p.waitForSelector('body[data-ready="1"]');
+    ok(await T(() => KZ_CHARS.every(c => c.p1 && c.p2 && c.p3) && KZ_TALKS.length === 45 && KZ_REQS.length === 52 && KZ_TALKS.every(t => KZ_REL[kzKey(...t.pair)]) && new Set(KZ_TALKS.map(t => t.id)).size === KZ_TALKS.length && new Set(KZ_REQS.map(r => r.id)).size === KZ_REQS.length), '26にん ぜんぶに お話・キズナトーク 45わ・おねがい 52');
+    await T(() => { closePop(); S.settings.sound = false; S.owned = [...new Set([...S.owned, ...KZ_CHARS.map(c => c.id).filter(i => ITEM[i])])]; for (const t of KZ_TALKS) kzRec(...t.pair).n = 60; kzScan(); save(); });
+    ok(await T(() => { const m = __town.kzMarks(); return m.length === KZ_TALKS.length / 3 && m.every((a, i) => a.open && Number.isFinite(a.x) && m.every((b, j) => i === j || Math.hypot(a.x - b.x, a.y - b.y) >= 1)); }), 'なかまが ふえても まちの ハートは かさならない');
+    // ぜんぶの はなしを、2たくの どちらでも さいごまで（ふきだしが はみださない）
+    const r = await T(() => {
+      const bad = []; for (const t of [...KZ_TALKS].sort((a, b) => a.lv - b.lv)) for (const k of [0, 1]) {
+        kzTalkOpen(t.id); let n = 0; for (; kzT && n < 40; n++) { const e = document.querySelector('#ov .pop'); if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) bad.push(t.id + ' はみだし'); if (kzT.q[kzT.i].ask) kzAsk(k); else kzNext(); }
+        if (kzT || n < 9 || n > 18 || !kzSeen(t.id)) bad.push(t.id + ' ' + n);
+      } return bad;
+    });
+    ok(r.length === 0, 'キズナトークを ぜんぶ さいごまで（2たくの どちらも） ' + r.slice(0, 4).join(' / '));
+    ok(await T(() => KZ_CHARS.filter(c => c.p3).every(c => S.kizuna.open[c.id].p1 && S.kizuna.open[c.id].p3)), 'みおわると むかしの はなし③が ひらく');
+    // ちずに ない ふるさと：へやの きろくで ひらく（くうそうの くにの 6にん）
+    const hm = c => T(c => { kzScan(); const q = kzCard(c, 'home'); return { on: !!(S.kizuna.open[c] || {}).home, have: q.have, need: q.need, act: q.act, text: q.text }; }, c);
+    await T(() => { S.kizuna.letters = []; S.shinbun.read = {}; S.book.rewarded = []; });
+    for (const [c, need, act, set] of [
+      ['c_unicorn', 1, 'kzGoTo', () => localStorage.setItem('moko-science-v1', JSON.stringify({ exps: { O04: { done: true } } }))],
+      ['c_sheep', 1, 'kzBookGo', () => { S.book.rewarded = ['egg']; }],
+      ['c_starfox', 5, 'kzNewsGo', () => { S.shinbun.read = { a: 1, b: 1, c: 1, d: 1, e: 1 }; }],
+      ['c_angelbear', 3, 'kzLetter', () => { S.kizuna.letters = [1, 2, 3].map(id => ({ id, from: 'c_moko', to: 'mob_pig', day: '2020-01-0' + id, w: [0, 0, 0, 0], ans: 'x' })); }],
+    ]) { const a = await hm(c); await T(set); const b = await hm(c); ok(!a.on && a.have === 0 && a.need === need && a.act === act && b.on, `ふるさと（ちずに ない）：${c}「${a.text}」`); }
+    ok(await T(() => { S.kizuna.open.c_lulucana = {}; S.kizuna.open.c_lulucanadark = {}; const r = kzRec('c_lulucana', 'c_lulucanadark'), f = c => kzCard(c, 'home'), n = r.n; r.n = 4;
+      const a = !f('c_lulucana').ok && !f('c_lulucanadark').ok && f('c_lulucana').have === 4; r.n = 10; const b = f('c_lulucana').ok && f('c_lulucanadark').ok; r.n = 0;
+      localStorage.setItem('abc-adventure-v1', JSON.stringify({ combos: ['a+b'] })); const c = f('c_lulucana').ok; localStorage.removeItem('abc-adventure-v1'); (S.kizuna.cnt.c_lulucanadark = S.kizuna.cnt.c_lulucanadark || {}).trip = 3; const d = f('c_lulucanadark').ok;
+      const own = S.owned; S.owned = own.filter(i => i !== 'c_lulucanadark'); const e = /ABCぼうけん/.test(f('c_lulucana').text) && f('c_lulucana').need === 1; S.owned = own; r.n = n; return a && b && c && d && e; }), 'ふたごの ふるさと：ともだち か まほう／りょこう 3かい（ふたごが いなくても ひらける）');
+    ok(await T(() => { delete S.kizuna.open.c_sheep.home; for (const k in kzNew) delete kzNew[k]; kzBook(); const a = !!document.querySelector('#ov [data-arg=c_sheep] .new'); kzProf('c_sheep'); const b = [...document.querySelectorAll('#ov .kz-card.on b i')].some(e => e.textContent === 'NEW'); kzProf('c_sheep'); return a && b && !document.querySelector('#ov .kz-card.on b i'); }), 'ずかんを ひらくと NEW（1かい みるまで）');
+    ok(await T(() => kzTripDone(['c_unicorn', 'c_sheep'], true, 'JP-13', undefined).at.length === 0), 'ちずに ない ふるさとは りょこうでは ひらかない');
+    ok(await T(() => { S.kizuna.talks['myst-3'] = { at: 1 }; for (const c of KZ_CHARS.filter(c => c.dream)) { S.kizuna.cnt[c.id] = { any: 1, hw: 2, home: 1, let: 1 }; S.kizuna.reqs[c.id + '-1'] = 1; } kzScan(); return KZ_CHARS.filter(c => c.dream).every(c => { kzProf(c.id); return kzCount(c.id) === 9 && document.querySelectorAll('#ov .kz-card.on').length === 9; }); }), 'お話の ある なかまは 9まい ぜんぶ ひらける');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
+  }
+
+  console.log('14n. モコの キズナ 第4段階（ぎんいろの ふうとう）');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); const T = (f, a) => p.evaluate(f, a);
+    await p.goto(B + 'index.html'); await p.waitForTimeout(500);
+    const bad = await T(() => { const o = [], kanji = /[\u4e00-\u9fff]/, chk = (id, l) => { for (const t of l.slice(2)) if (kanji.test(t) || [...t].length > 60) o.push(id + ' ' + t); if (!['c_moko', 'c_owl', 'mob_robo'].includes(l[0]) || (l[0] === 'c_owl') !== (l.length === 4)) o.push(id + ' ポン'); };
+      for (const m of KZ_MYST) for (const l of m.lines) l.ask ? l.to.flat().forEach(x => chk(m.id, x)) : chk(m.id, l); if (kanji.test(JSON.stringify([KZ_FIN, KZ_POST, KZ_ROBO]))) o.push('かんじ');
+      for (const c of KZ_CHARS) if (!/ふうとう/.test(c.p2.x.join())) o.push(c.id + ' ふうとうが でない'); return o; });
+    ok(bad.length === 0, 'なぞの はなしの データ・みんなの はなし②に ふうとうが でる ' + bad.slice(0, 3).join(' / '));
+    ok(await T(() => KZ_CHARS.length === 26 && !kzHas('mob_robo') && !kzMine().includes('mob_robo') && kizAdd('c_moko', 'mob_robo', 'talk').add === 0 && !S.kizuna.p['c_moko|mob_robo']), 'ド・ロボーは ずかんや なかよし度に はいらない');
+    // かけら：はじめは 0まい。なにを すれば いいかが でる
+    await T(() => { closePop(); kzBook(); }); await p.click('#ov [data-act=kzMyst]');
+    ok(/あと 1/.test(await p.textContent('#ov')) && /いちばん ちかいのは/.test(await p.textContent('#ov')) && await p.locator('#ov .kz-pieces svg').count() === 26 && await p.locator('#ov .kz-go').count() === 1, 'なぞとき ノート：あと いくつ・いく');
+    ok(await T(() => { kzTalkOpen('myst-1'); return !kzT && kzMystDone('myst-1', [0], 'mob_tanuki') === null && !kzSeen('myst-1'); }), 'かけらが たりないと まだ みられない');
+    await T(() => { window.__pc = n => { KZ_CHARS.forEach((c, i) => { const o = S.kizuna.open[c.id] = S.kizuna.open[c.id] || {}; if (c.id !== 'c_moko') { if (i <= n) o.dream = 1; else delete o.dream; } }); }; window.__run = k => { for (let n = 0; kzT && n < 40; n++) { const e = document.querySelector('#ov .pop'); if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) window.__over = kzT.t.id; if (kzT.q[kzT.i].ask) kzAsk(k); else kzNext(); } }; });
+    const step = async (n, id, k) => T(([n, id, k]) => { __pc(n); const a = kzMystNext(); if (!a || !a.ready || a.m.id !== id) return 'まだ ' + id; kzMyst(); const b = !!document.querySelector(`#ov .kz-ready[data-arg="${id}"]`); kzTalkOpen(id); const who = kzT && kzT.t.pair[1], txt = JSON.stringify(kzT.t.lines); __run(k); return b && kzSeen(id) && (who === 'c_owl') === /c_owl/.test(txt) ? who : 'x'; }, [n, id, k]);
+    ok(await step(1, 'myst-1', 0) === 'mob_tanuki' && await T(() => kzN('c_moko', 'mob_tanuki') === 5) && /わかった こと/.test(await p.textContent('#ov')), '1まい：ホーホが いなければ ポンと（＋5）');
+    ok(await T(() => !kzMystNext().ready && kzMystDone('myst-2', [0], 'mob_tanuki') === null), 'つぎは 4まい から');
+    await T(() => { S.owned.push('c_owl'); }); ok(await step(4, 'myst-2', 1) === 'c_owl', '4まい：ホーホが いれば ホーホと');
+    // モコの ふるさと：なぞが すすむまで ひらかない
+    ok(await T(() => { const q = kzCard('c_moko', 'home'), r = kzTripDone(['c_moko', 'mob_pig'], true, 'JP-31', 'JP-25'); return !q.ok && q.need === 9 && q.have === 4 && q.act === 'kzMyst' && r.at.length === 0 && !(S.kizuna.open.c_moko || {}).home; }), 'モコの ふるさとは 9まいまで なぞ（さきに いっても ひらかない）');
+    ok(await step(9, 'myst-3', 0) === 'c_owl' && await T(() => { const q = kzCard('c_moko', 'home'); return q.act === 'kzTrip' && kzMystNext().trip; }) && await p.locator('#ov [data-act=kzTrip]').count() === 1, '9まい：モコと とっとりへ りょこう');
+    ok(await T(() => { __pc(14); return !kzMystNext().ready; }) && await T(() => { const r = kzTripDone(['c_moko', 'mob_pig'], true, 'JP-31', 'JP-25'); return r.at.join() === 'c_moko' && S.kizuna.open.c_moko.home === 1 && kzMystNext().ready; }), 'とっとりに つくと ふるさとが ひらく → つづきへ');
+    ok(await step(14, 'myst-4', 1) === 'mob_robo' && await step(17, 'myst-5', 0) === 'mob_robo', '14まい・17まい：ド・ロボーの はなし');
+    ok(await T(() => !kzFin() && !S.owned.includes('a_postbag') && kzPosts() === 0), 'ごほうびは まだ');
+    ok(await step(20, 'myst-6', 0) === 'mob_robo' && /モコへ/.test(await p.textContent('#ov .kz-paper')), '20まい：モコへの ふうとう');
+    await p.click('#ov [data-act=kzFinGo]'); ok(/あいに いくわ/.test(await p.textContent('#ov')), 'そよからの あたらしい てがみ');
+    await p.click('#ov [data-act=kzFinGo]'); ok(/なぞが とけた/.test(await p.textContent('#ov')) && await T(() => S.owned.includes('a_postbag') && S.owned.filter(i => i === 'a_postbag').length === 1), 'ごほうび：ゆうびんやさんの かばん');
+    ok(await T(() => !window.__over), 'ふきだしが はみださない');
+    ok(await T(() => { __pc(23); const a = kzPosts() === 3; kzMyst(); const n = document.querySelectorAll('#ov .kz-card b i').length; kzMyst(); return a && n === 3 && !document.querySelector('#ov .kz-card b i') && /あと 1/.test(document.querySelector('#ov').textContent) && S.kizuna.myst === 3; }), 'そよからの えはがき：1まい ごとに・NEW は 1かい');
+    ok(await T(() => { __pc(26); S.kizuna.open.c_moko.dream = 1; const all = kzPieces() === 26 && kzPosts() === 6; kzMyst(); return all && /おかえり、おばあちゃん/.test(document.querySelector('#ov').textContent) && kzMystNext() === null; }), '26まい：そよが かえって くる');
+    ok(await T(() => { const m = merge(JSON.parse(JSON.stringify(S))).kizuna; return m.myst === 6 && m.talks['myst-6'].at > 0 && merge({ kizuna: { p: {} } }).kizuna.myst === 0; }), 'ほぞん（まえの データも よめる）');
+    // まち
+    await T(() => { closePop(); save(); }); await p.goto(B + 'machi/index.html'); await p.waitForSelector('body[data-ready="1"]');
+    ok(await T(() => __town.people.list.filter(q => q.id === 'mob_robo').length === 1 && __town.town.unlockedParts.filter(i => i === 'post_silver').length === 1), 'まち：ド・ロボーが すむ・ぎんいろの ポスト');
+    ok(await T(() => { const r = __town.people.list.find(q => q.id === 'mob_robo'); r.x = 21; r.y = 19; r.state = 'idle'; r.wait = 9; for (const q of __town.people.list) if (q !== r) { q.x = 2; q.y = 2; } __town.kzMarks().length = 0; __town.tapView(21.5, 19.4); return /ド・ロボー/.test(document.querySelector('#ov').textContent); }), 'ド・ロボーを タップで おはなし');
+    // まちの ハート・管理者モード
+    ok(await T(() => { closePop(); delete S.kizuna.talks['myst-6']; const a = __town.kzMarks().some(m => m.t.id === 'myst-6' && m.open), n = Object.keys(S.kizuna.talks).length; __town.kzMarks(); S.settings.admin = true; delete S.kizuna.talks['myst-5']; for (const c of KZ_CHARS) delete S.kizuna.open[c.id].dream; kzTalkOpen('myst-6'); const o = !!kzT; while (kzT) kzT.q[kzT.i].ask ? kzAsk(0) : kzNext(); S.settings.admin = false; return a && o && !kzSeen('myst-6'); }), 'なぞの つづきの ハート・管理者モードで みても きろくしない');
+    await p.goto(B + 'chizu/index.html#kz=c_moko|mob_pig'); await p.waitForSelector('[data-act=czKzGo]'); ok(await p.locator('[data-act=czKzGo][data-arg=JP-31]').count() === 1, 'ちずの へや：モコの ふるさとへ');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
   }
 

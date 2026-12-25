@@ -419,8 +419,15 @@ function kzSpot(spot) {
 }
 function kzMarks() {
   const now = performance.now(); if (kzMkT && now - kzMkT < 1000) return kzMk;
-  kzMkT = now; const mh = town.objects.find(o => o.type === 'moko_house'); let k = 0;
-  kzMk = !mh ? [] : kzNextTalks().map(({ t, open }) => ({ t, open, ...(kzSpot(t.spot) || { x: mh.x + sizeOf(mh)[0] / 2 + [0, -1.1, 1.1, -2.2, 2.2][k++ % 5], y: mh.y - 1.6 }) }));
+  kzMkT = now; const mh = town.objects.find(o => o.type === 'moko_house');
+  // ハートどうしが かさならない ように、あいている ところまで よこ → うえに ずらす（みられる ものから さきに）
+  const put = [], OFF = [0, -1.1, 1.1, -2.2, 2.2, -3.3, 3.3];
+  const mn = kzMystNext(), ms = mn && mn.ready ? [{ t: { id: mn.m.id, spot: 'home' }, open: true }] : [];   // なぞの つづきは モコの おうちの うえ
+  kzMk = !mh ? [] : [...ms, ...kzNextTalks().sort((a, b) => b.open - a.open)].map(({ t, open }) => {
+    const at = kzSpot(t.spot) || { x: mh.x + sizeOf(mh)[0] / 2, y: mh.y - 1.6 }; let x = at.x, y = at.y;
+    for (let n = 0; n < 70; n++) { x = at.x + OFF[n % 7]; y = at.y - 1.1 * Math.floor(n / 7); if (put.every(q => Math.hypot(q.x - x, q.y - y) >= 1.05)) break; }
+    const m = { t, open, x, y }; put.push(m); return m;
+  });
   const b = $id('kbadge'), n = kzMk.filter(m => m.open).length; if (b) { b.hidden = !n && !!S.kizuna.last; b.textContent = n || '!'; }
   return kzMk;
 }
@@ -458,7 +465,15 @@ window.kzMakeHw = subj => { const m = MOBS.find(m => m.subj === subj), h = m && 
 // ふたりの おねがい：まちに ある かず・つくる がめんへ
 window.kzTown = k => k === 'water' ? Object.values(town.ground).filter(g => g === 'water').length : town.objects.filter(o => { const p = PART[o.type]; return p && (k === 'bench' ? o.type === 'bench' : k === 'tree' ? p.fav === 'forest' && p.cat === 'nature' : p.fav === 'flower' && p.walk); }).length;
 window.kzGoBuild = () => setMode('build');
-window.kzRefresh = () => { kzMkT = 0; };
+window.kzRefresh = () => { kzMkT = 0; kzGift(); };
+// なぞが とけたら：ぎんいろの ポスト と、まちに すむ ド・ロボー
+const mobIds = () => [...MOBS.map(m => m.id), ...(kzFin() ? ['mob_robo'] : [])];
+function kzGift() {
+  if (!kzFin() || !town || !people) return;
+  if (!town.unlockedParts.includes('post_silver')) { town.unlockedParts.push('post_silver'); saveNow(); }
+  if (!people.list.some(p => p.id === 'mob_robo')) people.sync(town, avatar(), mobIds());
+}
+function openRobo() { showPop(`${charSVG(mobEquip('mob_robo'), 'happy', 'hop')}<h3>ド・ロボー</h3><div style="font-weight:800;font-size:17px">「${KZ_ROBO[(Math.random() * KZ_ROBO.length) | 0]}」</div><div class="btns"><button class="big gray" data-act="close">とじる</button><button class="big sub" data-act="kzMyst">🔎 ノート</button></div>`); }
 
 let last = performance.now();
 function frame(now) {
@@ -651,6 +666,7 @@ function tapView(wx, wy) {
   const rp = ranchOf() && ranchPetAt(wx, wy);
   if (rp) { beep(880, .05); return petOpen(rp.id); } // ペットの カード（pet.js：なでる・ごはん・おへやに つれていく）
   const p = people.at(wx, wy);
+  if (p && p.id === 'mob_robo') { beep(880, .05); return openRobo(); }
   if (p && p.mob) { beep(880, .05); return openHomework(MOB[p.id]); }
   if (p) { const aq = activeQuestsCache.find(a => a.who === p.id); if (aq && Math.random() < .6) { p.say = aq.ok ? 'できたね！ おねがいを みて！' : aq.q.text; p.sayT = 3.5; } else people.talk(p); beep(880, .05); return; }
   const o = objectAt(wx, wy);
@@ -892,7 +908,7 @@ function toggleResident(oid, c) {
     o.residents = [...(o.residents || []), c];
     toast(`${ITEM[c].name} が すむ ことに なったよ！`);
   }
-  people.sync(town, avatar(), MOBS.map(m => m.id)); saveNow(); beep(here ? 400 : 700, .06); openResidents(o); checkLevel(); questBadge();
+  people.sync(town, avatar(), mobIds()); saveNow(); beep(here ? 400 : 700, .06); openResidents(o); checkLevel(); questBadge();
 }
 function openMokoHouse(o) {
   showPop(`${charSVG(S.equip, 'happy', 'hop')}<h3>モコの おうち</h3><div>おへやに もどる？</div>
@@ -994,7 +1010,7 @@ async function start() {
   [, town] = await Promise.all([ready, loadTown()]);
   hist = new History(town);
   Object.assign(cam, town.camera || {});
-  people = new People(); people.sync(town, avatar(), MOBS.map(m => m.id));
+  people = new People(); people.sync(town, avatar(), mobIds()); kzGift();
   resize(); setupInput(); setupButtons();
   $id('tname').textContent = town.townName;
   updPts();
