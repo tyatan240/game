@@ -18,6 +18,7 @@
 .kz-card b{font-size:15px;color:#6a4a9a}.kz-card>span{flex:1 1 100%;font-size:16px;line-height:1.5;color:#4a3a4a}
 .kz-card.lock{background:#f4f3f5;border:2px dashed #cfc8d8}.kz-card.lock b{color:#7a7280}.kz-card.next{background:#fff8e0;border-color:#ffc94a}
 .kz-card.on b i{font-style:normal;font-size:11px;background:#ff5a8a;color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px}
+.kz-pieces{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:8px 0}.pop .kz-pieces svg{width:34px;height:24px;margin:0}.pop .kz-env.silver svg{width:120px;height:84px}.kz-new p{margin:4px 0;font-weight:800}
 .kz-near.new{background:#8a4ce0}
 .kz-card.next i{font-style:normal;font-size:11px;background:#ffb020;color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px}
 .kz-card.soon{background:#f8f8f8}.kz-card.soon b,.kz-card.soon>span{color:#918a94;font-size:14px}

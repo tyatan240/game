@@ -128,6 +128,7 @@ export const PARTS = [
   { id: 'well', cat: 'garden', name: 'いど', size: [1, 1], price: 0, quest: 'house2' },
   { id: 'statue', cat: 'park', name: 'モコの どうぞう', size: [1, 1], price: 0, quest: 'park', fav: 'park' },
   { id: 'windmill', cat: 'special', name: 'ふうしゃ', size: [2, 2], price: 0, quest: 'road' },
+  { id: 'post_silver', cat: 'garden', name: 'ぎんいろの ポスト', size: [1, 1], price: 0, quest: 'kizuna' }, // モコの キズナ「ぎんいろの ふうとう」
   { id: 'lamp_star', cat: 'park', name: 'ほしの がいとう', size: [1, 1], price: 0, quest: 'bench' },
   { id: 'carousel', cat: 'park', name: 'メリーゴーランド', size: [3, 3], price: 0, quest: 'friends3', fav: 'park' },
   { id: 'tree_star', cat: 'nature', name: 'ほしの き', size: [1, 1], price: 0, quest: 'forest', fav: 'forest' },

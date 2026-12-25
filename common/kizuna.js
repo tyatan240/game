@@ -8,7 +8,7 @@ const KZ_LIMIT = { hw: 2, mob: 9, news: 1, talk: 1, trip: 1, letter: 9 };    // 
 const KZ_CAP = 12, KZ_TALK_PTS = 5, KZ_REQ_PTS = 5, KZ_LOSE_PTS = 3;   // 1くみ 1日の じょうげん（1かいきりの キズナトーク・おねがいは べつ）
 const kzDay = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 const kzKey = (a, b) => [a, b].sort().join('|');
-const kzHas = id => !!KZ_CH[id] && (id.startsWith('mob_') || S.owned.includes(id));
+const kzHas = id => !!KZ_CH[id] && !KZ_CH[id].guest && (id.startsWith('mob_') || S.owned.includes(id));
 const kzMine = () => KZ_CHARS.map(c => c.id).filter(kzHas);
 const kzFull = id => KZ_CH[id].full || ITEM[id].name;
 const kzN = (a, b) => (S.kizuna.p[kzKey(a, b)] || {}).n || 0;
@@ -90,6 +90,7 @@ function kzCard(c, k) {
   if (k === 'like') return { ok: (q.any || 0) >= 1, have: Math.min(1, q.any || 0), need: 1, text: `${C.n}を さそって、だれかと いっしょに あそぼう`, act: 'kzWith', arg: c };
   if (k === 'skill') return { ok: (q.hw || 0) >= 2, have: Math.min(2, q.hw || 0), need: 2, text: `${C.n}と だれかで しゅくだいを しよう`, act: 'kzWith', arg: c };
   if (k === 'home' && C.home && C.home.by) { const h = KZ_HOME[C.home.by](c); return { ok: h.have >= h.need, ...h }; }
+  if (k === 'home' && kzHomeWait(c)) { const n = kzPieces(), need = KZ_MYST.find(m => m.id === C.home.wait).need; return { ok: false, have: Math.min(n, need), need, text: `ふうとうの かけらを ${need}まい あつめて、なぞとき ノートを すすめよう`, act: 'kzMyst', arg: 'home' }; }
   if (k === 'home') return { ok: (q.home || 0) >= 1, have: Math.min(1, q.home || 0), need: 1, text: `${C.n}の ふるさとへ いっしょに りょこうしよう。ヒント：${C.home.hint}`, act: 'kzTrip', arg: `${c}|${(kzFriends(c)[0] || {}).id || ''}` };
   if (k === 'tre') return { ok: KZ_REQS.some(r => r.who === c && S.kizuna.reqs[r.id]), have: 0, need: 1, text: `${C.n}の おねがいを 1つ かなえよう`, act: 'kzReq', arg: c };
   if (k === 'p2') {
@@ -125,12 +126,34 @@ const kzCount = c => KZ_CARDS.filter(([k]) => kzOpened(c, k)).length;
 function kzNextCard(c) {
   return KZ_CARDS.map(([k]) => k).filter(k => k !== 'me' && k !== 'dream' && !kzSoon(c, k) && !kzOpened(c, k)).map(k => ({ k, ...kzCard(c, k) })).sort((a, b) => b.have / b.need - a.have / a.need)[0] || null;
 }
+/* ---------- 大きな なぞ「ぎんいろの ふうとう」（kizuna/myst.js）---------- */
+// ふうとうの かけら＝だれかの「ゆめ」が ひらいた かず（さいだい 26）
+const kzPieces = () => KZ_CHARS.filter(c => (S.kizuna.open[c.id] || {}).dream).length;
+const kzHomeWait = c => { const h = KZ_CH[c].home; return !!(h && h.wait && !kzSeen(h.wait)); };
+const kzFin = () => kzSeen(KZ_MYST[KZ_MYST.length - 1].id);
+// つぎの はなし：{ m, ready, trip }（trip＝さきに モコの ふるさとへ）。ぜんぶ みたら null
+function kzMystNext() {
+  const i = KZ_MYST.findIndex(m => !kzSeen(m.id)); if (i < 0) return null;
+  const m = KZ_MYST[i], trip = i > 0 && KZ_CH.c_moko.home.wait === KZ_MYST[i - 1].id && !(S.kizuna.open.c_moko || {}).home;
+  return { m, trip, ready: !trip && kzPieces() >= m.need };
+}
+// みおわった：はじめての ときだけ きろく（ホーホ・ポンとは ＋5）。さいごは ごほうび
+function kzMystDone(id, ch, b) {
+  const nx = kzMystNext(); if (!nx || !nx.ready || nx.m.id !== id) return null;
+  S.kizuna.talks[id] = { at: Date.now(), ch }; const out = { a: 'c_moko', b, kind: 'story', add: 0, n: 0, lv0: 0, lv1: 0, cards: [], m: nx.m };
+  if (kzHas(b)) { const r = kzRec('c_moko', b); out.lv0 = kzLvOf(r.n); r.n += KZ_TALK_PTS; out.add = KZ_TALK_PTS; out.n = r.n; out.lv1 = kzLvOf(r.n); out.cards = kzScan(); }
+  if (kzFin()) kzFinGift(); save(); if (window.kzRefresh) kzRefresh(); return out;
+}
+function kzFinGift() { if (kzFin() && !(S.adminBackup || S.owned).includes('a_postbag')) grantItem('a_postbag'); }
+// そよからの えはがき：なぞが とけた あと、かけら 21まいめ から 1まいずつ
+const kzPosts = () => kzFin() ? Math.max(0, Math.min(KZ_POST.length, kzPieces() - KZ_MYST[KZ_MYST.length - 1].need)) : 0;
+
 /* ---------- りょこう（chizu/ の すごろく。with＝のっている ふたり）---------- */
 // かち ＋6・まけ ＋3。ふるさとに ついたら カードが ひらく（すんでいる ところが ふるさと なら どこへ いっても）
 function kzTripDone(w, win, dest, homeId) {
   if (!Array.isArray(w) || !KZ_CH[w[0]] || !KZ_CH[w[1]]) return null;
   const at = [];
-  if (win) for (const c of w) { const h = KZ_CH[c].home; if (h && h.at && (h.at === dest || h.at === homeId)) { const q = S.kizuna.cnt[c] || (S.kizuna.cnt[c] = {}); q.home = (q.home || 0) + 1; at.push(c); } }
+  if (win) for (const c of w) { const h = KZ_CH[c].home; if (h && h.at && !kzHomeWait(c) && (h.at === dest || h.at === homeId)) { const q = S.kizuna.cnt[c] || (S.kizuna.cnt[c] = {}); q.home = (q.home || 0) + 1; at.push(c); } }
   return { ...kizAdd(w[0], w[1], 'trip', win ? KZ_PTS.trip : KZ_LOSE_PTS), at };
 }
 

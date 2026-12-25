@@ -31,13 +31,13 @@ const kzGainLine = r => !r || !r.add ? '' : `<div class="kz-gain">💜 ${KZ_CH[r
 /* ---------- ずかん ---------- */
 function kzBook() {
   kzStop(); kzFresh();
-  showPop(`${kzTabs('book')}<h3>📖 なかま ずかん</h3>${kzMailBtn()}<div class="kz-grid">${KZ_CHARS.map(c => {
+  showPop(`${kzTabs('book')}<h3>📖 なかま ずかん</h3>${kzMailBtn()}${kzMystBtn()}<div class="kz-grid">${KZ_CHARS.map(c => {
     const has = kzHas(c.id), n = kzCount(c.id), nw = has && kzNew[c.id], nx = has && kzNextCard(c.id);
     return `<button class="kz-c ${has ? '' : 'no'}" data-act="kzProf" data-arg="${c.id}">${kzPic(c.id, has ? 'happy' : 'normal')}<b>${has ? c.n : '？？？'}</b><small>${has ? `${n} / ${KZ_CARDS.length}` : 'まだ だよ'}</small>${nw ? '<i class="kz-near new">NEW</i>' : nx && nx.have / nx.need >= .6 ? '<i class="kz-near">もうすぐ</i>' : ''}</button>`;
   }).join('')}</div><div class="btns"><button class="big gray" data-act="kzClose">とじる</button></div>`);
   kzWide();
 }
-const kzVal = (c, k) => { const C = KZ_CH[c]; return k === 'me' ? C.chara : k === 'like' ? C.like : k === 'skill' ? `とくい：${C.good}<br>にがて：${C.weak}` : k === 'home' ? `<b>${C.home.name}</b><br>${C.home.by ? C.home.x.join('<br>') : C.home.x[0]}` : k === 'tre' ? `<b>${C.tre.n}</b><br>${C.tre.x}` : k === 'dream' ? C.dream : ''; };
+const kzVal = (c, k) => { const C = KZ_CH[c]; return k === 'me' ? C.chara : k === 'like' ? C.like : k === 'skill' ? `とくい：${C.good}<br>にがて：${C.weak}` : k === 'home' ? `<b>${C.home.name}</b><br>${C.home.by ? C.home.x.join('<br>') : C.home.x[0]}` : k === 'tre' ? `<b>${C.tre.n}</b><br>${C.tre.fin && kzFin() ? C.tre.fin : C.tre.x}` : k === 'dream' ? C.dream : ''; };
 function kzProf(c) {
   if (!KZ_CH[c]) return kzBook(); kzStop();
   const C = KZ_CH[c];
@@ -138,6 +138,7 @@ function kzResult(r) {
     ${says.map(([c, t]) => `<div class="kz-line"><b>${KZ_CH[c].n}</b>「${t}」</div>`).join('')}
     <div class="kz-gain">なかよし ＋${r.add}</div>${kzMeter(r.n)}
     ${r.cards.length ? `<div class="kz-new"><b>あたらしく わかった こと！</b>${r.cards.map(([c, k]) => `<button data-act="${k[0] === 'p' ? 'kzRead' : 'kzProf'}" data-arg="${k[0] === 'p' ? `${c}|${k}` : c}">${KZ_CH[c].n}の「${KZ_CARDS.find(x => x[0] === k)[2]}」</button>`).join('')}</div>` : ''}
+    ${r.m ? kzMystNote(r.m) : ''}${r.cards.some(([, k]) => k === 'dream') ? `<div class="kz-hint">✉️ ふうとうの かけらを みつけたよ！（${kzPieces()}まい）</div>${kzMystBtn()}` : ''}
     ${rd ? `<button class="kz-ready" data-act="kzTalk" data-arg="${nx.id}">💜 キズナトーク「${nx.t}」が みられるよ！</button>` : ''}
     <div class="btns"><button class="big gray" data-act="kzClose">とじる</button><button class="big sub" data-act="kzWith" data-arg="${r.a}|${r.b}">🤝 つづける</button></div>`);
   kzWide();
@@ -156,6 +157,7 @@ const KZ_SEA = '<rect width="320" height="200" fill="#cfeeff"/><circle cx="262" 
 const kzBg = b => b === 'sea' ? KZ_SEA : (BK_BG[b] || BK_BG.park)();
 let kzT = null;
 function kzTalkOpen(id) {
+  if (/^myst-/.test(id)) return kzMystOpen(id);
   const t = KZ_TALK[id]; if (!t) return; if (!kzSeen(id) && !kzTalkReady(t) && !ADMIN()) return kzTalkInfo(id);
   kzT = { t, q: t.lines.slice(), i: 0, ch: [] }; kzTalkDraw();
 }
@@ -174,7 +176,8 @@ function kzTalkDraw() {
 function kzNext() {
   if (!kzT) return; if (kzT.q[kzT.i].ask) return;
   if (kzT.i + 1 < kzT.q.length) { kzT.i++; beep(700, .02); return kzTalkDraw(); }
-  kzStop(); const { t, ch } = kzT, r = kzTalkDone(t.id, ch); kzT = null;
+  kzStop(); const { t, ch } = kzT, r = t.myst ? kzMystDone(t.id, ch, t.pair[1]) : kzTalkDone(t.id, ch); kzT = null;
+  if (r && t.myst) return kzMystResult(r);
   if (r) return kzResult(r);
   showPop(`<div class="srlabel">💜 おしまい</div><h3>${t.t}</h3><p class="muted">ちがう ほうを えらぶと、べつの おはなしも きけるよ</p><div class="btns"><button class="big gray" data-act="kzClose">とじる</button><button class="big sub" data-act="kzTalk" data-arg="${t.id}">もういちど</button></div>`);
 }
@@ -184,6 +187,59 @@ function kzPrev() {
   if (!kzT || !kzT.i) return; const B = kzT.back;
   if (B && kzT.i === B.i) { kzT.q = [...kzT.q.slice(0, B.i), B.L, ...kzT.q.slice(B.i + B.n)]; kzT.back = null; } else kzT.i--;
   kzTalkDraw();
+}
+
+/* ---------- なぞとき ノート「ぎんいろの ふうとう」（docs/kizuna-spec.md §8・§18）---------- */
+const KZ_ENV = on => `<svg viewBox="0 0 40 28" aria-hidden="true"><rect x="2" y="2" width="36" height="24" rx="4" fill="${on ? '#e4e9f2' : '#f3f1f5'}" stroke="${on ? '#8a96b0' : '#d8d4dc'}" stroke-width="2.5"/><path d="M4 5 L20 16 L36 5" fill="none" stroke="${on ? '#8a96b0' : '#d8d4dc'}" stroke-width="2.5" stroke-linejoin="round"/>${on ? '<path d="M27 25 q-3 -5 0 -6 q-2 -6 1 -6 q2 1 2 5 q1 -4 3 -4 q2 1 -1 6 q3 2 0 5z" fill="#ff9fb8"/>' : ''}</svg>`;
+const kzMystNews = () => { const nx = kzMystNext(); return (nx && nx.ready) || kzPosts() > (S.kizuna.myst || 0); };
+const kzMystBtn = () => kzMystNews() ? '<button class="kz-ready mail" data-act="kzMyst">🔎 ぎんいろの ふうとうの なぞが すすむよ！</button>' : `<button class="big sub kz-in" data-act="kzMyst">🔎 ぎんいろの ふうとう（かけら ${kzPieces()}まい）</button>`;
+const kzMystNote = m => `<div class="kz-new"><b>🔎 わかった こと</b>${m.note}</div>`;
+// ホーホが まだ いない ときは、ポンが いっしょに なぞを とく（4ばんめの ことば）
+function kzMystTalk(m) {
+  const pon = m.who === 'c_owl' && !kzHas('c_owl'), b = pon ? 'mob_tanuki' : m.who, L = l => pon && l[0] === 'c_owl' ? [b, l[1], l[3]] : l;
+  return { id: m.id, myst: true, pair: ['c_moko', b], bg: m.bg, t: m.t, lines: m.lines.map(l => l.ask ? { ask: l.ask, to: l.to.map(x => x.map(L)) } : L(l)) };
+}
+function kzMystOpen(id) {
+  const m = KZ_MYST.find(x => x.id === id), nx = kzMystNext(); if (!m || (!kzSeen(id) && !(nx && nx.ready && nx.m === m) && !ADMIN())) return kzMyst();
+  const t = kzMystTalk(m); kzT = { t, q: t.lines.slice(), i: 0, ch: [] }; kzTalkDraw();
+}
+function kzMystResult(r) {
+  if (kzFin() && r.m === KZ_MYST[KZ_MYST.length - 1]) return kzFinShow(0);
+  const nx = kzMystNext(); beep(784, .06);
+  showPop(`<div class="srlabel">🔎 なぞが すすんだよ</div><div class="kz-two">${kzPic('c_moko', 'happy', 'hop')}${kzPic(r.b, 'happy', 'hop')}</div>${kzMystNote(r.m)}${kzGainLine(r)}
+    ${r.cards.length ? `<div class="kz-new"><b>あたらしく わかった こと！</b>${r.cards.map(([c, k]) => `<button data-act="kzProf" data-arg="${c}">${KZ_CH[c].n}の「${KZ_CARDS.find(x => x[0] === k)[2]}」</button>`).join('')}</div>` : ''}
+    ${nx ? kzMystHow(nx) : ''}<div class="btns"><button class="big gray" data-act="kzClose">とじる</button><button class="big sub" data-act="kzMyst">🔎 ノート</button></div>`); kzWide();
+}
+// さいごの はなしの あと：モコへの ふうとう → そよの てがみ → ごほうび
+function kzFinShow(i) {
+  i = +i; const F = KZ_FIN[i]; kzStop();
+  if (F) {
+    showPop(`<div class="srlabel">✉️ ${F.h}</div>${i ? '' : `<div class="kz-env silver">${KZ_ENV(true)}</div>`}<div class="kz-paper">${F.x.map(t => `<p>${t}</p>`).join('')}<p class="r">${F.r}</p></div><div class="btns"><button class="big" data-act="kzFinGo" data-arg="${i + 1}">つぎへ</button></div>`);
+    kzWide(); return kzSay(F.x.join(' '));
+  }
+  beep(523); setTimeout(() => beep(784), 120); setTimeout(() => beep(1047, .15), 240);
+  showPop(`<div class="srlabel">🌟 なぞが とけた！</div><div class="kz-two up">${kzPic('c_moko', 'happy', 'hop')}${kzPic('mob_robo', 'happy', 'hop')}</div><div class="kz-line"><b>モコ</b>「ぼくは、みんなを まって いる ひとだったんだね。……うん、あかりは ずっと つけて おくよ！」</div>
+    <div class="kz-new"><b>🎁 ごほうび</b><p>👜 きせかえ「${ITEM.a_postbag.name}」</p><p>📮 まちの「ぎんいろの ポスト」</p><p>🤖 ド・ロボーが まちに すむよ</p></div>
+    <div class="btns"><button class="big gray" data-act="kzClose">とじる</button><button class="big sub" data-act="kzMyst">🔎 ノート</button></div>`); kzWide();
+}
+// つぎに すすむには：なにを・あと いくつ・いく
+function kzMystHow(nx) {
+  if (nx.ready) return `<button class="kz-ready" data-act="kzTalk" data-arg="${nx.m.id}">🔎「${nx.m.t}」を みる</button>`;
+  if (nx.trip) return `<div class="kz-card next lock"><b>🔒 つぎの はなし</b><span>👉 モコと いっしょに とっとりへ りょこうしよう</span><div class="kz-prog">${kzBar(0, 1)}<small>あと 1</small><button class="kz-go" data-act="kzTrip" data-arg="c_moko|${(kzFriends('c_moko')[0] || { id: 'mob_tanuki' }).id}">いく</button></div></div>`;
+  return kzPieceHow(nx.m.need, 'つぎの はなし');
+}
+function kzPieceHow(need, name) {
+  const n = kzPieces(), near = kzMine().filter(c => !(S.kizuna.open[c] || {}).dream && !kzSoon(c, 'dream')).map(c => [c, KZ_CARDS.filter(([k]) => k === 'me' || (S.kizuna.open[c] || {})[k]).length]).sort((a, b) => b[1] - a[1])[0];
+  return `<div class="kz-card next lock"><b>🔒 ${name}</b><span>👉 ふうとうの かけらを ${need}まい あつめよう。${near ? `いちばん ちかいのは ${KZ_CH[near[0]].n}（カード ${near[1]} / ${KZ_CARDS.length}）` : 'あたらしい なかまに あいに いこう'}</span><div class="kz-prog">${kzBar(n, need)}<small>あと ${need - n}</small><button class="kz-go" data-act="${near ? 'kzProf' : 'kzBook'}" data-arg="${near ? near[0] : ''}">いく</button></div></div>`;
+}
+function kzMyst() {
+  kzStop(); kzFresh(); const n = kzPieces(), nx = kzMystNext(), P = kzPosts(), old = S.kizuna.myst || 0, fin = kzFin(), last = KZ_MYST[KZ_MYST.length - 1].need;
+  showPop(`<h3>🔎 ぎんいろの ふうとう</h3><p class="muted">なかまたちが もって いる、なまえの ない ふうとう。だれが だしたのかな？<br>だれかの プロフィールを「ゆめ」まで ぜんぶ ひらくと、かけらが 1まい みつかるよ</p>
+    <div class="kz-pieces" role="img" aria-label="かけら ${n}まい">${KZ_CHARS.map((c, i) => KZ_ENV(i < n)).join('')}</div>
+    <div class="kz-cards">${KZ_MYST.map((m, i) => kzSeen(m.id) || ADMIN() ? `<div class="kz-card on"><b>${i + 1}「${m.t}」</b><button class="kz-go" data-act="kzTalk" data-arg="${m.id}">みる</button>${kzSeen(m.id) ? `<span>${m.note}</span>` : ''}</div>` : '').join('')}${nx ? kzMystHow(nx) : `<div class="kz-card on"><b>✉️ モコへの ふうとう</b><button class="kz-go" data-act="kzFinGo" data-arg="0">よむ</button></div>`}</div>
+    ${fin ? `<h4>📮 そよからの えはがき</h4><div class="kz-cards">${KZ_POST.slice(0, P).map((x, i) => `<div class="kz-card on"><b>${x.i} ${x.at}${i >= old ? '<i>NEW</i>' : ''}</b><span>${x.x}</span></div>`).join('')}${P < KZ_POST.length ? kzPieceHow(last + P + 1, 'つぎの えはがき') : ''}</div>` : ''}
+    <div class="btns"><button class="big gray" data-act="kzBook">ずかんへ</button></div>`);
+  kzWide(); if (P > old) { S.kizuna.myst = P; save(); }
 }
 
 /* ---------- りょこう：ちずの へやへ（#kz=A|B）---------- */
@@ -298,6 +354,7 @@ Object.assign(ACT, {
   kzMail: () => kzMail(), kzMailOk: id => kzResult(kzReply(+id)), kzMailOld: id => { const l = S.kizuna.letters.find(x => x.id === +id); if (l) kzMailView(l, false); },
   kzGoTo: u => kzTo(u), kzBookGo: () => { if (KZ_TOWN || KZ_MAP) kzTo('index.html#ehon'); else bookOpen(); },
   kzReq: c => kzReq(c), kzReqOk: id => kzResult(kzReqDone(id)), kzReqTown: () => kzTo('machi/index.html#kzreq'), kzBuild: () => { ACT.kzClose(); if (window.kzGoBuild) kzGoBuild(); }, kzNewsGo: () => { if (KZ_TOWN || KZ_MAP) kzTo('index.html#shinbun'); else shinbunOpen(); },
+  kzMyst: () => kzMyst(), kzFinGo: i => { if (kzFin()) kzFinShow(i); },
   kzMap: c => kzMap(c), kzPair: a => kzPair(a),
   kzTown: () => { const b = document.getElementById('bFriends'); if (b) b.click(); }, kzBook: () => kzBook(), kzProf: c => kzProf(c), kzRead: a => kzRead(a), kzReadSay: () => kzReading && kzSay(kzReading.x.join(' ')),
   kzWith: a => { const [x, y] = String(a || '').split('|'); kzWith(x, y); }, kzWithBack: () => kzWithDraw(), kzSlot: s => { kzW.slot = s; kzWithDraw(); }, kzPick: id => kzPick(id),
