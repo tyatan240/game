@@ -146,7 +146,7 @@ function draw(dt) {
   // えらんで いる もの
   if (X.sel) {
     const inst = sess.wsObj.inst(X.sel), d = inst && lab.instruments[inst.instrumentId];
-    if (d) {
+    if (d && !d.noSel) {
       const q = poseOf(inst), p = V.toPx(q.x, q.y), k = V.s / 1000, oy = (d.shape.oy || 0) * k;
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(q.a); ctx.setLineDash([6, 5]); ctx.strokeStyle = '#ff5fa0'; ctx.lineWidth = 2.5;
       if (d.shape.type === 'circle') { circle(ctx, 0, 0, d.shape.r * k + 6); ctx.stroke(); } else { rr(ctx, -d.shape.w * k / 2 - 6, oy - d.shape.h * k / 2 - 6, d.shape.w * k + 12, d.shape.h * k + 12, 8); ctx.stroke(); }
@@ -251,7 +251,7 @@ function up(e) {
   const inst = X.sess.wsObj.inst(D.id);
   if (D.mode === 'move' && X.sim.realtime) X.sim.endDrag(D.id);
   if (D.mode === 'move' && D.started && inst && !X.sim.realtime && X.sim.drop) X.sim.drop(inst);   // おいた ところ で おちる・くっつく（からくり）
-  if (!D.started && inst && performance.now() - D.t0 < 450 && X.sim.onTap) { if (X.sim.onTap(inst)) { sfx('click'); Learn.note('changes'); renderInsp(); ctrl(); } }
+  if (!D.started && inst && performance.now() - D.t0 < 450 && X.sim.onTap) { if (X.sim.onTap(inst, X.V.toM(p.x, p.y))) { sfx('click'); Learn.note('changes'); renderInsp(); ctrl(); } }
   if (D.started) { ctrl(); renderInsp(); }
 }
 function connect(a, b) {

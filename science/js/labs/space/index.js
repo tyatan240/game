@@ -1,13 +1,15 @@
-/* うちゅう の けんきゅうしつ（1かいめ）：ひる と よる（じてん）・つき の かたち・きせつ（こうてん と ちじく の かたむき）。
+/* うちゅう の けんきゅうしつ：ひる と よる（じてん）・つき の かたち・きせつ（こうてん と ちじく の かたむき）。たいようけい・ジャンプ・えいせい は more.js。
    もけい（earth・moon・season）を 1つ だけ おいて、ゆび で まわす／「じかん」で すすめる。みぎ の まど に「にほん から みた そら」を だす。
    ほぞん する のは もけい の いち だけ：earth.state.h（にほん の じかん 0〜24）・moon.state.th（たいよう から の かくど 0〜360）・season.state.l（しゅんぶん から の かくど 0〜360） */
 import { INST, DESK, EARTH, MOON, SEASON, LON_BR } from './instruments.js';
 import { RAD, TILT, LON_JP, norm360, declination, noonAlt, dayHours, sunAt, moonLit, drawMoon, drawSun, drawGlobe, globeView } from './globe.js';
+import { MORE, PLANETS, WORLDS } from './more.js';
 import { rr } from '../../core/draw.js';
 
-const POS = { earth: EARTH, moon: MOON, season: SEASON }, KEY = { earth: 'h', moon: 'th', season: 'l' }, FULL = { earth: 24, moon: 360, season: 360 }, DEF = { earth: 12, moon: 60, season: 0 };
+const MID = { x: DESK.w / 2, y: DESK.h / 2 }, POS = { earth: EARTH, moon: MOON, season: SEASON, solar: MID, jump: MID, sat: MID }, KEY = { earth: 'h', moon: 'th', season: 'l' }, FULL = { earth: 24, moon: 360, season: 360 }, DEF = { earth: 12, moon: 60, season: 0 };
 const GO = { earth: 10, moon: 14, season: 16 };   // 「じかん」で 1しゅう する びょう
 const I = (instrumentId, v, parameters = {}) => ({ instanceId: 'm', instrumentId, position: { x: POS[instrumentId].x, y: POS[instrumentId].y }, rotation: 0, parameters, state: { [KEY[instrumentId]]: v } });
+const J = (instrumentId, state = {}) => ({ instanceId: 'm', instrumentId, position: { ...MID }, rotation: 0, parameters: {}, state: { ...MORE[instrumentId].start, ...state } });
 const HOLD = 0.25;
 
 /* ---------- なんじ・つき の なまえ・きせつ ---------- */
@@ -22,7 +24,7 @@ const hm = x => { const n = Math.round(x * 2) / 2; return `${Math.floor(n)}じ�
 
 /* ---------- シミュレーション ---------- */
 function createSim(sess) {
-  const sim = { realtime: false, live: true, go: false, still: 0, acc: 0, cls: null, cT: 0 };
+  const sim = { realtime: false, live: true, go: false, still: 0, acc: 0, cls: null, cT: 0, mem: {}, t: 0 };
   const list = () => sess.ws.instances, cur = () => list()[list().length - 1] || null, val = m => { const v = m.state[KEY[m.instrumentId]]; return Number.isFinite(v) ? v : DEF[m.instrumentId]; };
   sim.model = cur;
   const clsOf = m => m.instrumentId === 'earth' ? dayPart(val(m)) : m.instrumentId === 'moon' ? phase(val(m)) : season(val(m));
@@ -38,11 +40,14 @@ function createSim(sess) {
   }
   // ゆび の ばしょ → すすみぐあい
   function angOf(m, x, y) { const P = POS[m.instrumentId], ry = m.instrumentId === 'season' ? SEASON.ry / SEASON.rx : 1; return Math.atan2(-(y - P.y) / ry, x - P.x) / RAD - 180; }   // ひだり（たいよう／なつ の いち）から はんとけい まわり
+  const mmP = p => ({ x: p.x * 1000, y: p.y * 1000 });
   sim.dragTo = (m, x, y, w) => {
+    const M = MORE[m.instrumentId]; if (M) { const q = mmP(w || { x, y }); sim.dragging = m.instanceId; sim.still = 0; if (!grab) grab = M.grab(m, q, sim, sess); M.drag(m, q, grab, sim, sess); return; }
     const p = w || { x, y }, k = m.instrumentId, a = angOf(m, p.x, p.y); sim.dragging = m.instanceId;
     if (k === 'earth') { if (!grab) grab = { a, v: val(m) }; put(m, grab.v + (a - grab.a) / 15); }
     else put(m, k === 'moon' ? a : a + 90);
   };
+  sim.onTap = (m, w) => { const M = MORE[m.instrumentId]; return M ? M.tap(m, mmP(w || MID), sim, sess) : false; };
   sim.drop = m => {
     grab = null; sim.dragging = null;
     if (list().length > 1) {   // もけい は いちど に 1つ：あたらしい もの に とりかえる
@@ -53,13 +58,14 @@ function createSim(sess) {
     sim.update('drop');
   };
   sim.pose = m => {
-    const k = m.instrumentId, P = POS[k]; if (k === 'earth') return { x: P.x, y: P.y, a: 0 };
+    const k = m.instrumentId, P = POS[k]; if (k === 'earth' || MORE[k]) return { x: P.x, y: P.y, a: 0 };
     const a = (180 + val(m) - (k === 'season' ? 90 : 0)) * RAD; return k === 'moon' ? { x: P.x + Math.cos(a) * P.orbit / 1000, y: P.y - Math.sin(a) * P.orbit / 1000, a: 0 } : { x: P.x + Math.cos(a) * P.rx / 1000, y: P.y - Math.sin(a) * P.ry / 1000, a: 0 };
   };
-  sim.update = () => { for (const m of list()) { const P = POS[m.instrumentId]; if (P) { m.position.x = P.x; m.position.y = P.y; } } const m = cur(), id = m && m.instrumentId; if (id !== lastId) { lastId = id; sim.acc = 0; sim.cls = null; } };
-  sim.reset = () => { sim.still = 0; sim.acc = 0; sim.cls = null; grab = null; sim.dragging = null; sim.update(); };
+  sim.update = () => { for (const m of list()) { const P = POS[m.instrumentId]; if (P) { m.position.x = P.x; m.position.y = P.y; } } const m = cur(), id = m && m.instrumentId; if (id !== lastId) { lastId = id; sim.mem = {}; sim.acc = 0; sim.cls = null; } };
+  sim.reset = () => { sim.mem = {}; sim.still = 0; sim.acc = 0; sim.cls = null; grab = null; sim.dragging = null; sim.update(); };
   sim.tick = dt => {
-    const m = cur(); if (!m || !KEY[m.instrumentId]) return; const k = m.instrumentId;
+    const m = cur(), M = m && MORE[m.instrumentId]; if (M) { sim.t += dt; sim.still = sim.go || sim.dragging ? 0 : sim.still + dt; M.tick(m, dt, sim, sess); return; }
+    if (!m || !KEY[m.instrumentId]) return; const k = m.instrumentId;
     if (sim.go && !sim.dragging) put(m, val(m) + dt * FULL[k] / GO[k]);
     sim.still = sim.go || sim.dragging ? 0 : sim.still + dt;
     const c = clsOf(m); if (c !== sim.cls) { sim.cls = c; sim.cT = 0; } sim.cT += dt;
@@ -68,7 +74,7 @@ function createSim(sess) {
     else if (k === 'moon') sess.emit({ t: 'phase', p: c, lit: moonLit(val(m)), key: 'phase_' + c });
     else sess.emit({ t: 'part', p: c, key: 'part_' + c });
   };
-  sim.res = () => { const m = cur(); if (!m) return {}; const v = val(m), dec = declination(v, tiltOf(m)); return { k: m.instrumentId, v, cls: clsOf(m), still: sim.still, ...(m.instrumentId === 'season' ? { alt: noonAlt(dec), day: dayHours(dec) } : m.instrumentId === 'moon' ? { lit: moonLit(v) } : { sun: sunAt(v, 0).alt }) }; };
+  sim.res = () => { const m = cur(); if (!m) return {}; const M = MORE[m.instrumentId]; if (M) return { k: m.instrumentId, still: sim.still, ...M.res(m, sim) }; const v = val(m), dec = declination(v, tiltOf(m)); return { k: m.instrumentId, v, cls: clsOf(m), still: sim.still, ...(m.instrumentId === 'season' ? { alt: noonAlt(dec), day: dayHours(dec) } : m.instrumentId === 'moon' ? { lit: moonLit(v) } : { sun: sunAt(v, 0).alt }) }; };
 
   /* ----- え（たんい は mm）----- */
   const mm = (ctx, V, f) => { const o = V.toPx(0, 0); ctx.save(); ctx.translate(o.x, o.y); ctx.scale(V.s / 1000, V.s / 1000); f(); ctx.restore(); };
@@ -95,7 +101,7 @@ function createSim(sess) {
     if (!m) tx(ctx, 'もけい を 1つ えらんで ね', W / 2, H / 2, 18, '#fff');
     ctx.restore();
   });
-  sim.drawOver = (ctx, V, opt) => { sim.go = !!(opt && opt.go); const m = cur(); if (!m || !KEY[m.instrumentId]) return; mm(ctx, V, () => {
+  sim.drawOver = (ctx, V, opt) => { sim.go = !!(opt && opt.go); const m = cur(); if (!m) return; const M = MORE[m.instrumentId]; if (M) { mm(ctx, V, () => M.draw(ctx, m, sim, HP, opt && opt.adv)); return; } if (!KEY[m.instrumentId]) return; mm(ctx, V, () => {
     const x = 292, y = 44, w = 140, h = 232, v = val(m), k = m.instrumentId;
     tx(ctx, k === 'moon' ? 'ちきゅう から みた つき' : k === 'season' ? 'にほん の おひる の そら' : 'にほん の そら', x + w / 2, y - 14, 12, '#fff');
     ctx.save(); rr(ctx, x, y, w, h, 12); ctx.save(); ctx.clip();
@@ -111,6 +117,8 @@ function createSim(sess) {
     if (q !== ik) { ik = q; img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(charSVG(S.equip, 'happy').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240" ')); }
     if (img.complete && img.naturalWidth) ctx.drawImage(img, x - h * 5 / 12, y - h, h * 5 / 6, h);
   }
+  const win = (ctx, title, f) => { const x = 292, y = 44, w = 140, h = 232; tx(ctx, title, x + w / 2, y - 14, 12, '#fff'); ctx.save(); rr(ctx, x, y, w, h, 12); ctx.save(); ctx.clip(); f(x, y, w, h); ctx.restore(); rr(ctx, x, y, w, h, 12); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore(); };
+  const HP = { tx, stars, cap, moko, rr, win };
   const home = (ctx, x, y, night) => { ctx.fillStyle = '#fff6e4'; ctx.fillRect(x - 16, y - 20, 32, 20); ctx.fillStyle = '#ff8a8a'; ctx.beginPath(); ctx.moveTo(x - 21, y - 20); ctx.lineTo(x, y - 36); ctx.lineTo(x + 21, y - 20); ctx.fill(); ctx.fillStyle = night ? '#ffe066' : '#9ad8ff'; ctx.fillRect(x - 6, y - 15, 12, 10); };
   function skyWin(ctx, x, y, w, h, v) {
     const s = sunAt(v, 0), gy = y + 150, up = Math.max(-1, Math.min(1, s.alt / 16)), top = up > 0 ? mix('#5a6ab8', '#58b4f8', up) : mix('#5a6ab8', '#10143c', -up), bot = up > 0 ? mix('#ffb070', '#c8ecff', up) : mix('#ffb070', '#28305c', Math.min(1, -up * 1.3));
@@ -145,6 +153,7 @@ function createSim(sess) {
 
   /* ----- インスペクタ ----- */
   sim.info = (m, adv) => {
+    const M = MORE[m.instrumentId]; if (M) return M.info(m, sim, adv);
     const v = val(m), k = m.instrumentId;
     if (k === 'earth') return `にほん は ${PART[dayPart(v)]}、ブラジル は ${PART[dayPart((v + (LON_BR - LON_JP) / 15 + 24) % 24)]}${adv ? `（たいよう の たかさ ${Math.round(sunAt(v, 0).alt)}°）` : ''}。ゆび で まわせる よ`;
     if (k === 'moon') return `いま は ${PHASE[phase(v)]}${adv ? `（ひかって みえる ところ ${Math.round(moonLit(v) * 100)}%）` : ''}。ゆび で うごかせる よ`;
@@ -156,6 +165,7 @@ function createSim(sess) {
 
 /* ---------- じょうけん ---------- */
 const has = (sess, f) => sess.obs.some(f), part = (s, p) => has(s, o => o.t === 'part' && o.p === p), ph = (s, ...p) => has(s, o => o.t === 'phase' && p.includes(o.p)), sea = (s, n) => has(s, o => o.t === 'season' && o.tilt && o.s === n), turn = (s, m) => has(s, o => o.t === 'turn' && o.m === m);
+const pl = (s, id) => has(s, o => o.t === 'planet' && o.p === id), nPl = s => s.obs.filter(o => o.t === 'planet').length, sat = (s, r) => has(s, o => o.t === 'sat' && o.r === r);
 // ミッション：とめて（ゆび を はなして）すこし まった とき に きまる
 const held = (sess, k, f) => { const r = sess.sim ? sess.sim.res() : {}; return r.k === k && r.still > 0.6 && f(r); };
 const cnt = (l, a, b) => l.filter(Boolean).length === l.length ? a : b;
@@ -169,6 +179,15 @@ const conditions = {
   crescent: s => { const ok = held(s, 'moon', r => r.cls === 'cres'); return { done: ok, text: ok ? 'みかづき だ！' : 'みぎ が ほそく ひかる ばしょ を さがそう' }; },
   summer: s => { const ok = held(s, 'season', r => r.cls === 'natsu' && r.alt > 74); return { done: ok, text: ok ? 'なつ が きた！' : 'たいよう が いちばん たかく なる ばしょ を さがそう' }; },
 };
+
+Object.assign(conditions, {
+  planets8: s => { const n = nPl(s); return { done: n === 8, text: n === 8 ? '8つ ぜんぶ みつけた！' : `わくせい を タップ しよう ${n} / 8` }; },
+  jump: s => { const ok = has(s, o => o.t === 'jump'); return { done: ok, text: ok ? 'つき が いちばん たかい！' : 'タップ して いっせい に ジャンプ！' }; },
+  orbit: s => { const ok = sat(s, 'orbit'); return { done: ok, text: ok ? 'えいせい が 1しゅう した！' : sat(s, 'fall') ? 'おちた！ もっと はやく して みよう' : sat(s, 'away') ? 'とんで いった！ すこし おそく して みよう' : 'はやさ を きめて「とばす」を タップ' }; },
+  biggest: s => { const ok = held(s, 'solar', r => r.sel === 'jupiter'); return { done: ok, text: ok ? 'もくせい が いちばん おおきい！' : 'いちばん おおきい わくせい を タップ しよう' }; },
+  ringed: s => { const ok = held(s, 'solar', r => r.sel === 'saturn'); return { done: ok, text: ok ? 'おおきな わ の ある どせい！' : 'おおきな わ の ある わくせい を タップ しよう' }; },
+  away: s => { const ok = sat(s, 'away'); return { done: ok, text: ok ? 'うちゅう の かなた へ！' : sat(s, 'orbit') ? 'まわった！ もっと はやく したら…？' : 'ちきゅう に もどって こない はやさ は？' }; },
+});
 
 /* ---------- はっけん ---------- */
 const discoveries = [
@@ -196,6 +215,27 @@ const discoveries = [
   { id: 's_year', labId: 'space', title: 'ちきゅう が たいよう を 1しゅう する と 1ねん', instruments: ['season'], missions: [],
     cond: s => turn(s, 'season') && ['haru', 'natsu', 'aki', 'fuyu'].every(x => sea(s, x)), result: () => ['ちきゅう が 1しゅう する あいだ に、はる・なつ・あき・ふゆ が きた'],
     kid: 'ちきゅう は くるくる まわり ながら、1ねん かけて たいよう の まわり を 1しゅう して いる よ。だから きせつ が じゅんばん に くる んだ。', adv: '地球の公転周期は約365.24日。余りの約4分の1日を、うるう年で調整する。' },
+  { id: 's_planets', labId: 'space', title: 'たいよう の まわり に 8つ の わくせい', instruments: ['solar'], missions: ['SM07'],
+    cond: s => nPl(s) === 8, result: () => ['すいせい・きんせい・ちきゅう・かせい・もくせい・どせい・てんのうせい・かいおうせい'],
+    kid: 'ちきゅう は、たいよう の まわり を まわる 8つ の わくせい の ひとつ。たいよう から 3ばんめ だよ。', adv: '太陽系の惑星は8つ。覚え方は「水金地火木土天海」。冥王星は2006年から準惑星に分類されている。' },
+  { id: 's_big', labId: 'space', title: 'いちばん おおきい わくせい は もくせい', instruments: ['solar'], missions: ['SM06'],
+    cond: s => pl(s, 'jupiter') && pl(s, 'earth'), result: () => ['もくせい の はば は、ちきゅう を 11こ ならべた くらい'],
+    kid: 'もくせい は とても おおきい！ でも、ガス で できて いる ので、じめん が ない んだ。', adv: '木星の直径は地球の約11倍、重さは約318倍。水素とヘリウムが主な成分のガス惑星。' },
+  { id: 's_fast', labId: 'space', title: 'たいよう に ちかい わくせい ほど はやく まわる', instruments: ['solar'], missions: [],
+    cond: s => has(s, o => o.t === 'years'), result: () => ['ちきゅう が 1しゅう する あいだ に、すいせい は 4しゅう した', 'かいおうせい は ほとんど うごかなかった'],
+    kid: 'すいせい は 88にち で たいよう を 1しゅう。いちばん とおい かいおうせい は 165ねん も かかる よ。', adv: '太陽から遠いほど重力が弱く、道のりも長い。公転周期の2乗は距離の3乗に比例する（ケプラーの第3法則）。' },
+  { id: 's_jump', labId: 'space', title: 'つき では たかく とべる', instruments: ['jump'], missions: [],
+    cond: s => has(s, o => o.t === 'jump' && o.h.moon > o.h.earth && o.h.earth > o.h.jupiter), result: s => { const h = s.obs.find(o => o.t === 'jump').h; return [`つき：${Math.round(h.moon * 100)} cm`, `ちきゅう：${Math.round(h.earth * 100)} cm`, `もくせい：${Math.round(h.jupiter * 100)} cm`]; },
+    kid: 'ほし が ひっぱる ちから を「じゅうりょく」と いう よ。つき の じゅうりょく は ちきゅう の 6ぶんの1 だから、6ばい たかく とべる んだ。', adv: '同じ速さで跳ぶと、高さは重力加速度に反比例する。体重計の目もりも月では約6分の1になる（質量は変わらない）。' },
+  { id: 's_fall', labId: 'space', title: 'おそい えいせい は ちきゅう に おちる', instruments: ['sat'], missions: [],
+    cond: s => sat(s, 'fall'), result: () => ['はやさ が たりない と、ちきゅう に ひっぱられて おちた'],
+    kid: 'ちきゅう は なんでも じぶん の ほう へ ひっぱって いる。だから りんご も ボール も した に おちる んだ。', adv: '横向きに投げた物も、重力で曲がりながら落ちる。遅いほど近くに落ちる。' },
+  { id: 's_orbit', labId: 'space', title: 'ちょうど いい はやさ だと まわりつづける', instruments: ['sat'], missions: ['SM08'],
+    cond: s => sat(s, 'orbit'), result: () => ['おちる まえ に ちきゅう の まわり を 1しゅう した'],
+    kid: 'えいせい は ずっと ちきゅう に ひっぱられて いる けど、はやく よこ に すすむ ので おちない で まわる よ。つき も おなじ しくみ なんだ。', adv: '地表近くでは秒速約7.9km。落ちながら横へ進み、地球の丸みに沿って回り続ける。月や国際宇宙ステーションも同じ。' },
+  { id: 's_away', labId: 'space', title: 'とても はやい と うちゅう へ とんで いく', instruments: ['sat'], missions: ['SM08'],
+    cond: s => sat(s, 'away'), result: () => ['ちきゅう から とおく はなれて、もどって こなかった'],
+    kid: 'ほか の わくせい を しらべる たんさき は、とても はやい はやさ で ちきゅう を とびだして いく よ。', adv: '地球の重力をふり切る速さは秒速約11.2km（第二宇宙速度。円軌道の速さの√2倍）。' },
 ];
 
 /* ---------- じっけん ---------- */
@@ -227,21 +267,54 @@ const experiments = [
     explain: { kid: 'なつ は たいよう が たかくて ひる が ながい。ふゆ は たいよう が ひくくて ひる が みじかい ね。', adv: '地軸が約23.4°傾いているため。北半球が太陽の方へ傾くと夏になる。「かたむき なし」にすると季節がなくなる。' },
     check: { q: 'ひる が ながい のは どっち？', c: ['なつ', 'ふゆ', 'どちら も おなじ'], a: 0 },
     discoveryIds: ['s_season', 's_year'], rewardStars: 2, next: 'SM05' },
+  { id: 'S04', labId: 'space', title: '8つ の わくせい', icon: '🪐',
+    question: 'たいよう の まわり には どんな ほし が ある の かな？',
+    predict: { q: 'いちばん おおきい わくせい は どれ？', c: ['もくせい', 'ちきゅう', 'すいせい'], result: s => pl(s, 'jupiter') ? 0 : null },
+    setup: () => [J('solar')], palette: [], goal: 'planets8',
+    guide: 'わくせい を タップ しよう。8つ ぜんぶ みつけて ね。',
+    hints: ['みぎ の まど を タップ する と、つぎ の わくせい に かわる よ。', '「じかん」を おす と、みんな が うごきだす よ。', 'おおきさ くらべ も みて みよう。'],
+    explain: { kid: 'たいよう の まわり を 8つ の わくせい が まわって いる ね。おおきさ も いろ も みんな ちがう！', adv: '内側の4つは岩石の惑星、木星と土星はガスの惑星、天王星と海王星は氷の惑星とよばれる。' },
+    check: { q: '8つ の わくせい の まんなか に ある のは？', c: ['たいよう', 'つき', 'ちきゅう'], a: 0 },
+    discoveryIds: ['s_planets', 's_big', 's_fast'], rewardStars: 2, next: 'SM06' },
+  { id: 'S05', labId: 'space', title: 'つき で ジャンプ', icon: '🐰',
+    question: 'つき で ジャンプ したら どう なる の かな？',
+    predict: { q: 'つき で ジャンプ する と、ちきゅう より…', c: ['たかく とべる', 'すこし しか とべない', 'おなじ たかさ'], result: s => { const o = s.obs.find(q => q.t === 'jump'); return o ? (o.h.moon > o.h.earth * 1.1 ? 0 : o.h.moon < o.h.earth * .9 ? 1 : 2) : null; } },
+    setup: () => [J('jump')], locked: ['m'], palette: [], goal: 'jump',
+    guide: 'タップ して、3つ の ほし で いっせい に ジャンプ しよう！',
+    hints: ['え の どこ でも タップ して みよう。', 'ピンク の せん が とんだ たかさ だよ。'],
+    explain: { kid: 'つき では ふわーっ と たかく とべた ね。つき は ひっぱる ちから（じゅうりょく）が よわい から だよ。', adv: '月の重力は地球の約6分の1、木星は約2.5倍。同じ勢いで跳ぶと、高さは重力に反比例する。' },
+    check: { q: 'いちばん たかく とべた のは？', c: ['つき', 'ちきゅう', 'もくせい'], a: 0 },
+    discoveryIds: ['s_jump'], rewardStars: 2 },
+  { id: 'S06', labId: 'space', title: 'えいせい を とばそう', icon: '🛰️',
+    question: 'じんこうえいせい は どうして おちて こない の かな？',
+    predict: { q: 'ちょうど いい はやさ で とばす と？', c: ['ちきゅう を まわる', 'すぐ おちる', 'そら で とまる'], result: s => sat(s, 'orbit') ? 0 : null },
+    setup: () => [J('sat')], palette: [], goal: 'orbit',
+    guide: 'はやさ を きめて「とばす」を タップ。ちきゅう を 1しゅう させよう！',
+    hints: ['すうじ を タップ する と、はやさ が かわる よ。', 'おちて しまう ときは、もっと はやく して みよう。', '4 か 5 で ためして みよう。'],
+    explain: { kid: 'おそい と おちる けど、ちょうど いい はやさ だと、おちない で ちきゅう を ぐるぐる まわる ね！', adv: '衛星は重力で地球へ落ち続けているが、横に速く進むので地面に届かず回り続ける。' },
+    check: { q: 'えいせい が おそすぎる と どう なる？', c: ['ちきゅう に おちる', 'たいよう に いく', 'とまって うく'], a: 0 },
+    discoveryIds: ['s_fall', 's_orbit', 's_away'], rewardStars: 2, next: 'SM08' },
 ];
 
 /* ---------- けんきゅう ミッション ---------- */
-const mis = (id, title, icon, aim, description, setup, goal, hints, kid, adv) => ({ id, labId: 'space', title, icon, aim, rule: 'できたら ゆび を はなす', description, setup, palette: [], goal, hints, explain: { kid, adv }, rewardStars: 3 });
+const mis = (id, title, icon, aim, description, setup, goal, hints, kid, adv, rule = 'できたら ゆび を はなす') => ({ id, labId: 'space', title, icon, aim, rule, description, setup, palette: [], goal, hints, explain: { kid, adv }, rewardStars: 3 });
 const missions = [
   mis('SM01', 'にほん を おひる に しよう', '☀️', 'にほん を おひる の 12じ ごろ に しよう', 'にほん は まよなか。ちきゅう を まわして おひる に しよう。', () => [I('earth', 0)], 'noon', ['おひる は たいよう の ほう を むく よ。', 'にほん の いえ を ひだり（たいよう の ほう）に もって こよう。'], 'にほん が たいよう の ま しょうめん に くる と おひる だね！', '太陽が南中するころが正午。'),
   mis('SM02', 'にほん を まよなか に しよう', '🌃', 'にほん を まよなか に しよう', 'にほん は おひる。みんな が ぐっすり ねむる まよなか に しよう。', () => [I('earth', 12)], 'night', ['よる は ちきゅう の かげ の ほう だよ。', 'にほん の いえ を みぎ（たいよう の はんたい）に もって いこう。'], 'たいよう の ちょうど はんたい を むく と まよなか だね！ そのとき ブラジル は おひる だよ。', '太陽と正反対を向くころが午前0時。'),
   mis('SM03', 'まんげつ を みよう', '🌕', 'まんまる の まんげつ が みえる ように しよう', 'おつきみ を しよう！ まんまる の つき に できる かな？', () => [I('moon', 30)], 'full', ['ひかって いる ところ が ぜんぶ みえる ばしょ は どこ？', 'つき を たいよう の はんたいがわ に うごかそう。'], 'たいよう → ちきゅう → つき と ならぶ と まんげつ だね！', '満月は太陽と反対の方向に見える。'),
   mis('SM04', 'みかづき を さがそう', '🌙', 'みぎ が ほそく ひかる みかづき を みつけよう', 'ゆうがた の にし の そら に みえる、ほそい つき。どこ に うごかす と みえる かな？', () => [I('moon', 180)], 'crescent', ['みかづき は しんげつ の すこし あと だよ。', 'たいよう に ちかい ところ から、すこし だけ した へ うごかして みよう。'], 'しんげつ の あと、すこし すすむ と みかづき だね！', '三日月は新月から約3日後。日没後の西の低い空に見える。右側（太陽の側）が光る。'),
   mis('SM05', 'にほん を なつ に しよう', '🌻', 'たいよう が いちばん たかい なつ に しよう', 'にほん は さむい ふゆ。ちきゅう を うごかして あつい なつ に しよう。', () => [I('season', 285)], 'summer', ['まど の たいよう が たかく なる ばしょ を さがそう。', 'ふゆ の ちょうど はんたいがわ だよ。'], 'たいよう が たかく のぼって、ひる が ながい なつ に なった ね！', '夏至（6月21日ごろ）に太陽の南中高度が最も高く、昼が最も長い。いちばん暑いのは地面や空気が温まる7〜8月。'),
+  mis('SM06', 'いちばん おおきい わくせい', '🟠', 'いちばん おおきい わくせい を みつけよう', '「おおきさ くらべ」で、どれ が いちばん おおきい か しらべよう。', () => [J('solar')], 'biggest', ['まど の「おおきさ くらべ」を みて みよう。', 'しましま もよう の わくせい だよ。'], 'もくせい は ちきゅう を 11こ ならべた くらい おおきい ね！', '木星の直径は約14万km。地球の約11倍。', 'タップ して まど を みる'),
+  mis('SM07', 'わ の ある わくせい', '🪐', 'おおきな わ の ある わくせい を みつけよう', 'ぼうし の つば みたい な わ が ある わくせい は どれ かな？', () => [J('solar', { sel: 0 })], 'ringed', ['たいよう から 6ばんめ の わくせい だよ。'], 'どせい の わ は、こおり の つぶ が たくさん あつまって できて いる よ！', '土星の環は主に氷の粒。幅は広いが厚さは数十mほどしかない。', 'タップ して まど を みる'),
+  mis('SM08', 'うちゅう の かなた へ', '🚀', 'たんさき を ちきゅう から とおく へ とばそう', 'ほか の わくせい を しらべ に いく よ。ちきゅう に もどって こない はやさ を さがそう。', () => [J('sat', { p: 3 })], 'away', ['まわる はやさ より、もっと はやく して みよう。', 'いちばん はやい 6 を ためして みよう。'], 'とても はやく とばす と、ちきゅう の じゅうりょく を ふりきって とおく へ いける ね！', '第二宇宙速度（約11.2km/秒）以上で地球の重力をふり切る。', 'はやさ を きめて とばす'),
 ];
 
 /* ---------- かんさつ ひょう ---------- */
 function observeHTML(sess) {
   const m = sess.sim && sess.sim.model(); if (!m) return ''; const chip = (n, on, b) => `<span class="${on ? 'yes' : ''}"><em>${n}</em><b>${on ? b : '…'}</b></span>`, k = m.instrumentId;
+  if (k === 'solar') return `<div class="obsgrid">${PLANETS.map(p => chip(p.name, pl(sess, p.id), 'みた')).join('')}</div>`;
+  if (k === 'jump') { const o = sess.obs.find(q => q.t === 'jump'); return `<div class="obsgrid">${WORLDS.map(w => chip(w.name, !!o, o ? Math.round(o.h[w.id] * 100) + ' cm' : '')).join('')}</div>`; }
+  if (k === 'sat') return `<div class="obsgrid">${[['おちた', 'fall'], ['まわった', 'orbit'], ['とおく へ', 'away']].map(([n, r]) => chip(n, sat(sess, r), 'みた')).join('')}</div>`;
   const r = k === 'earth' ? Object.keys(PART).map(p => chip(PART[p], part(sess, p), 'みた')) : k === 'moon' ? [['しんげつ', 'new'], ['みかづき', 'cres'], ['はんげつ', 'half', 'half2'], ['まんげつ', 'full']].map(([n, ...p]) => chip(n, ph(sess, ...p), 'みた'))
     : Object.keys(SEAS).map(s => { const o = sess.obs.find(q => q.t === 'season' && q.tilt && q.s === s); return chip(SEAS[s], !!o, s === 'natsu' ? 'たかい' : s === 'fuyu' ? 'ひくい' : 'まんなか'); });
   return `<div class="obsgrid">${r.join('')}</div>`;
@@ -249,6 +322,6 @@ function observeHTML(sess) {
 
 export default {
   id: 'space', name: 'うちゅう の けんきゅうしつ', short: 'うちゅう', color: '#5a5ac8', bg: '#e6e6fa', desk: DESK, deskStyle: 'dark',
-  instruments: INST, palette: ['earth', 'moon', 'season'], experiments, missions, discoveries, conditions, createSim, observeHTML,
+  instruments: INST, palette: ['earth', 'moon', 'season', 'solar', 'jump', 'sat'], experiments, missions, discoveries, conditions, createSim, observeHTML,
   freeTools: [{ id: 'go', short: 'じかん', icon: '⏩' }],
 };

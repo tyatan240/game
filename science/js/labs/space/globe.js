@@ -45,9 +45,15 @@ export function drawGlobe(ctx, R, V, spin, sun, o = {}) {
   disc(ctx, R); const g = ctx.createRadialGradient(-R * .3, -R * .3, R * .1, 0, 0, R); g.addColorStop(0, '#7cc8f8'); g.addColorStop(1, '#3f8fe0'); ctx.fillStyle = g; ctx.fill();
   ctx.save(); disc(ctx, R); ctx.clip();
   LAND.forEach((ring, k) => {
-    let any = false; ctx.beginPath();
-    ring.forEach(([lon, lat], i) => { const p = V.at(lon, lat, spin); if (p.d > 0) any = true; else { const h = Math.hypot(p.x, p.y) || 1; p.x /= h; p.y /= h; } ctx[i ? 'lineTo' : 'moveTo'](p.x * R, p.y * R); });
-    if (!any) return; ctx.closePath(); ctx.fillStyle = k === LAND.length - 1 ? '#f4faff' : '#6cc46a'; ctx.fill();
+    // みえない がわ（d≦0）は、ふち に そって つなぐ
+    const P = ring.map(([lon, lat]) => V.at(lon, lat, spin)), n = P.length, st = P.findIndex((p, i) => p.d > 0 && P[(i + n - 1) % n].d <= 0), all = P.every(p => p.d > 0);
+    if (st < 0 && !all) return;
+    const edge = (a, b) => { const t = a.d / (a.d - b.d); return Math.atan2(a.y + (b.y - a.y) * t, a.x + (b.x - a.x) * t); }, s0 = Math.max(0, st); let out = null;
+    ctx.beginPath(); const go = (x, y) => ctx.lineTo(x * R, y * R), first = all ? null : edge(P[s0], P[(s0 + n - 1) % n]); if (first != null) go(Math.cos(first), Math.sin(first));
+    const arc = to => { let d = to - out; d = Math.atan2(Math.sin(d), Math.cos(d)); for (let k = 0; k <= 12; k++) go(Math.cos(out + d * k / 12), Math.sin(out + d * k / 12)); out = null; };
+    for (let k = 0; k < n; k++) { const p = P[(s0 + k) % n], q = P[(s0 + k + n - 1) % n]; if (p.d > 0) { if (out != null) arc(edge(p, q)); go(p.x, p.y); } else if (q.d > 0) out = edge(q, p); }
+    if (out != null) arc(first);
+    ctx.closePath(); ctx.fillStyle = k === LAND.length - 1 ? '#f4faff' : '#6cc46a'; ctx.fill();
   });
   const s = V.scr(...sun); sidePath(ctx, R * 1.01, s.x, s.y, s.d, false); ctx.fillStyle = 'rgba(12,14,52,.66)'; ctx.fill(); ctx.restore();
   disc(ctx, R); ctx.strokeStyle = o.edge || '#bfe0ff'; ctx.lineWidth = R * .025; ctx.stroke(); ctx.restore();

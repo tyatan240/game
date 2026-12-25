@@ -1,5 +1,6 @@
 /* うちゅう の けんきゅうしつ の どうぐ（もけい 3つ）。いちど に つくえ に おける のは 1つ。かたち は mm。
    earth：きた から みた ちきゅう（まわす）／moon：ちきゅう と つき（つき を うごかす）／season：太陽 と ちきゅう（ちきゅう を うごかす） */
+import { PLANETS, planetArt, satArt } from './more.js';
 import { RAD, LON_JP, TILT, globeView, drawGlobe, drawMoon, drawSun } from './globe.js';
 
 export const DESK = { w: 0.44, h: 0.30 };
@@ -46,10 +47,20 @@ function seasonDraw(ctx, inst, look) {
   ctx.restore();
 }
 
+// つくえ いっぱい の もけい（solar・jump・sat）：え は more.js の draw。ここ は パレット・ずかん よう の え だけ
+const mini = f => (ctx, inst, look) => { if (look && look.thumb) { ctx.scale(8, 8); f(ctx); } };
+const solarT = mini(ctx => { drawSun(ctx, 7); ctx.strokeStyle = '#a0a4d8'; ctx.lineWidth = .8; for (const r of [14, 23]) { ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.stroke(); } ctx.translate(12, 7); planetArt(ctx, PLANETS[2], 3.5); ctx.translate(-28, -23); planetArt(ctx, PLANETS[5], 5); });
+const jumpT = mini(ctx => { ctx.translate(0, 12); drawMoon(ctx, 11, 0, 0, 1); ctx.strokeStyle = '#ff5fa0'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(0, -32); ctx.moveTo(-6, -26); ctx.lineTo(0, -32); ctx.lineTo(6, -26); ctx.stroke(); });
+const satT = mini(ctx => { ctx.save(); ctx.translate(-4, 9); planetArt(ctx, PLANETS[2], 13); ctx.restore(); ctx.translate(9, -13); ctx.rotate(.5); satArt(ctx); });
+const BIG = { shape: { type: 'box', w: 440, h: 300 }, noSel: true };
+
 const D = (id, category, name, r, draw, desc, principle, adv, o = {}) => ({ id, labId: 'space', category, name, shape: { type: 'circle', r }, fixedRot: true, solo: true, mass: 1, mat: 'plastic', poles: [], ports: [], draw, desc, principle, adv, ...o });
 export const INST = {
   earth: D('earth', 'もけい', 'まわる ちきゅう', EARTH.R, earthDraw, 'きた の ほう から みた ちきゅう。ゆび で くるくる まわせる よ。', 'ちきゅう は 1にち に 1かい まわる。たいよう の ひかり が あたる ほう が ひる だよ。', '地球の自転（北極側から見て反時計回り、1日1回転）。もけいは春分・秋分のころ（地軸の傾きは入れていない）。大きさや距離は本当の比率ではない。', { thumbExt: 1.3 }),
   moon: D('moon', 'もけい', 'ちきゅう と つき', MOON.r + 4, moonDraw, 'つき を ゆび で うごかすと、ちきゅう の まわり を まわる よ。', 'つき は じぶん で ひかって いない。たいよう の ひかり が あたった ところ が ひかって みえる よ。', '月の公転（満ち欠けの周期は約29.5日）。月の公転面は約5°傾いているので、満月のたびに地球の影に入る（月食）わけではない。大きさや距離は本当の比率ではない。'),
   season: D('season', 'もけい', 'たいよう と ちきゅう', SEASON.R + 6, seasonDraw, 'ちきゅう を ゆび で うごかすと、たいよう の まわり を まわる よ。', 'ちきゅう は 1ねん かけて たいよう の まわり を 1しゅう する。', '地球の公転（1年）。地軸は公転面に垂直な向きから約23.4°傾いたまま回るので、太陽の高さと昼の長さが変わる。大きさや距離は本当の比率ではない。',
     { params: [{ id: 'tilt', label: 'ちきゅう の かたむき', options: [[1, 'あり'], [0, 'なし']], def: 1, adv: true }] }),
+  solar: D('solar', 'もけい', 'たいようけい', 0, solarT, 'わくせい を タップ すると みぎ の まど に でる よ。ゆび で うごかす と、みんな いっしょ に まわる。', 'たいよう の まわり を、8つ の わくせい が まわって いる。', '太陽系の8惑星。公転周期の比と、右下の「大きさくらべ」（直径の比）は本当の値。左の図の惑星の大きさ・太陽からの距離は、見やすいように変えてある。', BIG),
+  jump: D('jump', 'もけい', 'ほし で ジャンプ', 0, jumpT, 'タップ すると、もくせい・ちきゅう・つき で いっせい に ジャンプ する よ。', 'ほし が もの を ひっぱる ちから を「じゅうりょく」と いう。じゅうりょく が よわい ほど たかく とべる。', '同じ速さで跳んだときの高さ h＝v²÷2g。重力加速度は 木星 24.8・地球 9.8・月 1.62 m/s²（木星は雲の上あたりの値で、立てる地面はない）。', BIG),
+  sat: D('sat', 'もけい', 'じんこうえいせい', 0, satT, 'はやさ を きめて「とばす」を タップ しよう。', 'ちきゅう は えいせい を いつも ひっぱって いる。ちょうど いい はやさ だ と、おちない で まわりつづける。', '地表近くで円軌道になる速さは約7.9km/秒（第一宇宙速度）、地球の重力をふり切る速さは約11.2km/秒（第二宇宙速度）。もけいは高い所から横向きに打ち出す「ニュートンの大砲」で、高さは大げさにしてある。', BIG),
 };
