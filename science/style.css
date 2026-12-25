@@ -50,6 +50,7 @@ body.sci{background:#f3efff;overflow:hidden}
 .dcard.sil .dth{filter:brightness(0) opacity(.18)}
 .dth{display:flex;justify-content:center;gap:4px}.dth img{width:44px;height:44px}
 .dth.big img{width:88px;height:88px}
+.hmain h2 svg{width:32px;height:32px;vertical-align:middle;margin-right:6px}
 .dpage h2{margin-top:8px}.dpage h3{font-size:15px;color:#6a4ac8;margin:14px 0 4px}.dpage p,.dpage li{line-height:1.7}
 .dpage details{background:#f6f2ff;border-radius:12px;padding:8px 12px;margin:10px 0}.dpage summary{font-weight:800;color:#6a4ac8}
 .link{border:0;background:#efe8ff;border-radius:999px;padding:6px 12px;margin:2px;font:inherit;font-weight:800;color:#6a4ac8}
@@ -122,6 +123,7 @@ body.sci{background:#f3efff;overflow:hidden}
   .tool{width:100%}
   .xmsg{max-height:22vh}
   .xinsp{left:auto;right:8px;bottom:auto;top:8px;width:320px}
+  .xinsp.low{left:8px;right:auto;top:auto;bottom:8px;width:230px}
   #xmsg{font-size:16px}
 }
 @media (max-height:520px) and (min-aspect-ratio:1/1){
