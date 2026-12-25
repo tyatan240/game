@@ -407,7 +407,7 @@ function roomNew(kind,own){const k=ROOM_KINDS[kind]||ROOM_KINDS.bed,o=x=>x&&own(
 function defBook(){return{story:0,open:0,last:'',seen:{},rewarded:[]}}
 // モコの キズナ（docs/kizuna-spec.md §11）：p＝ふたりの なかよし度（id を ならべて '|'）、open＝ひらいた プロフィールの カード、cnt＝なにを なんかい したか、
 // talks＝みた キズナトーク、letters＝てがみ [{id,from,to,day,w:[ことばの ばんごう],ans:'へんじを よんだ 日'}]、reqs＝かなえた おねがい {id:時刻}、last＝さいごに えらんだ ふたり、now＝いっしょに しゅくだい中、news＝しんぶんを いっしょに よんだ 日、init＝おなじ いえの ふたりを ともだちから はじめた
-function defKizuna(){return{p:{},open:{},cnt:{},talks:{},last:null,now:null,news:'',init:false,letters:[],reqs:{},myst:0}}
+function defKizuna(){return{p:{},open:{},cnt:{},talks:{},last:null,now:null,news:'',init:false,letters:[],reqs:{},myst:0,pics:{},wear:{}}}
 function defShinbun(){return{start:'',read:{},news:{},quiz:{},star:{},qstar:{},got:[]}}
 // モコの ペット：eggs＝あたためちゅうの たまご、pets＝そだてた ペット、stock＝まだ あげていない ごはん、day＝その日に もらった ごはんの かず
 // home＝おへやに いる ペット（null＝いちばん あたらしい ペット）、love＝なかよし ハート { ペットid:{n,d} }（ぼくじょう。docs/ranch-spec.md）
@@ -448,7 +448,8 @@ function merge(d){
  if(d.kizuna&&typeof d.kizuna==='object'){const K=d.kizuna,Q=s.kizuna,ob=x=>x&&typeof x==='object'&&!Array.isArray(x);for(const k in K)if(!(k in Q))Q[k]=K[k]; // しらない こうもく（あたらしい ばん）も のこす
   if(ob(K.p))for(const k in K.p)if(ob(K.p[k])&&typeof K.p[k].n==='number')Q.p[k]={...K.p[k],c:{...(K.p[k].c||{})}};
   for(const k of ['open','cnt','talks'])if(ob(K[k]))for(const i in K[k])if(ob(K[k][i]))Q[k][i]=K[k][i];
-  if(Array.isArray(K.last)&&K.last.length===2)Q.last=K.last;if(ob(K.now))Q.now=K.now;if(typeof K.news==='string')Q.news=K.news;Q.init=!!K.init;Q.myst=typeof K.myst==='number'?K.myst:0;Q.letters=Array.isArray(K.letters)?K.letters.filter(x=>ob(x)&&Array.isArray(x.w)):[];Q.reqs=ob(K.reqs)?{...K.reqs}:{}}
+  if(Array.isArray(K.last)&&K.last.length===2)Q.last=K.last;if(ob(K.now))Q.now=K.now;if(typeof K.news==='string')Q.news=K.news;Q.init=!!K.init;Q.myst=typeof K.myst==='number'?K.myst:0;Q.letters=Array.isArray(K.letters)?K.letters.filter(x=>ob(x)&&Array.isArray(x.w)):[];Q.reqs=ob(K.reqs)?{...K.reqs}:{};
+  Q.pics={};if(ob(K.pics))for(const k in K.pics)if(ob(K.pics[k])&&typeof K.pics[k].pin==='string'&&ob(K.pics[k].eq))Q.pics[k]=K.pics[k];Q.wear={};if(ob(K.wear))for(const c in K.wear)if(typeof K.wear[c]==='string')Q.wear[c]=K.wear[c]}
  if(d.book&&typeof d.book==='object'){const B=d.book,Q=s.book;for(const k of ['story','open'])if(typeof B[k]==='number')Q[k]=B[k];if(typeof B.last==='string')Q.last=B.last;if(B.seen&&typeof B.seen==='object')Q.seen=B.seen;if(Array.isArray(B.rewarded))Q.rewarded=B.rewarded}
  if(d.pet&&typeof d.pet==='object'){const P=d.pet,Q=s.pet;
   if(Array.isArray(P.eggs))Q.eggs=P.eggs.filter(e=>e&&typeof e.kind==='string');
@@ -740,14 +741,28 @@ Object.assign(CH, {
     blush: '#ff9fb0', cheek: 11, mouthW: true,
   },
 });
+// おそろいの かざり（モコの キズナ：こころの とも の ふたりが つける まるい バッジ。きせかえとは べつ。kizuna/photo.js）。まんなかが 0,0・はんけい 15
+const PINS={
+ star:{name:'ほし',c:'#5a7ad8',d:()=>`<polygon points="${star(0,0,10,4.6)}" fill="#ffe066"/>`},
+ heart:{name:'ハート',c:'#fff',d:()=>`<path d="M0 9 C-14 -1 -8 -10 0 -4 C8 -10 14 -1 0 9Z" fill="#ff5a8a"/>`},
+ clover:{name:'クローバー',c:'#fff6c8',d:()=>`<path d="M0 0 Q1 7 5 10" stroke="#3a9a4a" stroke-width="2.4" fill="none"/><g fill="#4ab85a"><circle cx="-4" cy="-4" r="4.6"/><circle cx="4" cy="-4" r="4.6"/><circle cx="-4" cy="3" r="4.6"/><circle cx="4" cy="3" r="4.6"/></g>`},
+ rainbow:{name:'にじ',c:'#bfe6ff',d:()=>`<g fill="none" stroke-width="2.6"><path d="M-9 5 A9 9 0 0 1 9 5" stroke="#ff6a7a"/><path d="M-6.4 5 A6.4 6.4 0 0 1 6.4 5" stroke="#ffc83a"/><path d="M-3.8 5 A3.8 3.8 0 0 1 3.8 5" stroke="#4ab870"/></g><g fill="#fff"><circle cx="-7.5" cy="6" r="3.4"/><circle cx="7.5" cy="6" r="3.4"/></g>`},
+ moon:{name:'つき',c:'#4a4a8a',d:()=>`<path d="M3 -9 A9 9 0 1 0 8 5 A7.5 7.5 0 0 1 3 -9Z" fill="#ffe680"/>`},
+ flower:{name:'おはな',c:'#d8f3c4',d:()=>`<g fill="#ff8fc0">${[0,1,2,3,4].map(i=>`<circle cx="${(6*Math.sin(i*1.2566)).toFixed(1)}" cy="${(-6*Math.cos(i*1.2566)).toFixed(1)}" r="4.4"/>`).join('')}</g><circle r="3.8" fill="#ffe066"/>`},
+ cherry:{name:'さくらんぼ',c:'#fff0e0',d:()=>`<path d="M-4 4 Q-2 -6 4 -9 Q5 -2 5 4" stroke="#4a9a4a" stroke-width="2" fill="none"/><circle cx="-4.5" cy="5" r="4.6" fill="#f0405a"/><circle cx="5" cy="5" r="4.6" fill="#f0405a"/>`},
+ note:{name:'おんぷ',c:'#ffd6ee',d:()=>`<path d="M-4 6 V-7 L7 -9 V4" stroke="#8a4cc0" stroke-width="2.6" fill="none"/><ellipse cx="-6.4" cy="6" rx="3.6" ry="2.8" fill="#8a4cc0"/><ellipse cx="4.6" cy="4" rx="3.6" ry="2.8" fill="#8a4cc0"/>`},
+};
+const pinArt=id=>PINS[id]?`<circle r="15" fill="${PINS[id].c}" stroke="#d8a020" stroke-width="3"/>${PINS[id].d()}`:'';
+// その キャラが いま つけて いる かざり（eq.pin が あれば それ。st＝だれの セーブか）
+function pinOf(eq,st=S){if(eq.pin!==undefined)return eq.pin;const K=st&&st.kizuna,p=K&&K.wear&&(K.pics||{})[K.wear[eq.char]];return p&&PINS[p.pin]?p.pin:''}
 function charInner(eq,mood){
- const C=CH[eq.char]||CH.c_moko;if(C.raw)return C.raw(mood);const st=`stroke="${C.line}" stroke-width="3"`;
+ const C=CH[eq.char]||CH.c_moko;if(C.raw)return C.raw(mood);const pin=pinOf(eq),st=`stroke="${C.line}" stroke-width="3"`;
  return `${ACC_BACK[eq.acc]||''}${C.back||''}
  <g stroke="${C.footLine||C.line}" stroke-width="3" fill="${C.feet||C.body}"><ellipse cx="82" cy="222" rx="16" ry="10"/><ellipse cx="118" cy="222" rx="16" ry="10"/></g>
  <g ${st} fill="${C.body}"><ellipse cx="100" cy="188" rx="42" ry="36"/></g>${C.belly||''}
  ${OUTFIT[eq.outfit]||''}
  <g ${st} fill="${C.body}"><ellipse cx="58" cy="184" rx="12" ry="16" transform="rotate(25 58 184)"/><ellipse cx="142" cy="184" rx="12" ry="16" transform="rotate(-25 142 184)"/><circle cx="100" cy="108" r="58"/></g>
- ${C.front||''}${face(mood,C)}${HAT[eq.hat]||''}${ACC[eq.acc]||''}`}
+ ${C.front||''}${face(mood,C)}${HAT[eq.hat]||''}${ACC[eq.acc]||''}${pin?`<g transform="translate(72 182)">${pinArt(pin)}</g>`:''}`}
 const charSVG=(eq,mood='normal',cls='')=>`<svg viewBox="0 0 200 240"><g class="${cls}">${charInner(eq,mood)}</g></svg>`;
 
 /* ---------- おへや ---------- */
