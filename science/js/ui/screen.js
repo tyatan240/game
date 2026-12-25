@@ -109,6 +109,7 @@ function advNote() {
   if (X.lab.id === 'water') return `<div class="adv">うく・しずむ：みつど（おなじ かさ の おもさ）が みず より ちいさい と うく　／　ふりょく ＝ おしのけた みず の おもさ　／　みず は 0℃ で こおり 100℃ で わく（かわる あいだ は おんど が かわらない）</div>`;
   if (X.lab.id === 'mechanics') return `<div class="adv">てこ：おもさ × ささえ から の きょり が おなじ だと つりあう　／　はぐるま：まわる はやさ は はの かず に はんぴれい　／　ふりこ：T ＝ 2π√(L÷g)</div>`;
   if (X.lab.id === 'biology') return `<div class="adv">はつが の じょうけん：みず・てきとう な おんど・くうき（ひかり は いらない）　／　せいちょう：ひかり（こうごうせい）・みず・ひりょう　／　1にち ＝ 2.5びょう（⏩ 0.6びょう）</div>`;
+  if (X.lab.id === 'space') return `<div class="adv">じてん：1にち に 1かい　／　つき の みちかけ：やく 29.5にち　／　こうてん：1ねん（ちじく の かたむき 23.4°）　※ おおきさ・きょり は ほんとう の わりあい では ない</div>`;
   if (X.lab.id === 'magnet') return `<div class="adv">えらんだ もの に はたらく じきてきな ちから を ピンク の やじるし で しめす よ（ながさ は つよさ の めやす）</div>`;
   return '';
 }
@@ -232,7 +233,7 @@ function move(e) {
   if (D.mode === 'move') {
     const w = X.V.toM(p.x, p.y), Dk = X.lab.desk; let x = w.x - D.off.x, y = w.y - D.off.y;
     x = Math.max(0.005, Math.min(Dk.w - 0.005, x)); y = Math.max(0.005, Math.min(Dk.h - 0.005, y));
-    if (X.sim.realtime) X.sim.setDrag(D.id, x, y); else if (X.sim.dragTo) X.sim.dragTo(inst, x, y); else { inst.position.x = x; inst.position.y = y; X.sim.update('move'); }
+    if (X.sim.realtime) X.sim.setDrag(D.id, x, y); else if (X.sim.dragTo) X.sim.dragTo(inst, x, y, w); else { inst.position.x = x; inst.position.y = y; X.sim.update('move'); }
   } else if (D.mode === 'rot') {
     const c = X.V.toPx(inst.position.x, inst.position.y); let a = Math.atan2(p.y - c.y, p.x - c.x) + Math.PI / 2;
     const sn = Math.PI / 12; a = Math.round(a / sn) * sn; inst.rotation = a;
@@ -265,11 +266,12 @@ function renderInsp() {
   if (X.selWire) { el.hidden = false; el.innerHTML = `<b>でんせん</b><div class="ib"><button data-x="unwire">✂️ はずす</button></div>`; return; }
   const inst = X.sel && X.sess.wsObj.inst(X.sel); if (!inst) { el.hidden = true; return; }
   const d = X.lab.instruments[inst.instrumentId], lock = X.sess.locked.has(inst.instanceId);
-  el.hidden = false;
+  if (d.solo && X.kind !== 'free' && !adv()) { el.hidden = true; return; }   // うちゅう の もけい：え の まど を かくさない
+  el.classList.toggle('low', !!d.solo); el.hidden = false;
   el.innerHTML = `<b>${esc(d.name)}${lock ? ' <small>（うごかせない）</small>' : ''}</b><div class="it">${esc(X.sim.info ? X.sim.info(inst, adv()) : '')}</div>
    ${d.flip ? `<div class="ipar"><span>むき</span><button data-x="flip">⇄ むき を ぎゃく に する</button></div>` : ''}
-   ${(d.params || []).map(pm => `<div class="ipar"><span>${esc(pm.label)}</span>${pm.options.map(([v, t]) => `<button data-x="param" data-a="${pm.id}:${v}" class="${(inst.parameters[pm.id] ?? pm.def) == v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>`).join('')}
-   <div class="ib">${lock ? '' : `${d.fixedRot ? '' : `<button data-x="rot" data-a="-1" aria-label="ひだり に まわす">↺</button><button data-x="rot" data-a="1" aria-label="みぎ に まわす">↻</button>`}<button data-x="dup">📋 コピー</button><button data-x="del">🗑️ けす</button>`}
+   ${(d.params || []).filter(pm => !pm.adv || adv()).map(pm => `<div class="ipar"><span>${esc(pm.label)}</span>${pm.options.map(([v, t]) => `<button data-x="param" data-a="${pm.id}:${v}" class="${(inst.parameters[pm.id] ?? pm.def) == v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>`).join('')}
+   <div class="ib">${lock ? '' : `${d.fixedRot ? '' : `<button data-x="rot" data-a="-1" aria-label="ひだり に まわす">↺</button><button data-x="rot" data-a="1" aria-label="みぎ に まわす">↻</button>`}${d.solo ? '' : '<button data-x="dup">📋 コピー</button>'}${d.solo && X.kind !== 'free' ? '' : '<button data-x="del">🗑️ けす</button>'}`}
    ${inst.state.broken ? `<button data-x="repair">💡 あたらしく する</button>` : ''}<button data-x="about">❓</button></div>`;
 }
 
@@ -285,7 +287,7 @@ function click(e) {
     redo: () => { if (W.redo()) { X.sel = null; X.selWire = null; renderInsp(); ctrl(); sfx('tap'); } },
     reset: () => pop(`<h3>はじめから に する？</h3><div>おいた どうぐ が さいしょ の ばしょ に もどるよ</div><div class="btns"><button class="big gray" data-x="pclose">やめる</button><button class="big" data-x="doreset">はじめから</button></div>`),
     doreset: () => { closePop(); W.commit(); const keep = W.undoS.slice(); W.load(X.initial); W.undoS = keep; X.sel = null; X.selWire = null; X.pend = null; X.sim.reset(); renderInsp(); ctrl(); sfx('tap'); },
-    hint: () => { const h = (X.def && X.def.hints) || []; if (!h.length) return; const t = h[Math.min(X.hintN, h.length - 1)]; X.hintN++; Learn.note('hints'); SCI.stats.hints++; msg('💡 ' + t, true, /まわ/.test(t) ? HOW.rotate : howPic()); },
+    hint: () => { const h = (X.def && X.def.hints) || []; if (!h.length) return; const t = h[Math.min(X.hintN, h.length - 1)]; X.hintN++; Learn.note('hints'); SCI.stats.hints++; msg('💡 ' + t, true, /まわ/.test(t) && X.lab.id !== 'space' ? HOW.rotate : howPic()); },
     speed: () => { const s = SCI.settings.speed; SCI.settings.speed = s === 1 ? 2 : s === 2 ? 0.5 : 1; saveSci(); ctrl(); },
     opt: () => { X.opts[a] = !X.opts[a]; if (a === 'flow') SCI.settings.flow = X.opts[a]; if (a === 'field') SCI.settings.field = X.opts[a]; saveSci(); ctrl(); if (X.opts[a] && a === 'field') msg('さてつ を まいた ように、じば の むき を せん で みせて いるよ。こい ところ ほど じば が つよい。'); if (X.opts[a] && a === 'fast') msg('⏩ はやおくり：ひ が はやく すすむ よ。もう いちど おすと もとに もどる。'); if (X.opts[a] && a === 'flow') msg('きいろい つぶ は、でんき が ながれる むき（＋ → －）を しめす しるし だよ。ほんとう は め に みえないよ。'); },
     save: () => saveFree(),
