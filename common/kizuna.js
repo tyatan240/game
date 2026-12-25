@@ -56,7 +56,7 @@ function kzTalkDone(id, ch) {
   const t = KZ_TALK[id], first = !kzSeen(id) && kzTalkReady(t); if (!first) return null;
   const [a, b] = t.pair, r = kzRec(a, b), lv0 = kzLvOf(r.n); r.n += KZ_TALK_PTS;
   S.kizuna.talks[id] = { at: Date.now(), ch }; const cards = kzScan(); save(); if (window.kzRefresh) kzRefresh();
-  return { a, b, kind: 'story', add: KZ_TALK_PTS, n: r.n, lv0, lv1: kzLvOf(r.n), cards };
+  return { id, a, b, kind: 'story', add: KZ_TALK_PTS, n: r.n, lv0, lv1: kzLvOf(r.n), cards };
 }
 
 /* ---------- プロフィールの カード ---------- */

@@ -134,6 +134,7 @@ a.big{text-align:center;text-decoration:none}
 <script src="kizuna/myst.js"></script>
 <script src="common/kizuna.js"></script>
 <script src="kizuna/view.js"></script>
+<script src="kizuna/photo.js"></script>
 <script src="common/roomlink.js"></script>
 <script>
 /* ---------- がめん ---------- */
@@ -174,7 +175,7 @@ function kidChip(){const t=$('.ttl');if(!t)return;const me=PME();
  t.innerHTML=PROF&&PROF.list.length>1&&me?`<button class="kidchip" data-act="kids" style="--kc:${me.color||'#ff8fb1'}"><span class="kc">${charSVG(S.equip,'happy')}</span>${esc(me.name)} <small>▾</small></button>`:'モコの おべんきょうハウス'}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function kidsPop(){if(!PROF)return;
- showPop(`<h3>だれが あそぶ？</h3><div class="kidpick">${PROF.list.filter(k=>!k.hide).map(k=>{const st=k.id===PCUR?S:otherState(k.id);return `<button class="${k.id===PCUR?'on':''}" style="--kc:${k.color||'#ff8fb1'}" data-act="kidgo" data-arg="${k.id}">${charSVG(st.equip,'happy')}<b>${esc(k.name)}</b><small>${PGRADE[k.grade]||''}・⭐${st.points}</small></button>`}).join('')}</div><div class="btns"><button class="big gray" data-act="close">とじる</button></div>`)}
+ showPop(`<h3>だれが あそぶ？</h3><div class="kidpick">${PROF.list.filter(k=>!k.hide).map(k=>{const st=k.id===PCUR?S:otherState(k.id);return `<button class="${k.id===PCUR?'on':''}" style="--kc:${k.color||'#ff8fb1'}" data-act="kidgo" data-arg="${k.id}">${charSVG({...st.equip,pin:pinOf(st.equip,st)},'happy')}<b>${esc(k.name)}</b><small>${PGRADE[k.grade]||''}・⭐${st.points}</small></button>`}).join('')}</div><div class="btns"><button class="big gray" data-act="close">とじる</button></div>`)}
 // ⚙️ の こども カード（2人 まで。けす は つくらない）
 function kidsCard(){
  const gsel=(id,v)=>`<select id="${id}">${Object.entries(PGRADE).map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;

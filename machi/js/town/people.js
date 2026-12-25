@@ -12,7 +12,7 @@ const FAV_LINE = { flower: 'おはなが だいすき！', forest: 'きの し�
 // キャラの え（SVG → がぞう）を つくって おぼえる
 const imgCache = new Map();
 export function charImage(eq) {
-  const key = [eq.char, eq.outfit, eq.hat, eq.acc].join('|');
+  const key = [eq.char, eq.outfit, eq.hat, eq.acc, pinOf(eq)].join('|');
   if (imgCache.has(key)) return imgCache.get(key);
   const svg = charSVG(eq, 'normal').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240" ');
   const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);

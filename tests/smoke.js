@@ -899,6 +899,38 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
   }
 
+  console.log('14o. モコの キズナ：ふたりの しゃしん・おそろいの かざり');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); const T = (f, a) => p.evaluate(f, a), txt = () => p.textContent('#ov');
+    await p.goto(B + 'index.html'); await p.waitForTimeout(500);
+    ok(await T(() => { S.settings.sound = false; kzRec('c_moko', 'mob_pig').n = 60; kzPair('c_moko|mob_pig'); return /ふたりの しゃしんと おそろい.*あと 40/.test(document.querySelector('#ov').textContent) && !document.querySelector('#ov [data-act=kzStudio]'); }), 'まだ：こころの とも まで あと いくつ');
+    ok(await T(() => { kzStudio('c_moko|mob_pig'); return !kzS && !document.querySelector('[data-act=kzShot]'); }), 'たりない うちは とれない');
+    await T(() => kzPhotosPop(0)); ok(/あと 40/.test(await txt()) && await p.locator('#ov .kz-go[data-arg="c_moko|mob_pig"]').count() === 1, 'アルバム：いちばん ちかい くみ・いく');
+    // 100に なった けっかから しゃしんやさんへ
+    await T(() => { kzRec('c_moko', 'mob_pig').n = 97; kzResult(kizAdd('c_moko', 'mob_pig', 'hw')); }); ok(/こころの ともに なったよ/.test(await txt()), 'こころの ともに なった');
+    await p.click('#ov [data-act=kzStudio]'); await p.click('#ov [data-arg="pin|rainbow"]'); await p.click('#ov [data-arg="bg|sea"]');
+    ok(await T(() => kzS.pin === 'rainbow' && kzS.bg === 'sea' && Object.keys(S.kizuna.pics).length === 0 && document.querySelectorAll('#ov .kz-opt button.on').length === 2), 'かざりと ばしょを えらぶ（とるまで きろくしない）');
+    await p.click('#ov [data-act=kzShot]');
+    ok(await T(() => { const P = S.kizuna.pics['c_moko|mob_pig']; return P.pin === 'rainbow' && P.bg === 'sea' && P.eq.c_moko.outfit === S.equip.outfit && pinOf(S.equip) === 'rainbow' && pinOf(kzEq('mob_pig')) === 'rainbow' && charSVG(S.equip).includes(pinArt('rainbow')) && pinOf({ char: 'c_bear' }) === ''; }), 'パシャ：しゃしんが のこり、ふたりとも おそろいを つける');
+    ok(await T(() => { const a = S.equip.acc; S.equip.acc = 'a_bag'; const s = charSVG(S.equip); S.equip.acc = a; return s.includes(ACC.a_bag) && s.includes(pinArt('rainbow')); }), 'きせかえの こものと いっしょに つけられる');
+    await p.click('#ov [data-act=kzPhotos]'); await p.click('#ov .kz-shot'); await p.click('#ov [data-act=kzWear]');
+    ok(await T(() => pinOf(S.equip) === '' && !kzWorn('c_moko|mob_pig') && !!S.kizuna.pics['c_moko|mob_pig']) && /つける/.test(await txt()), 'はずしても しゃしんは のこる'); await p.click('#ov [data-act=kzWear]');
+    ok(await T(() => { S.owned.push('c_owl'); kzRec('c_moko', 'c_owl').n = 100; kzBook(); const b = !!document.querySelector('#ov [data-act=kzStudio][data-arg="c_moko|c_owl"]'); kzStudio('c_owl|c_moko'); kzSet('pin|moon'); kzSet('pin|xx'); kzShot(); return b && pinOf(kzEq('c_owl')) === 'moon' && pinOf(S.equip) === 'moon' && pinOf(kzEq('mob_pig')) === 'rainbow' && Object.keys(S.kizuna.pics).length === 2; }), 'ほかの ともだちとも とれる（まえから 100の くみも ずかんから）');
+    ok(await T(() => { kzStudio('c_moko|c_owl'); const a = kzS.pin === 'moon'; kzSet('pin|heart'); kzShot(); return a && Object.keys(S.kizuna.pics).length === 2 && S.kizuna.pics['c_moko|c_owl'].pin === 'heart'; }), 'とりなおし：1くみ 1まい');
+    // みた トークも しゃしんに
+    ok(await T(() => { const n = kzPhotos().length, ts = KZ_TALKS.slice(0, 7); for (const t of ts) S.kizuna.talks[t.id] = { at: Date.now(), ch: [0] }; S.kizuna.talks['myst-1'] = { at: Date.now(), ch: [0] }; kzPhotosPop(0); const a = document.querySelectorAll('#ov .kz-shot').length; kzPhotosPop(1); return n === 2 && kzPhotos().length === 10 && kzPhotos()[0].best && a === 6 && document.querySelectorAll('#ov .kz-shot').length === 4; }), 'アルバム：トークの しゃしん・ページ');
+    await T(() => kzPhotoPop(KZ_TALKS[0].id)); await p.click('#ov [data-act=kzTalk]'); ok(await T(() => !!kzT && kzT.t.id === KZ_TALKS[0].id), 'しゃしんから トークを もういちど');
+    // かざりの え・もじ・はみだし
+    ok(await T(() => { let r = true; for (const f of [() => kzStudio('c_moko|mob_pig'), () => kzPhotosPop(0), () => kzPhotoPop('c_moko|mob_pig'), () => kzPair('c_moko|mob_pig'), () => kzBook()]) { f(); const e = document.querySelector('#ov .pop'); if (e.scrollWidth > e.clientWidth + 1 || /[\u4e00-\u9fff]/.test(e.textContent) || /undefined|NaN/.test(e.innerHTML)) r = false; } return r && Object.keys(PINS).length === 8 && Object.keys(PINS).every(i => pinArt(i).length > 60); }), 'かざり 8しゅるい・よこに はみださない・かんじなし');
+    ok(await T(() => { const m = merge(JSON.parse(JSON.stringify(S))).kizuna, o = merge({ kizuna: { p: { 'c_moko|mob_pig': { n: 100 } }, pics: { x: 1 }, wear: { c_moko: 3 } } }).kizuna; return m.pics['c_moko|mob_pig'].bg === 'sea' && m.wear.c_owl === 'c_moko|c_owl' && o.p['c_moko|mob_pig'].n === 100 && !Object.keys(o.pics).length && !Object.keys(o.wear).length; }), 'ほぞん（まえの データ・こわれた データも よめる）');
+    ok(await T(() => { S.settings.admin = true; kzStudio('mob_pig|mob_frog'); const s = !!kzS; kzShot(); S.settings.admin = false; return s && !S.kizuna.pics['mob_frog|mob_pig'] && !S.kizuna.wear.mob_frog && /きろくは しません/.test(document.querySelector('#ov').textContent); }), '管理者モードの おためしは きろくしない');
+    await T(() => { closePop(); save(); });
+    await p.goto(B + 'sansu/index.html'); await p.waitForTimeout(300); ok(await T(() => charSVG(S.equip).includes(pinArt('heart'))), 'ほかの へやでも つけて いる');
+    await p.goto(B + 'machi/index.html'); await p.waitForSelector('body[data-ready="1"]'); ok(await T(() => { kzPhotosPop(0); return document.querySelectorAll('#ov .kz-shot').length === 6; }), 'まちでも アルバム');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
+  }
+
   console.log('14c. まちの ぼくじょう（ペットが くらす・なでる・おへやに つれていく・うし ひつじ にわとり・こうかん）');
   {
     const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, serviceWorkers: 'block' });
