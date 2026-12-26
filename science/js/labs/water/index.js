@@ -33,7 +33,9 @@ function createSim(sess) {
     if (id === 'o_clay') { if (boat) { rho = (CLAY_G + MARBLE_G * marblesOn(o).length) / HULL_ML * 1000; h = HULL_H / 1000; } else h = 0.028; }
     if (id === 'o_marble') h = 0.012;
     const f = rho / rhoW(T);
-    return { f, float: f < 1, y: f < 1 ? surf(T) + f * h - h / 2 : bottom(T) - h / 2, T, rho, boat };
+    // え は みやすく：うく もの は すくなくとも 2わり は みず の うえ に だす（こおり 0.92・たまご 0.99 だと しずんで みえる）。うく か どうか は ほんとう の f で きめる
+    const fv = Math.min(f, 0.78);
+    return { f, float: f < 1, y: f < 1 ? surf(T) + fv * h - h / 2 : bottom(T) - h / 2, T, rho, boat };
   }
   /* ----- ビーカー ----- */
   const beakerOn = P => list().filter(b => b.instrumentId === 'beaker' && b.state.on === P.instanceId);
@@ -118,7 +120,7 @@ function createSim(sess) {
         if (!isO(o.instrumentId)) continue;
         const a = an(o.instanceId), tgt = poseY(o); if (a.y == null) a.y = tgt;
         const water = !!(o.state.in || (o.state.on && byId(o.state.on) && byId(o.state.on).state.in));
-        a.vy = (a.vy || 0) + ((tgt - a.y) * (water ? 70 : 260) - a.vy * (water ? 7 : 30)) * h; a.y += a.vy * h;
+        a.vy = (a.vy || 0) + ((tgt - a.y) * (water ? 70 : 260) - a.vy * (water ? 15 : 30)) * h; a.y += a.vy * h;   // みず の なか は ゆれ を おさえて（ふかく しずんで から うく ように みえない）
         if (Math.abs(tgt - a.y) < 0.0006 && Math.abs(a.vy) < 0.01) { a.y = tgt; a.vy = 0; if (!a.seen) { a.seen = true; floatObs(o); } }
       }
       // おんど・とける
