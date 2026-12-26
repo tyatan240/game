@@ -19,7 +19,7 @@ export function openScreen(o, nav) {
   const lab = LAB[o.lab];
   const def = o.def || null, kind = o.kind;
   const ws0 = o.ws ? JSON.parse(JSON.stringify(o.ws)) : def ? { instances: def.setup(), connections: def.connections ? def.connections() : [] } : { instances: [], connections: [] };
-  const sess = makeSession({ lab, kind, def, ws: ws0, onDiscover: (d, stars) => banner(`✨ はっけん！「${d.title}」${stars ? ` ⭐＋${stars}` : ''}`, 'disc'), toast: t => toast(t) });
+  const sess = makeSession({ lab, kind, def, ws: ws0, onDiscover: (d, stars) => { banner(`✨ はっけん！「${d.title}」${stars ? ` ⭐＋${stars}` : ''}　📓 に のったよ`, 'disc'); const nb = $('#xnoteb'); if (nb) nb.hidden = false; }, toast: t => toast(t) });
   const sim = lab.createSim(sess); sess.sim = sim;
   X = { lab, def, kind, sess, sim, nav, o, running: kind !== 'exp', sel: null, selWire: null, pend: null, rubber: null, drag: null, hintN: 0, done: !!(def && (kind === 'exp' ? SCI.exps[def.id]?.done : SCI.missions[def.id]?.done)), finished: false, dirty: false, saveId: o.saveId || null, raf: 0, acc: 0, last: 0, initial: JSON.parse(JSON.stringify(sess.ws)), opts: {} };
   for (const t of lab.freeTools || []) X.opts[t.id] = t.id === 'flow' ? SCI.settings.flow : t.id === 'field' ? SCI.settings.field : !!t.def;
@@ -42,7 +42,7 @@ function render() {
   const pal = kind === 'free' ? lab.palette : (def.palette || []);
   const title = def ? def.title : 'じゆう けんきゅう';
   $('#view').innerHTML = `<div class="xs ${pal.length ? 'haspal' : ''}" style="--lab:${lab.color};--labbg:${lab.bg}">
-  <header class="xtop"><button class="xb" data-x="back" aria-label="もどる">←</button><div class="xttl"><small>${esc(lab.short)} ・ ${kind === 'exp' ? 'はじめて の じっけん' : kind === 'mis' ? 'けんきゅう ミッション' : 'じゆう けんきゅう'}</small><b>${esc(title)}</b></div><span class="chip">⭐ <b id="xpts">${points()}</b></span><button class="xb" data-x="settings" aria-label="せってい">⚙️</button></header>
+  <header class="xtop"><button class="xb" data-x="back" aria-label="もどる">←</button><div class="xttl"><small>${esc(lab.short)} ・ ${kind === 'exp' ? 'はじめて の じっけん' : kind === 'mis' ? 'けんきゅう ミッション' : 'じゆう けんきゅう'}</small><b>${esc(title)}</b></div><button class="xb xnote" data-x="note" aria-label="ノート">📓<i class="nb" id="xnoteb" hidden></i></button><span class="chip">⭐ <b id="xpts">${points()}</b></span><button class="xb" data-x="settings" aria-label="せってい">⚙️</button></header>
   <div class="xbody">
     ${pal.length ? `<aside class="xpal" id="xpal"><div class="xpalh">どうぐ</div>${pal.map(id => { const d = lab.instruments[id]; return `<button class="tool" data-x="add" data-a="${id}"><img src="${thumbURL(d)}" alt=""><span>${esc(d.name)}</span></button>`; }).join('')}</aside>` : ''}
     <div class="xstage" id="xstage"><canvas id="xcv"></canvas><div class="xgoal" id="xgoal" hidden></div><div class="xinsp" id="xinsp" hidden></div><div class="xban" id="xban" hidden></div><div class="xtoast" id="xtoast" hidden></div></div>
@@ -303,6 +303,7 @@ function click(e) {
     reset: () => pop(`<h3>はじめから に する？</h3><div>おいた どうぐ が さいしょ の ばしょ に もどるよ</div><div class="btns"><button class="big gray" data-x="pclose">やめる</button><button class="big" data-x="doreset">はじめから</button></div>`),
     doreset: () => { closePop(); W.commit(); const keep = W.undoS.slice(); W.load(X.initial); W.undoS = keep; X.sel = null; X.selWire = null; X.pend = null; X.sim.reset(); renderInsp(); ctrl(); sfx('tap'); },
     explain: () => explain(),
+    note: () => noteOpen(),
     inspmore: () => { X.inspOpen = true; renderInsp(); sfx('tap'); },
     inspless: () => { X.inspOpen = false; renderInsp(); sfx('tap'); },
     hint: () => { const h = (X.def && X.def.hints) || []; if (!h.length) return; const t = h[Math.min(X.hintN, h.length - 1)]; X.hintN++; Learn.note('hints'); SCI.stats.hints++; msg('💡 ' + t, true, /まわ/.test(t) && X.lab.id !== 'space' ? HOW.rotate : howPic()); },
@@ -391,6 +392,22 @@ function markDone() {
   const st = X.s1 + X.s2;
   setTimeout(() => X && banner(`${X.kind === 'exp' ? '🎉 できた！' : '🎉 ミッション クリア！'}${st ? ` ⭐＋${st}` : ''}　📖「せつめい」で わけ が わかる よ`), 300);
   const pe = $('#xpts'); if (pe) pe.textContent = points();
+}
+/* この じっけん の ノート：この じっけん・ミッション で みつかる はっけん（みつけた もの は けっか と せつめい、まだ の もの は ？？？） */
+function noteList() {
+  const L = X.lab, d = X.def;
+  let ids = X.kind === 'exp' ? (d.discoveryIds || []) : X.kind === 'mis' ? L.discoveries.filter(x => (x.missions || []).includes(d.id)).map(x => x.id) : [];
+  ids = [...new Set([...ids, ...X.sess.newDisc])];
+  if (!ids.length) ids = L.discoveries.map(x => x.id);
+  return ids.map(id => L.discoveries.find(x => x.id === id)).filter(Boolean);
+}
+function noteOpen() {
+  if (!X || X.popOpen) return; const nb = $('#xnoteb'); if (nb) nb.hidden = true;
+  const list = noteList(), got = list.filter(x => SCI.disc[x.id]);
+  const item = x => { const g = SCI.disc[x.id]; return g ? `<div class="nitem"><b>📌 ${esc(x.title)}</b><button class="nsay" data-x="notesay" data-a="${x.id}" aria-label="よむ">🔊</button>${(g.result || []).length ? `<ul>${g.result.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}<p>${esc(x.kid)}</p>${adv() ? `<p class="adv">${esc(x.adv)}</p>` : ''}</div>` : `<div class="nitem sil"><b>？？？</b><small>まだ みつけて いない</small></div>`; };
+  pop(`<h3>📓 ${X.kind === 'free' ? esc(X.lab.short) + ' の ノート' : 'この じっけん の ノート'}</h3><div class="ptxt small">はっけん ${got.length} / ${list.length}</div><div class="nlist">${list.map(item).join('')}</div><div class="btns"><button class="big" data-x="pclose">とじる</button></div>`,
+    { notesay: id => { const x = X.lab.discoveries.find(q => q.id === id); if (x) say(x.title + '。' + x.kid); } });
+  sfx('tap');
 }
 function explain() {
   if (!X || X.popOpen) return;

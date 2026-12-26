@@ -3430,18 +3430,25 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await expl(20000); ok(await p.evaluate(() => Math.round(__sci.X.sim.res('t').T) === 100 && !!__sci.SCI.disc.w_boil), 'みず が 100℃ で わいて はっけん');
     // しょくぶつ の へや：え の カード・じょうろ を ドラッグ・⏩ はやおくり で め が でる
     await p.goto(B + 'science/index.html#lab=biology'); await p.waitForSelector('.pcard'); ok(await p.locator('.pcard .pimg svg').count() === 9, 'しょくぶつ の へや：じっけん 5・ミッション 3・じゆう けんきゅう が え の カード');
+    { const r = await p.evaluate(() => ({ cards: document.querySelectorAll('.dgrid .dcard').length, got: [...document.querySelectorAll('.dgrid .dcard[data-h=disc]')].map(e => e.dataset.a) }));
+      ok(r.cards === 9, 'けんきゅうしつ の ページ にも「この へや の ノート」（はっけん 9）' + JSON.stringify(r));
+      if (r.got.length) { await p.click(`.dcard[data-a="${r.got[0]}"]`); await p.waitForSelector('.dpage'); await p.click('.htop .xb'); await p.waitForSelector('.pcard'); ok(await p.evaluate(() => location.hash === '#lab=biology'), 'へや の ノート → はっけん → もどる で へや に もどる'); } }
     await p.goto(B + 'science/index.html#exp=P01'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
     { const w = await p.evaluate(() => __sci.X.sess.wsObj.inst('w').position); await mdrag(await mpx(w.x, w.y), await mpx(0.13, 0.16)); } await p.waitForTimeout(300);
     ok(await p.evaluate(() => __sci.X.sess.wsObj.inst('a').state.w === 1 && Math.abs(__sci.X.sess.wsObj.inst('w').position.x - 0.4) < 1e-6 && !!__sci.X.sim.pour), 'じょうろ を うえきばち の うえ で はなす → みず が でて（かたむける え）はいって もどる');
     { const a = await mpx(0.13, 0.25); await p.mouse.click(a.x, a.y); await p.waitForTimeout(200);
       const r = await p.evaluate(() => { const el = document.querySelector('#xinsp'), m = el.classList.contains('mini') && !el.hidden && !el.querySelector('[data-x=param]'); el.querySelector('[data-x=inspmore]').click(); const o = !!document.querySelector('#xinsp [data-x=param]'); document.querySelector('#xinsp [data-x=inspless]').click(); return m && o && document.querySelector('#xinsp').classList.contains('mini'); });
       ok(r, 'えらんだ もの は ちいさな 1ぎょう（🔧 で ボタン の まど を ひらく・✕ で とじる）'); }
+    { const r = await p.evaluate(() => { const nb = !document.querySelector('#xnoteb').hidden; document.querySelector('[data-x=note]').click(); const items = [...document.querySelectorAll('#ov .nitem')].map(e => e.classList.contains('sil') ? '?' : e.querySelector('b').textContent); document.querySelector('#ov [data-x=pclose]').click(); return { nb, items }; });
+      ok(r.items.length === 1 && r.items[0] === '?' && !r.nb, 'じっけん の がめん の 📓：この じっけん の はっけん（まだ は ？？？）' + JSON.stringify(r)); }
     { const ev = (type, q) => p.evaluate(([type, q]) => __sci.X.cv.dispatchEvent(new PointerEvent(type, { clientX: q.x, clientY: q.y, pointerType: 'touch', pointerId: 7, bubbles: true, isPrimary: true })), [type, q]);
       const w = await p.evaluate(() => __sci.X.sess.wsObj.inst('w').position), a = await mpx(w.x, w.y), t = await mpx(0.29, 0.17);
       await ev('pointerdown', a); for (let k = 1; k <= 8; k++) { await ev('pointermove', { x: a.x + (t.x - a.x) * k / 8, y: a.y + (t.y - a.y) * k / 8 }); await p.waitForTimeout(30); } await p.waitForTimeout(150); await ev('pointermove', t);
       const lift = await p.evaluate(ty => { const X = __sci.X, i = X.sess.wsObj.inst('w'), q = X.V.toPx(i.position.x, i.position.y), c = X.cv.getBoundingClientRect(); return ty - (c.top + q.y); }, t.y);
       ok(lift > 50, 'タッチ で うごかす と ゆび の うえ に もちあがる（ゆび で かくれない） ' + Math.round(lift)); await p.evaluate(() => __sci.X.sess.wsObj.undo()); await p.evaluate(() => { __sci.X.drag = null; }); }
     await p.click('[data-x=opt][data-a=fast]'); await expl(12000); await p.waitForFunction(() => !!__sci.SCI.disc.p_water, null, { timeout: 8000 }).catch(() => {});
+    { const r = await p.evaluate(() => { document.querySelector('#ov [data-x=pclose]')?.click(); const nb = !document.querySelector('#xnoteb').hidden; return { nb }; });
+      ok(r.nb, 'はっけん したら 📓 に しるし'); }
     ok(await p.evaluate(() => __sci.X.sim.res('a').germ && !__sci.X.sim.res('b').germ && !!__sci.SCI.disc.p_water), '⏩ はやおくり → みず の たね だけ め が でて はっけん');
     // うちゅう の へや：え の カード・ちきゅう を ゆび で まわす・つき を うごかす・じゆう けんきゅう は もけい 1つ
     await p.goto(B + 'science/index.html#lab=space'); await p.waitForSelector('.pcard'); ok(await p.locator('.pcard .pimg svg').count() === 15, 'うちゅう の へや：じっけん 6・ミッション 8・じゆう けんきゅう が え の カード');

@@ -7,24 +7,29 @@ import { LAB_ICON } from './home.js';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const day = t => { const d = new Date(t); return `${d.getFullYear()}ねん ${d.getMonth() + 1}がつ ${d.getDate()}にち`; };
 const adv = () => SCI.settings.level === 'adv';
-const head = (t, back = 'home') => `<header class="htop"><button class="xb" data-h="${back}" aria-label="もどる">←</button><b class="httl">${t}</b><span class="chip">⭐ <b>${points()}</b></span><span></span></header>`;
+const head = (t, back = 'home', ba = '') => `<header class="htop"><button class="xb" data-h="${back}" ${ba ? `data-a="${ba}"` : ''} aria-label="もどる">←</button><b class="httl">${t}</b><span class="chip">⭐ <b>${points()}</b></span><span></span></header>`;
 
 export function notebookHTML() {
   return `<div class="hs">${head('📓 けんきゅう ノート')}<main class="hmain">${LABS.filter(l => l.ready).map(l => {
     const L = l.mod;
-    return `<section><h2>${LAB_ICON[L.id]}${esc(L.name)}</h2><div class="dgrid">${L.discoveries.map(d => {
-      const got = SCI.disc[d.id];
-      return got ? `<button class="dcard" data-h="disc" data-a="${d.id}"><div class="dth">${d.instruments.slice(0, 3).map(i => L.instruments[i] ? `<img src="${thumbURL(L.instruments[i])}" alt="">` : '').join('')}</div><b>${esc(d.title)}</b><small>${day(got.at)}</small></button>`
-        : `<div class="dcard sil"><div class="dth">${d.instruments.slice(0, 3).map(i => L.instruments[i] ? `<img src="${thumbURL(L.instruments[i])}" alt="">` : '').join('')}</div><b>？？？</b><small>まだ みつけて いない</small></div>`;
-    }).join('')}</div></section>`;
+    return `<section><h2>${LAB_ICON[L.id]}${esc(L.name)}</h2>${discGrid(L)}</section>`;
   }).join('')}</main></div>`;
 }
-export function discHTML(id) {
+// はっけん の カード（ぜんたい の ノート と、けんきゅうしつ ごと の ノート で つかう。from＝もどる さき の けんきゅうしつ）
+export function discGrid(L, from = '') {
+  return `<div class="dgrid">${L.discoveries.map(d => {
+    const got = SCI.disc[d.id], th = `<div class="dth">${d.instruments.slice(0, 3).map(i => L.instruments[i] ? `<img src="${thumbURL(L.instruments[i])}" alt="">` : '').join('')}</div>`;
+    return got ? `<button class="dcard" data-h="disc" data-a="${d.id}${from ? '@' + from : ''}">${th}<b>${esc(d.title)}</b><small>${day(got.at)}</small></button>`
+      : `<div class="dcard sil">${th}<b>？？？</b><small>まだ みつけて いない</small></div>`;
+  }).join('')}</div>`;
+}
+export function discHTML(arg) {
+  const [id, from] = String(arg || '').split('@');
   const L = LABS.filter(l => l.ready).map(l => l.mod).find(m => m.discoveries.some(d => d.id === id)); if (!L) return notebookHTML();
-  const d = L.discoveries.find(x => x.id === id), got = SCI.disc[id];
+  const d = L.discoveries.find(x => x.id === id), got = SCI.disc[id]; if (!got) return notebookHTML();
   const cond = got.ws ? got.ws.instances.map(i => L.instruments[i.instrumentId] ? L.instruments[i.instrumentId].name : '').filter(Boolean) : [];
   const uniq = [...new Set(cond)];
-  return `<div class="hs">${head('📓 けんきゅう ノート', 'notebook')}<main class="hmain"><div class="card dpage">
+  return `<div class="hs">${from ? head('📓 ' + esc(L.short) + ' の ノート', 'lab', from) : head('📓 けんきゅう ノート', 'notebook')}<main class="hmain"><div class="card dpage">
     <div class="dth big">${d.instruments.map(i => L.instruments[i] ? `<img src="${thumbURL(L.instruments[i], 128)}" alt="">` : '').join('')}</div>
     <h2>${esc(d.title)}</h2>
     <p class="muted left">${esc(L.name)} ・ ${day(got.at)} に はっけん</p>
