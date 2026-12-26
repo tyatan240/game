@@ -3401,12 +3401,12 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => __sci.X.sess.obs.some(o => o.t === 'em_pull') && !!__sci.SCI.disc.em_make && document.querySelector('[data-x=run]') !== null), 'でんじしゃく の じっけん：スイッチ を タップ → クリップ が ついて はっけん');
     await p.goto(B + 'science/index.html#exp=E05'); await p.waitForSelector('#ov [data-x=play]'); ok(await p.locator('#ov .pscene.how svg').count() === 1, 'LED も やりかた の え から'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
     { const L = await p.evaluate(() => { const X = __sci.X, i = X.sess.ws.instances.find(i => i.instanceId === 'L'), q = X.V.toPx(i.position.x, i.position.y - 0.004), c = X.cv.getBoundingClientRect(); return { x: c.left + q.x, y: c.top + q.y }; }); await p.mouse.click(L.x, L.y); }
-    await p.click('#xinsp [data-x=flip]'); await expl(5000);
+    await p.evaluate(() => { if (document.querySelector('#xinsp [data-x=inspmore]')) document.querySelector('#xinsp [data-x=inspmore]').click(); }); await p.click('#xinsp [data-x=flip]'); await expl(5000);
     ok(await p.evaluate(() => (__sci.X.sim.res('L').I || 0) > 0.01 && !!__sci.SCI.disc.led_dir), 'LED の じっけん：「むき を ぎゃく に する」で ひかって はっけん');
     await p.goto(B + 'science/index.html#lab=optics'); await p.waitForSelector('.pcard'); ok(await p.locator('.pcard .pimg svg').count() === 10, 'ひかり の へや：じっけん 5・ミッション 4・じゆう けんきゅう が え の カード');
     await p.goto(B + 'science/index.html#exp=O02'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
     { const m = await p.evaluate(() => { const X = __sci.X, i = X.sess.ws.instances.find(i => i.instanceId === 'm'), q = X.V.toPx(i.position.x, i.position.y), c = X.cv.getBoundingClientRect(); return { x: c.left + q.x, y: c.top + q.y }; }); await p.mouse.click(m.x, m.y); }
-    await p.click('#xinsp [data-x=rot][data-a="-1"]'); ok(await p.evaluate(() => __sci.X.sim.hitsOn('t').length === 0), 'かがみ が ひかり と へいこう だと はねかえらない'); await p.click('#xinsp [data-x=rot][data-a="-1"]'); await expl(5000);
+    await p.evaluate(() => { if (document.querySelector('#xinsp [data-x=inspmore]')) document.querySelector('#xinsp [data-x=inspmore]').click(); }); await p.click('#xinsp [data-x=rot][data-a="-1"]'); ok(await p.evaluate(() => __sci.X.sim.hitsOn('t').length === 0), 'かがみ が ひかり と へいこう だと はねかえらない'); await p.evaluate(() => { if (document.querySelector('#xinsp [data-x=inspmore]')) document.querySelector('#xinsp [data-x=inspmore]').click(); }); await p.click('#xinsp [data-x=rot][data-a="-1"]'); await expl(5000);
     ok(await p.evaluate(() => !!__sci.SCI.disc.opt_reflect && __sci.X.sim.hitsOn('t').length > 0), 'かがみ の じっけん：かがみ を まわして まと に あたって はっけん');
     // からくり の へや：え の カード・てこ を ドラッグ して つりあう・ボール を タップ で ころがす
     await p.goto(B + 'science/index.html#lab=mechanics'); await p.waitForSelector('.pcard'); ok(await p.locator('.pcard .pimg svg').count() === 10, 'からくり の へや：じっけん 5・ミッション 4・じゆう けんきゅう が え の カード');
@@ -3433,6 +3433,9 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.goto(B + 'science/index.html#exp=P01'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
     { const w = await p.evaluate(() => __sci.X.sess.wsObj.inst('w').position); await mdrag(await mpx(w.x, w.y), await mpx(0.13, 0.16)); } await p.waitForTimeout(300);
     ok(await p.evaluate(() => __sci.X.sess.wsObj.inst('a').state.w === 1 && Math.abs(__sci.X.sess.wsObj.inst('w').position.x - 0.4) < 1e-6 && !!__sci.X.sim.pour), 'じょうろ を うえきばち の うえ で はなす → みず が でて（かたむける え）はいって もどる');
+    { const a = await mpx(0.13, 0.25); await p.mouse.click(a.x, a.y); await p.waitForTimeout(200);
+      const r = await p.evaluate(() => { const el = document.querySelector('#xinsp'), m = el.classList.contains('mini') && !el.hidden && !el.querySelector('[data-x=param]'); el.querySelector('[data-x=inspmore]').click(); const o = !!document.querySelector('#xinsp [data-x=param]'); document.querySelector('#xinsp [data-x=inspless]').click(); return m && o && document.querySelector('#xinsp').classList.contains('mini'); });
+      ok(r, 'えらんだ もの は ちいさな 1ぎょう（🔧 で ボタン の まど を ひらく・✕ で とじる）'); }
     { const ev = (type, q) => p.evaluate(([type, q]) => __sci.X.cv.dispatchEvent(new PointerEvent(type, { clientX: q.x, clientY: q.y, pointerType: 'touch', pointerId: 7, bubbles: true, isPrimary: true })), [type, q]);
       const w = await p.evaluate(() => __sci.X.sess.wsObj.inst('w').position), a = await mpx(w.x, w.y), t = await mpx(0.29, 0.17);
       await ev('pointerdown', a); for (let k = 1; k <= 8; k++) { await ev('pointermove', { x: a.x + (t.x - a.x) * k / 8, y: a.y + (t.y - a.y) * k / 8 }); await p.waitForTimeout(30); } await p.waitForTimeout(150); await ev('pointermove', t);
