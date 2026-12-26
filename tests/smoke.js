@@ -662,9 +662,11 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await T(() => __town.openHomework({ id: 'mob_pig', name: 'こぶたの ブブ', subj: 'sansu', sname: 'さんすう', page: '../sansu/index.html' }));
     await p.click('#ov a.big'); await p.waitForLoadState(); await p.waitForTimeout(500);
     ok(/sansu\/index.html#hw=mob_pig\|/.test(p.url()) && /れんしゅう/.test(await p.textContent('#ov')), 'てつだう → さんすうの テストれんしゅう が ひらく');
+    const d0 = await T(() => { S.settings.pracGoal = false; return dailyOf(S).sansu || 0; });
     await p.click('#ov [data-act=tstart]'); await p.waitForFunction(() => test && test.phase === 'run', null, { timeout: 8000 });
     await T(() => { test.t0 = performance.now() - test.limit; }); await p.waitForSelector('#ov .hwdone', { timeout: 8000 });
     ok(await T(() => S.hw.mob_pig > 0), 'れんしゅうが おわると しゅくだい できた');
+    ok(await p.evaluate(d0 => (dailyOf(S).sansu || 0) === d0 + 1, d0), 'ともだちの しゅくだい（れんしゅう）も きょうの もくひょう に かぞえる（⚙️ の せってい が オフ でも）');
     await p.click('#ov .hwdone a'); await p.waitForSelector('body[data-ready="1"]'); await p.waitForTimeout(800);
     ok(/ありがとう/.test(await p.textContent('#ov')) && await T(() => __town.town.mobs.mob_pig.doneAt > 0), 'まちに もどると おれい');
     const pts = await T(() => S.points);
