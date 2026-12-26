@@ -3257,7 +3257,8 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       const dsc = s => lab.discoveries.filter(d => d.cond(s)).map(d => d.id);
       const r = {};
       let s = mk(E('W01')); move(s, 'a', 0.33, 0.2); move(s, 'b', 0.38, 0.2); s.sim.tick(3); r.two = !goal(s) && s.sim.res('a').float && !s.sim.res('b').float && s.sim.pose(f(s, 'a')).y < f(s, 'b').position.y;
-      move(s, 'e', 0.38, 0.2); s.sim.tick(3); r.w01 = goal(s) && dsc(s).includes('w_float') && dsc(s).includes('w_ice');
+      move(s, 'e', 0.38, 0.012); s.sim.tick(3); r.high = f(s, 'e').state.in === 'T' && s.sim.res('e').float;   // すいそう の ずっと うえ で はなしても はいって うく
+      r.w01 = goal(s) && dsc(s).includes('w_float') && dsc(s).includes('w_ice');
       s = mk(E('W02')); move(s, 'c', 0.38, 0.2); s.sim.tick(3); r.ball = !goal(s); s.sim.onTap(f(s, 'c')); s.sim.update(); s.sim.tick(3); r.boat = goal(s);
       s = mk(E('W03')); r.g150 = s.sim.res('S').g === 150; move(s, 'sp', 0.17, 0.2); r.back = f(s, 'sp').position.x === 0.35; s.sim.tick(6); r.w03 = goal(s) && s.sim.res('S').g === 156 && s.sim.res('b').saltSolid < 1e-3;
       for (let k = 0; k < 4; k++) { move(s, 'sp', 0.17, 0.2); s.sim.tick(6); } r.sat = dsc(s).includes('w_saturate') && dsc(s).includes('w_mass') && s.sim.res('b').saltSolid > 5;

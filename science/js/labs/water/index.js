@@ -23,7 +23,8 @@ function createSim(sess) {
   /* ----- すいそう ----- */
   const surf = T => T.position.y - 0.004 - TANK.water / 1000, bottom = T => T.position.y - 0.004;
   const rhoW = T => 1000 + 0.35 * (T.state.salt || 0);
-  const inTank = (T, x, y, w) => Math.abs(x - T.position.x) <= (TANK.w / 2 + 6) / 1000 && y > T.position.y - 0.22 && y < T.position.y + 0.005;
+  // すいそう の まうえ なら どの たかさ で はなしても はいる（たかい ところ で はなすと ゆか＝すいそう の うしろ に おちて しずんだ ように みえた）
+  const inTank = (T, x, y, w) => Math.abs(x - T.position.x) <= (TANK.w / 2 + 6) / 1000 && y < T.position.y + 0.005;
   const marblesOn = b => list().filter(m => m.instrumentId === 'o_marble' && m.state.on === b.instanceId);
   // うかぶ ばしょ（まんなか の y）と、うく か
   function floatOf(o) {
@@ -84,7 +85,7 @@ function createSim(sess) {
     const x = inst.position.x, y = inst.position.y;
     if (isS(id)) {
       const S = SPOON[id]; let used = false;
-      if (o0) for (const b of of('beaker')) if (Math.abs(x - b.position.x) < 0.05 && y < b.position.y && y > b.position.y - 0.17) { inst.state.used = true; b.state[S.kind] = (b.state[S.kind] || 0) + S.g; used = b; break; }
+      if (o0) for (const b of of('beaker')) if (Math.abs(x - b.position.x) < 0.05 && y < b.position.y) { inst.state.used = true; b.state[S.kind] = (b.state[S.kind] || 0) + S.g; used = b; break; }
       if (o0 && !used && S.kind === 'salt') for (const T of of('tank')) if (inTank(T, x, y)) { T.state.salt = (T.state.salt || 0) + S.g; used = T; break; }
       if (used) { sess.emit({ t: 'add', kind: S.kind, to: used.instrumentId, key: `add_${S.kind}_${used.instrumentId}` }); if (o0) { inst.position.x = o0.x; inst.position.y = o0.y; } }
       else inst.position.y = Math.min(y, FLOOR - 0.008);
@@ -98,7 +99,7 @@ function createSim(sess) {
     } else if (isP(id) || id === 'tank') inst.position.y = FLOOR;
     else if (isO(id)) {
       inst.state.in = null; inst.state.on = null; const a = an(inst.instanceId); a.y = y; a.vy = 0;
-      if (id === 'o_marble' && o0) for (const b of of('o_clay')) { if (!b.parameters.boat) continue; const by = (A[b.instanceId] && A[b.instanceId].y) || b.position.y; if (Math.abs(x - b.position.x) < 0.03 && y > by - 0.07 && y < by + 0.02 && marblesOn(b).length < 8) { inst.state.on = b.instanceId; break; } }
+      if (id === 'o_marble' && o0) for (const b of of('o_clay')) { if (!b.parameters.boat) continue; const by = (A[b.instanceId] && A[b.instanceId].y) || b.position.y; if (Math.abs(x - b.position.x) < 0.03 && y < by + 0.02 && marblesOn(b).length < 8) { inst.state.on = b.instanceId; break; } }
       if (!inst.state.on && o0) for (const T of of('tank')) if (inTank(T, x, y)) { inst.state.in = T.instanceId; const half = (TANK.w / 2 - OBJ[id].w / 2 - 2) / 1000; inst.position.x = Math.max(T.position.x - half, Math.min(T.position.x + half, x)); break; }
     }
     sim.update('drop');
