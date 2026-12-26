@@ -113,7 +113,7 @@ function kzHw() {
   kzKeep(); if (!KZ_TOWN) { return kzTo(`machi/index.html#kz=${kzW.a}|${kzW.b}`); }   // もんだいは まちで えらぶ
   kzHws = Object.fromEntries(KZ_SUBJ.map(([s]) => [s, window.kzMakeHw ? kzMakeHw(s) : null]));
   showPop(`<div class="kz-two sm">${kzPic(kzW.a)}${kzPic(kzW.b)}</div><h3>なんの しゅくだいを する？</h3><div class="kz-dos one">${KZ_SUBJ.map(([s, i, n]) => kzHws[s] ? `<button class="kz-do" data-act="kzHwGo" data-arg="${s}"><i>${i}</i><b>${n}</b><small>${kzHws[s].label}</small></button>` : `<div class="kz-do off"><i>${i}</i><b>${n}</b><small>${s === 'eigo' ? 'ABCぼうけんで もじを 3つ おぼえたら' : 'いまは おやすみ'}</small></div>`).join('')}</div>
-    <p class="muted">さいごまで やれば だいじょうぶ。まちがえても なかよしに なれるよ</p><div class="btns"><button class="big gray" data-act="kzWithBack">もどる</button></div>`);
+    <p class="muted">さいごまで やれば だいじょうぶ。まちがえても なかよしに なれるよ。🎯 きょうの もくひょう も 1かい すすむよ</p><div class="btns"><button class="big gray" data-act="kzWithBack">もどる</button></div>`);
   kzWide();
 }
 function kzHwGo(s) { const h = kzHws[s]; if (!h || !kzW) return; S.kizuna.now = { act: 'hw', a: kzW.a, b: kzW.b, key: h.key, at: Date.now() }; save(); location.href = h.url; }

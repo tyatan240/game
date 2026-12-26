@@ -1520,7 +1520,7 @@ function ctFinish(t,o={}){
  const note=()=>popAdd(repNoteHTML(t.tid,t.rep,types));
  if(t.prac){
   const okLine=t.ok>=t.need,bonus=okLine?repPts(S.settings.practiceBonus,t.rep):0;
-  if(S.settings.pracGoal&&o.goal)o.goal();
+  if((S.settings.pracGoal||(typeof HW!=='undefined'&&HW&&t.key===HW.key))&&o.goal)o.goal(); // ともだちの しゅくだい も もくひょうに かぞえる
   if(bonus)S.points+=bonus;save();
   okLine?sBuy():sNg();
   showPop(`${charSVG(S.equip,okLine?'happy':'oops',okLine?'hop':'')}<h3>${timeout?'じかん ぎれ！':'れんしゅう おわり！'}</h3><div>${timeout?`${t.n}もん ちゅう ${t.i}もん まで こたえて ${t.ok}もん せいかい`:`${t.n}もん ちゅう ${t.ok}もん せいかい`}</div>
