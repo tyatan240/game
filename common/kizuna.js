@@ -3,9 +3,11 @@
    ほぞん：S.kizuna（core.js の defKizuna／merge） */
 'use strict';
 const KZ_LV = [[0, 'しりあい', '🤝'], [10, 'ともだち', '🌱'], [30, 'なかよし', '🌼'], [60, 'しんゆう', '💛'], [100, 'こころの とも', '🌈']];
-const KZ_PTS = { hw: 4, mob: 4, news: 2, talk: 1, trip: 6, letter: 3 };      // いっしょに する こと → ポイント
+const KZ_PTS = { hw: 6, mob: 4, news: 2, talk: 1, trip: 3, letter: 3 };      // いっしょに する こと → ポイント
 const KZ_LIMIT = { hw: 2, mob: 9, news: 1, talk: 1, trip: 1, letter: 9 };    // 1くみ 1日 なんかい まで
-const KZ_CAP = 12, KZ_TALK_PTS = 5, KZ_REQ_PTS = 5, KZ_LOSE_PTS = 3;   // 1くみ 1日の じょうげん（1かいきりの キズナトーク・おねがいは べつ）
+const KZ_CAP = 12, KZ_TALK_PTS = 5, KZ_REQ_PTS = 5, KZ_LOSE_PTS = 1;
+// なかまとの りょこう：ぜんぶの くみ あわせて 1日 2かい まで。1かいめ は そのまま、2かいめ は りょこうけん（しゅくだい 1かい で 1まい・3まい まで）
+const KZ_TRIP_DAY = 2, KZ_TKT_MAX = 3;   // 1くみ 1日の じょうげん（1かいきりの キズナトーク・おねがいは べつ）
 const kzDay = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 const kzKey = (a, b) => [a, b].sort().join('|');
 const kzHas = id => !!KZ_CH[id] && !KZ_CH[id].guest && (id.startsWith('mob_') || S.owned.includes(id));
@@ -29,6 +31,14 @@ function kzLeft(a, b, kind) {
   return r.got >= KZ_CAP ? 0 : Math.max(0, KZ_LIMIT[kind] - ((r.c || {})[kind] || 0));
 }
 const kzCanDo = (a, b, kind) => a !== b && kzHas(a) && kzHas(b) && kzLeft(a, b, kind) > 0;
+function kzTkt() { const T = S.kizuna.tkt || (S.kizuna.tkt = { t: 0, day: '', n: 0 }); if (T.day !== kzDay()) { T.day = kzDay(); T.n = 0; } return T; }
+// よむ だけ：{ n＝きょう いった かず, t＝りょこうけん, free＝けん なしで いける, can＝いける, why＝いけない わけ }
+function kzTripState() {
+  const T = S.kizuna.tkt || {}, n = T.day === kzDay() ? T.n || 0 : 0, t = T.t || 0, free = n === 0, can = n < KZ_TRIP_DAY && (free || t > 0);
+  return { n, t, free, can, why: can ? '' : n >= KZ_TRIP_DAY ? 'day' : 'tkt' };
+}
+// りょこうに でる とき：かず を たして、2かいめ は けん を つかう。いけなければ false
+function kzTripUse() { const T = kzTkt(); if (T.n >= KZ_TRIP_DAY) return false; if (T.n > 0) { if (!(T.t > 0)) return false; T.t--; } T.n++; save(); return true; }
 // ふたりが なにかを した → ポイントを たす。けっか { a, b, kind, add, n, lv0, lv1, cards:[[だれ, カード]] }
 function kizAdd(a, b, kind, pts = KZ_PTS[kind]) {
   const out = { a, b, kind, add: 0, n: 0, lv0: 0, lv1: 0, cards: [] };
@@ -36,6 +46,7 @@ function kizAdd(a, b, kind, pts = KZ_PTS[kind]) {
   const can = kzLeft(a, b, kind) > 0, r = kzRec(a, b); out.lv0 = kzLvOf(r.n);
   if (can) { out.add = Math.min(pts, KZ_CAP - r.got); r.n += out.add; r.got += out.add; r.c[kind] = (r.c[kind] || 0) + 1; }
   if (kind === 'news') S.kizuna.news = kzDay();
+  if (kind === 'hw' || kind === 'mob') { const T = kzTkt(); if (T.t < KZ_TKT_MAX) { T.t++; out.tkt = 1; } }   // しゅくだい → りょこうけん
   for (const c of [a, b]) { const q = S.kizuna.cnt[c] || (S.kizuna.cnt[c] = {}); q.any = (q.any || 0) + 1; const k = kind === 'mob' ? 'hw' : kind; q[k] = (q[k] || 0) + 1; }
   out.n = r.n; out.lv1 = kzLvOf(r.n); out.cards = kzScan(); save(); if (window.kzRefresh) kzRefresh();
   return out;
@@ -149,7 +160,7 @@ function kzFinGift() { if (kzFin() && !(S.adminBackup || S.owned).includes('a_po
 const kzPosts = () => kzFin() ? Math.max(0, Math.min(KZ_POST.length, kzPieces() - KZ_MYST[KZ_MYST.length - 1].need)) : 0;
 
 /* ---------- りょこう（chizu/ の すごろく。with＝のっている ふたり）---------- */
-// かち ＋6・まけ ＋3。ふるさとに ついたら カードが ひらく（すんでいる ところが ふるさと なら どこへ いっても）
+// かち ＋3・まけ ＋1（りょこう より しゅくだい が ちかみち）。ふるさとに ついたら カードが ひらく（すんでいる ところが ふるさと なら どこへ いっても）
 function kzTripDone(w, win, dest, homeId) {
   if (!Array.isArray(w) || !KZ_CH[w[0]] || !KZ_CH[w[1]]) return null;
   const at = [];

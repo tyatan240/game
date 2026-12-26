@@ -26,9 +26,12 @@ function kzMeter(n) {
   const l = kzLvOf(n), nx = KZ_LV[l + 1], base = KZ_LV[l][0];
   return `<div class="kz-meter"><b>${KZ_LV[l][2]} ${KZ_LV[l][1]}</b>${kzBar(nx ? n - base : 1, nx ? nx[0] - base : 1)}<small>${nx ? `あと ${nx[0] - n}で ${nx[1]}` : 'さいこうの なかよし！'}</small></div>`;
 }
-const kzGainLine = r => !r || !r.add ? '' : `<div class="kz-gain">💜 ${KZ_CH[r.a].n} と ${KZ_CH[r.b].n}　なかよし ＋${r.add}${r.lv1 > r.lv0 ? `<br><b>${KZ_LV[r.lv1][2]} ${KZ_LV[r.lv1][1]}に なったよ！</b>` : ''}</div>`;
+const kzGainLine = r => (!r || !r.add ? '' : `<div class="kz-gain">💜 ${KZ_CH[r.a].n} と ${KZ_CH[r.b].n}　なかよし ＋${r.add}${r.lv1 > r.lv0 ? `<br><b>${KZ_LV[r.lv1][2]} ${KZ_LV[r.lv1][1]}に なったよ！</b>` : ''}</div>`) + (r && r.tkt ? `<div class="kz-gain tkt">🎫 りょこうけん を 1まい もらった！</div>` : '');
 
 /* ---------- ずかん ---------- */
+// おへや の ちいさな ボタン（はなまる・ペット・えほん・しんぶん の となり）。てがみ の へんじ が きたら「!」
+const KZ_ICON = `<svg viewBox="0 0 60 44" width="34" height="26"><rect x="8" y="5" width="44" height="34" rx="4" fill="#efe6ff" stroke="#8a6ac8" stroke-width="3"/><path d="M30 5v34" stroke="#8a6ac8" stroke-width="2.5"/><path d="M19 27c-6-4-7-9-3-11 2-1 3 0 3 1 0-1 1-2 3-1 4 2 3 7-3 11z" fill="#ff7aa8"/><path d="M41 27c-6-4-7-9-3-11 2-1 3 0 3 1 0-1 1-2 3-1 4 2 3 7-3 11z" fill="#ff7aa8"/></svg>`;
+function kzMini() { if (!S.kizuna) return ''; const m = kzMails().length; return `<button class="mini kz-mini ${m ? 'on' : ''}" data-act="kzBook" aria-label="なかま ずかん">${KZ_ICON}<span>なかま</span>${m ? '<i class="mb">!</i>' : ''}</button>`; }
 function kzBook() {
   kzStop(); kzFresh();
   showPop(`${kzTabs('book')}<h3>📖 なかま ずかん</h3>${kzMailBtn()}${kzMystBtn()}${kzAlbumBtn()}<div class="kz-grid">${KZ_CHARS.map(c => {
@@ -86,7 +89,10 @@ function kzWithDraw() {
   const hw = hwN ? `<button class="kz-do" data-act="kzHw"><i>✏️</i><b>しゅくだい <em>＋${KZ_PTS.hw}</em></b><small>きょう あと ${hwN}かい</small></button>` : `<div class="kz-do off"><i>✏️</i><b>しゅくだい</b><small>また あした！</small></div>`;
   const nw = !nwN ? `<div class="kz-do off"><i>📰</i><b>しんぶん</b><small>また あした！</small></div>` : `<button class="kz-do ${kzW.news ? 'hot' : ''}" data-act="kzNews"><i>📰</i><b>しんぶん <em>＋${KZ_PTS.news}</em></b><small>${read ? 'きょうの ぶんを ふたりで よむ' : 'きょうの しんぶんを よみに いく'}</small></button>`;
   const cw = kzCanWrite(), tp = kzLeft(a, b, 'trip');
-  const trip = `<button class="kz-do" data-act="kzTrip" data-arg="${a}|${b}"><i>✈️</i><b>りょこう${tp ? ` <em>＋${KZ_PTS.trip}</em>` : ''}</b><small>${tp ? 'すごろくで ふるさとへ' : 'なかよし度は また あした'}</small></button>`;
+  const ts = kzTripState(), tkt = `🎫 ${ts.t}まい`;
+  // なかまとの りょこう：1日 2かい まで（2かいめ は りょこうけん。しゅくだい で もらえる）
+  const trip = !ts.can ? `<div class="kz-do off"><i>✈️</i><b>りょこう</b><small>${ts.why === 'day' ? 'きょうは 2かい いったよ。また あした！' : `✏️ しゅくだい で りょこうけん を もらおう（${tkt}）`}</small></div>`
+    : `<button class="kz-do" data-act="kzTrip" data-arg="${a}|${b}"><i>✈️</i><b>りょこう${tp ? ` <em>＋${KZ_PTS.trip}</em>` : ''}</b><small>${ts.free ? 'きょう 1かいめ は そのまま いけるよ' : `りょこうけん を 1まい つかう（${tkt}）`}</small></button>`;
   const let_ = cw ? `<button class="kz-do" data-act="kzLetter" data-arg="${a}|${b}"><i>✉️</i><b>てがみ <em>＋${KZ_PTS.letter}</em></b><small>へんじは あした とどくよ</small></button>` : '<div class="kz-do off"><i>✉️</i><b>てがみ</b><small>また あした！</small></div>';
   showPop(`${kzTabs('with')}${kzMailBtn()}<div class="kz-two">${slotBtn('a')}<span class="kz-and">と</span>${slotBtn('b')}</div>${kzMeter(n)}
     <div class="kz-pick">${kzMine().map(id => `<button class="${id === a || id === b ? 'on' : ''}" data-act="kzPick" data-arg="${id}">${kzPic(id)}<b>${KZ_CH[id].n}</b></button>`).join('')}</div>
@@ -136,7 +142,7 @@ function kzResult(r) {
   showPop(`<div class="srlabel">${up ? `${KZ_LV[r.lv1][2]} ${KZ_LV[r.lv1][1]}に なったよ！` : r.kind === 'story' ? '💜 キズナが ふかまった' : r.kind === 'news' ? '📰 いっしょに よんだよ' : r.kind === 'req' ? '💌 おねがいが かなったよ' : r.kind === 'letter' ? 'きもちが とどいたよ' : r.kind === 'trip' ? '✈️ いっしょに りょこうしたよ' : '✏️ いっしょに がんばったよ'}</div>
     <div class="kz-two ${up ? 'up' : ''}">${kzPic(r.a, 'happy', 'hop')}${kzPic(r.b, 'happy', 'hop')}</div>
     ${says.map(([c, t]) => `<div class="kz-line"><b>${KZ_CH[c].n}</b>「${t}」</div>`).join('')}
-    <div class="kz-gain">なかよし ＋${r.add}</div>${kzMeter(r.n)}
+    <div class="kz-gain">なかよし ＋${r.add}</div>${r.tkt ? `<div class="kz-gain tkt">🎫 りょこうけん を 1まい もらった！（${(S.kizuna.tkt || {}).t || 0}まい）</div>` : ''}${kzMeter(r.n)}
     ${r.cards.length ? `<div class="kz-new"><b>あたらしく わかった こと！</b>${r.cards.map(([c, k]) => `<button data-act="${k[0] === 'p' ? 'kzRead' : 'kzProf'}" data-arg="${k[0] === 'p' ? `${c}|${k}` : c}">${KZ_CH[c].n}の「${KZ_CARDS.find(x => x[0] === k)[2]}」</button>`).join('')}</div>` : ''}
     ${r.m ? kzMystNote(r.m) : ''}${r.cards.some(([, k]) => k === 'dream') ? `<div class="kz-hint">✉️ ふうとうの かけらを みつけたよ！（${kzPieces()}まい）</div>${kzMystBtn()}` : ''}
     ${kzCanPic(r.a, r.b) && !kzPics()[kzKey(r.a, r.b)] ? kzShotBtn(r.a, r.b) : r.id ? `<button class="big sub kz-in" data-act="kzPhoto" data-arg="${r.id}">📷 アルバムに しゃしんが ふえたよ</button>` : ''}

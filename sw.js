@@ -1,5 +1,5 @@
 // オフラインで あそべるように ファイルを キャッシュする（ぜんぶの へや きょうつう）
-const CACHE='moko-house-v180';
+const CACHE='moko-house-v182';
 const ASSETS=['./','./index.html','./manifest.json','./icon-180.png','./icon-192.png','./icon-512.png',
   './common/core.js','./common/hanamaru.js','./common/pet.js','./common/book.js','./common/shinbun.js','./common/kizuna.js','./kizuna/chars.js','./kizuna/talks.js','./kizuna/letters.js','./kizuna/requests.js','./kizuna/myst.js','./kizuna/view.js','./kizuna/photo.js','./kizuna/style.css','./shinbun/art.js','./shinbun/days.js','./shinbun/news.js','./common/roomlink.js','./common/learning-history.js','./parent/','./parent/index.html','./parent/report.js','./parent/report.css','./common/style.css','./common/piko-192.png',
   './sansu/','./sansu/index.html','./kokugo/','./kokugo/index.html','./program/','./program/index.html','./eigo/','./eigo/index.html',

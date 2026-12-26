@@ -407,7 +407,7 @@ function roomNew(kind,own){const k=ROOM_KINDS[kind]||ROOM_KINDS.bed,o=x=>x&&own(
 function defBook(){return{story:0,open:0,last:'',seen:{},rewarded:[]}}
 // モコの キズナ（docs/kizuna-spec.md §11）：p＝ふたりの なかよし度（id を ならべて '|'）、open＝ひらいた プロフィールの カード、cnt＝なにを なんかい したか、
 // talks＝みた キズナトーク、letters＝てがみ [{id,from,to,day,w:[ことばの ばんごう],ans:'へんじを よんだ 日'}]、reqs＝かなえた おねがい {id:時刻}、last＝さいごに えらんだ ふたり、now＝いっしょに しゅくだい中、news＝しんぶんを いっしょに よんだ 日、init＝おなじ いえの ふたりを ともだちから はじめた
-function defKizuna(){return{p:{},open:{},cnt:{},talks:{},last:null,now:null,news:'',init:false,letters:[],reqs:{},myst:0,pics:{},wear:{}}}
+function defKizuna(){return{p:{},open:{},cnt:{},talks:{},last:null,now:null,news:'',init:false,letters:[],reqs:{},myst:0,pics:{},wear:{},tkt:{t:0,day:'',n:0}}}
 function defShinbun(){return{start:'',read:{},news:{},quiz:{},star:{},qstar:{},got:[]}}
 // モコの ペット：eggs＝あたためちゅうの たまご、pets＝そだてた ペット、stock＝まだ あげていない ごはん、day＝その日に もらった ごはんの かず
 // home＝おへやに いる ペット（null＝いちばん あたらしい ペット）、love＝なかよし ハート { ペットid:{n,d} }（ぼくじょう。docs/ranch-spec.md）
@@ -449,7 +449,8 @@ function merge(d){
   if(ob(K.p))for(const k in K.p)if(ob(K.p[k])&&typeof K.p[k].n==='number')Q.p[k]={...K.p[k],c:{...(K.p[k].c||{})}};
   for(const k of ['open','cnt','talks'])if(ob(K[k]))for(const i in K[k])if(ob(K[k][i]))Q[k][i]=K[k][i];
   if(Array.isArray(K.last)&&K.last.length===2)Q.last=K.last;if(ob(K.now))Q.now=K.now;if(typeof K.news==='string')Q.news=K.news;Q.init=!!K.init;Q.myst=typeof K.myst==='number'?K.myst:0;Q.letters=Array.isArray(K.letters)?K.letters.filter(x=>ob(x)&&Array.isArray(x.w)):[];Q.reqs=ob(K.reqs)?{...K.reqs}:{};
-  Q.pics={};if(ob(K.pics))for(const k in K.pics)if(ob(K.pics[k])&&typeof K.pics[k].pin==='string'&&ob(K.pics[k].eq))Q.pics[k]=K.pics[k];Q.wear={};if(ob(K.wear))for(const c in K.wear)if(typeof K.wear[c]==='string')Q.wear[c]=K.wear[c]}
+  Q.pics={};if(ob(K.pics))for(const k in K.pics)if(ob(K.pics[k])&&typeof K.pics[k].pin==='string'&&ob(K.pics[k].eq))Q.pics[k]=K.pics[k];Q.wear={};if(ob(K.wear))for(const c in K.wear)if(typeof K.wear[c]==='string')Q.wear[c]=K.wear[c];
+  Q.tkt={t:0,day:'',n:0};if(ob(K.tkt)){if(typeof K.tkt.t==='number')Q.tkt.t=K.tkt.t;if(typeof K.tkt.day==='string')Q.tkt.day=K.tkt.day;if(typeof K.tkt.n==='number')Q.tkt.n=K.tkt.n}}
  if(d.book&&typeof d.book==='object'){const B=d.book,Q=s.book;for(const k of ['story','open'])if(typeof B[k]==='number')Q[k]=B[k];if(typeof B.last==='string')Q.last=B.last;if(B.seen&&typeof B.seen==='object')Q.seen=B.seen;if(Array.isArray(B.rewarded))Q.rewarded=B.rewarded}
  if(d.pet&&typeof d.pet==='object'){const P=d.pet,Q=s.pet;
   if(Array.isArray(P.eggs))Q.eggs=P.eggs.filter(e=>e&&typeof e.kind==='string');
