@@ -186,7 +186,7 @@ function kidsCard(){
  return `<div class="card kidcard"><b>👧 こども</b><div class="muted" style="text-align:left">いま あそんでいる こ：<b>${esc(PME().name)}</b>（おうちの うえの なまえで きりかえ）。まち・ちず・プログラミング・ABCぼうけん なども こどもごとに わかれて います。ねんちょう の こ は「はじめての おべんきょう」が でて、きょうの もくひょう も ねんちょう むけ に なります。</div>
   ${PROF.list.map((k,i)=>`<div class="kidrow"><span style="color:${k.color}">${i+1}人目</span><input id="kn_${k.id}" maxlength="8" value="${esc(k.name)}">${gsel('kg_'+k.id,k.grade)}</div>`).join('')}
   <button class="big sub" data-act="kidedit">なまえ・がくねんを ほぞん</button>
-  <div class="row"><button class="sw ${S.settings.kidsVoice!==false?'on':''}" data-act="kidvoice" aria-label="よみあげ"></button><div class="lbl"><b>はじめての おべんきょう の よみあげ</b><small>いま あそんでいる こ の せってい</small></div></div></div>`}
+  <div class="row"><button class="sw ${S.settings.kidsVoice!==false?'on':''}" data-act="kidvoice" aria-label="よみあげ"></button><div class="lbl"><b>はじめての おべんきょう・きおく ゲーム の よみあげ</b><small>いま あそんでいる こ の せってい</small></div></div></div>`}
 const p2Card=(h,room)=>!p2Locked(room)?h:h.replace(/^<a class="study" href="[^"]*"/,'<a class="study locked" data-act="p2room"').replace('<span>','<span>🔒 もうすこし まってね（じゅんびちゅう）<br>');
 function home(){
  bookUpdate(); // もくひょうを 1つ たっせい していたら きょうの えほんの ページが ひらく
@@ -301,8 +301,10 @@ function nenStudy(card){
  ${p2Card(card('program/index.html','🤖','#dff3fc','プログラミング','#2b7fa8','ロボットの ピコを うごかそう'),'program')}
  ${p2Card(card('chizu/index.html','🗾','#e0f0ff','ちずの へや','#3a7ac8','けん・くにと めいぶつ'),'chizu')}
  ${p2Card(card('science/index.html',SCI_ICON,'#efe8ff','ふしぎな じっけんしつ','#6a4ac8','じしゃく・でんき・ひかり・からくり・みず・しょくぶつ・うちゅう の じっけん'),'science')}
+ ${card('kioku/index.html',KIOKU_ICON,'#d8f0ea','きおく ゲーム','#2f7a68','おさら・マス・ペアさがし')}
  ${p2Card(lockCard(card('dungeon/index.html','⚔️','#ece6ff','イングリッシュ ダンジョン','#6a4ac8','えいごの ダンジョン')),'dungeon')}</details>`}
 // ふしぎな じっけんしつ の アイコン（フラスコ・じしゃく・まめでんきゅう）
+const KIOKU_ICON='<svg viewBox="0 0 64 64" width="40" height="40"><g transform="rotate(-9 20 34)"><rect x="4" y="12" width="28" height="40" rx="6" fill="#a878d0" stroke="#7a50a0" stroke-width="3"/><circle cx="18" cy="35" r="6" fill="#fff"/><circle cx="11" cy="26" r="2.6" fill="#fff"/><circle cx="18" cy="23" r="2.6" fill="#fff"/><circle cx="25" cy="26" r="2.6" fill="#fff"/></g><g transform="rotate(9 46 34)"><rect x="32" y="12" width="28" height="40" rx="6" fill="#fff" stroke="#7a50a0" stroke-width="3"/><path d="M46 45 C32 35 33 24 40 23 C44 22 46 26 46 28 C46 26 48 22 52 23 C59 24 60 35 46 45Z" fill="#ff6f8a"/></g></svg>';
 const SCI_ICON='<svg viewBox="0 0 64 64" width="40" height="40"><path d="M22 6h14M25 6v16L12 46a6 6 0 0 0 5 9h24a6 6 0 0 0 5-9L33 22V6" fill="#e8f7ff" stroke="#5a8ab8" stroke-width="3" stroke-linejoin="round"/><path d="M16 42l9-13h8l9 13z" fill="#9fe0a6"/><path d="M44 8h6v10a3 3 0 0 0 6 0V8h6v10a9 9 0 0 1-18 0z" fill="#c9cdd6" stroke="#7a808c" stroke-width="2"/><rect x="44" y="8" width="6" height="5" fill="#ef5a5a"/><rect x="56" y="8" width="6" height="5" fill="#4f86e8"/><circle cx="52" cy="44" r="7" fill="#fff1a0" stroke="#e0a020" stroke-width="2"/><rect x="49" y="51" width="6" height="5" rx="1" fill="#c9c9c9"/></svg>';
 function study(){
  const card=(href,ic,bg,name,col,desc)=>`<a class="study" href="${href}"><div class="ic" style="background:${bg}">${ic}</div><div><b style="color:${col}">${name}</b><span>${desc}</span></div></a>`;
@@ -316,6 +318,7 @@ function study(){
  ${p2Card(lockCard(card('dungeon/index.html','⚔️','#ece6ff','イングリッシュ ダンジョン','#6a4ac8','えいごの なまえの てきや アイテム。ダンジョンの おくへ すすもう！')),'dungeon')}
  ${p2Card(card('chizu/index.html','🗾','#e0f0ff','ちずの へや','#3a7ac8','にほんの けん・せかいの くにと めいぶつを おぼえよう'),'chizu')}
  ${p2Card(card('science/index.html',SCI_ICON,'#efe8ff','ふしぎな じっけんしつ','#6a4ac8','じしゃく・でんき・ひかり・からくり・みず・しょくぶつ・うちゅう の じっけん。あそんで、ためして、はっけん しよう'),'science')}
+ ${card('kioku/index.html',KIOKU_ICON,'#d8f0ea','きおく ゲーム','#2f7a68','よく みて、おぼえて、こたえよう。くだものの おさら・マスの きおく・ペアさがし')}
  ${p2Card(lockCard(card('oekaki/index.html','🎨','#ffe6f0','おえかき','#d0628e','じぶんで かいた キャラが たまごに なって ペットに なるよ')),'oekaki')}`}
 // きょうの もくひょうが ぜんぶ おわるまで かぎ（イングリッシュダンジョン・おえかき）
 function lockCard(h){if(!roomLocked())return h;return h.replace(/^<a class="study" href="[^"]*"/,'<a class="study locked" data-act="lockedRoom"').replace('<span>','<span>🔒 きょうの もくひょうを ぜんぶ できたら あそべるよ<br>')}
@@ -450,6 +453,9 @@ function settings(){
  <div class="row"><div class="lbl"><b>ぜんぶ たっせいの ボーナス</b></div><div class="step"><button data-act="st" data-arg="goalAll|-10">−</button><span>⭐${s.goalAll}</span><button data-act="st" data-arg="goalAll|10">＋</button></div></div></div>
  <div class="card"><b>🔤 えいご（ABCぼうけん）</b>
  <div class="row"><div class="lbl"><b>ABCぼうけんの ★1つ あたりの ポイント</b><small>ABCぼうけんで あつめた ★が、この かずの ⭐に なって とどきます</small></div>${stepper('abcPts','⭐'+s.abcPts)}</div></div>
+ <div class="card"><b>🧩 きおく ゲーム</b>
+ <div class="row"><div class="lbl"><b>みる じかん</b><small>ゆっくり＝1.5ばい／はやい＝0.8ばい</small></div><div class="seg">${[[1.5,'ゆっくり'],[1,'ふつう'],[0.8,'はやい']].map(([v,l])=>`<button class="${s.kiokuSpeed===v?'on':''}" data-act="kspeed" data-arg="${v}">${l}</button>`).join('')}</div></div>
+ <div class="row"><div class="lbl"><b>1日に もらえる ⭐の じょうげん</b><small>0 は せいげん なし。じょうげんの あとも あそべます</small></div><div class="step"><button data-act="st" data-arg="kiokuDaily|-5">−</button><span>${s.kiokuDaily?'⭐'+s.kiokuDaily:'なし'}</span><button data-act="st" data-arg="kiokuDaily|5">＋</button></div></div></div>
  <div class="card">
  <div class="row"><div class="lbl"><b>1かいの もんだいすう</b><small>さんすう・こくご</small></div>${stepper('perRound',s.perRound)}</div>
  <div class="row"><div class="lbl"><b>ぜんもんせいかい ボーナス</b></div>${stepper('perfect','⭐'+s.perfect)}</div>
@@ -521,7 +527,7 @@ async function fullRestore(){
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='fullin'){const f=e.target.files[0];e.target.value='';if(f)fullPick(f)}});
 const bkEnc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const bkDec=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/\s/g,'')))));
-const LIM={perRound:[3,20],perfect:[0,50],daily:[0,50],t:[0,20],practiceMul:[1,5],practiceBonus:[0,50],retestPts:[0,50],progPts:[0,10],abcPts:[0,30],goalPts:[0,50],goalAll:[0,200],gachaCost:[10,500],gachaDaily:[0,10]};
+const LIM={perRound:[3,20],perfect:[0,50],daily:[0,50],t:[0,20],practiceMul:[1,5],practiceBonus:[0,50],retestPts:[0,50],progPts:[0,10],abcPts:[0,30],goalPts:[0,50],goalAll:[0,200],gachaCost:[10,500],gachaDaily:[0,10],kiokuDaily:[0,200]};
 function stepSet(arg){
  const [k,d]=arg.split('|'),dd=Number(d);
  if(k.startsWith('t:')||k.startsWith('k:')||k.startsWith('e:')){const o=S.settings[{t:'types',k:'ktypes',e:'etypes'}[k[0]]][k.slice(2)];o.pts=Math.max(LIM.t[0],Math.min(LIM.t[1],o.pts+dd))}
@@ -575,6 +581,7 @@ Object.assign(ACT,{
  gtg:()=>{S.settings.gachaOn=!S.settings.gachaOn;save();sTap();render()},
  pgtg:()=>{S.settings.pracGoal=!S.settings.pracGoal;save();sTap();render()},
  gwear:a=>{closePop();const it=ITEM[a];if(it.cat==='furn'||it.cat==='wall'||it.cat==='floor')roomSetItem(a,true);else equipItem(a);save();sTap();if(it.cat==='furn'||it.cat==='wall'||it.cat==='floor')go('home');else{dressTab='moko';go('dress')}},
+ kspeed:a=>{S.settings.kiokuSpeed=Number(a);save();sTap();render()},
  tscale:a=>{S.settings.testScale=Number(a);save();sTap();render()},
  snd:()=>{S.settings.sound=!S.settings.sound;save();render()},
  admintg:()=>{const on=!ADMIN();showPop(`<h3>🔑 管理者モードを ${on?'オン':'オフ'}に しますか？</h3><div style="text-align:left;font-size:14px">${on?'すべての アイテム・テスト・ステージ・まちの パーツと とちが つかえる ように なります。いまの もちものは 控えに のこして、オフに したとき もどします。':'もちものを 管理者モードに する まえに もどします（オンの あいだに もらった ごほうびは のこります）。着ている・かざっている ものが もっていない ものなら はずします。'}</div><div class="btns"><button class="big gray" data-act="close">やめる</button><button class="big" data-act="adminyes" data-arg="${on?1:0}">${on?'オンに する':'オフに する'}</button></div>`)},

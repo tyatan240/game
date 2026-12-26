@@ -119,6 +119,7 @@ const ITEMS=[
  {id:'h_treasure',cat:'hat',name:'たからさがしの かんむり',reward:'treasure'},
  {id:'a_dcape',cat:'acc',name:'ダンジョンの マント',reward:'dungeon'},
  {id:'a_postbag',cat:'acc',name:'ゆうびんやさんの かばん',reward:'kizuna'}, // モコの キズナ「ぎんいろの ふうとう」を といた きねん
+ {id:'a_kioku',cat:'acc',name:'ものしり メガネ',reward:'kioku'}, // きおく ゲーム（kioku/）の 3つ ぜんぶ レベル10
  {id:'h_press',cat:'hat',name:'きしゃの ぼうし',reward:'shinbun'},{id:'a_paper',cat:'acc',name:'モコ しんぶん',reward:'shinbun'},{id:'u_newsrack',cat:'furn',name:'しんぶんの ラック',reward:'shinbun',box:'62 196 64 86'}, // まいにち しんぶん の はんこ 10・30・100こ の きねん（おみせには ならばない。docs/shinbun-spec.md） // イングリッシュダンジョン 20かい クリアの きねん（おみせには ならばない） // たからさがしの カード 78まい コンプリートの きねん（おみせには ならばない）
  {id:'u_trophy',cat:'furn',name:'きんのトロフィー',test:'add1-3',box:'230 252 50 50'},
  {id:'a_bouquet',cat:'acc',name:'はなたば',test:'add21-1'},
@@ -386,8 +387,10 @@ function defState(){return{v:1,t:0,points:0,
  settings:{types:Object.fromEntries(TYPES.map(t=>[t.id,{on:t.def||t.id.startsWith('add'),pts:t.pts}])),
   ktypes:Object.fromEntries(KTYPES.map(t=>[t.id,{on:true,pts:t.pts}])),
   etypes:Object.fromEntries(ETYPES.map(t=>[t.id,{on:true,pts:t.pts}])),
-  perRound:5,perfect:3,daily:5,sound:true,testScale:1,practiceMul:2,practiceBonus:5,retestPts:10,progPts:3,gachaOn:true,pracGoal:false,gachaCost:100,gachaDaily:0,abcPts:10,goalPts:10,goalAll:50,admin:false,kidsVoice:true},
- lastDay:'',stats:{q:0,ok:0},kstats:{q:0,ok:0},estats:{q:0,ok:0},tests:{},trep:{},daily:newDaily(''),gacha:{day:'',count:0,pulls:0},looks:{},hw:{},streakGot:[],adminBackup:null,notes:defNotes(),pet:defPet(),book:defBook(),shinbun:defShinbun(),baseRoom:null,roomOwner:null,baseRooms:[],baseRoomMax:2,roomAt:0,kids:{stk:{},maze:0,mz:{}},kizuna:defKizuna()}}
+  perRound:5,perfect:3,daily:5,sound:true,testScale:1,practiceMul:2,practiceBonus:5,retestPts:10,progPts:3,gachaOn:true,pracGoal:false,gachaCost:100,gachaDaily:0,abcPts:10,goalPts:10,goalAll:50,admin:false,kidsVoice:true,kiokuSpeed:1,kiokuDaily:30},
+ lastDay:'',stats:{q:0,ok:0},kstats:{q:0,ok:0},estats:{q:0,ok:0},tests:{},trep:{},daily:newDaily(''),gacha:{day:'',count:0,pulls:0},looks:{},hw:{},streakGot:[],adminBackup:null,notes:defNotes(),pet:defPet(),book:defBook(),shinbun:defShinbun(),baseRoom:null,roomOwner:null,baseRooms:[],baseRoomMax:2,roomAt:0,kids:{stk:{},maze:0,mz:{}},kizuna:defKizuna(),kioku:defKioku()}}
+// きおく ゲーム（docs/memory-game-spec.md）：lv＝いまの レベル、best＝いちばん たかい レベル、plays＝あそんだ かいすう、run＝つづいた せいかい（＋）・まちがい（−）、kinds＝ペアの しゅるい、day＝その日に もらった ⭐
+function defKioku(){return{fruit:{lv:1,best:1,plays:0,run:0},grid:{lv:1,best:1,plays:0,run:0},pair:{lv:1,best:1,plays:0,run:0,kinds:['same']},day:{d:'',pts:0}}}
 // まいにちの えほん：story＝いま よんでいる はなしの ばんごう、open＝ひらいた ページの かず、last＝さいごに ページが ひらいた日、seen＝よんだ ページ、rewarded＝⭐を もらった はなし
 // ---------- へやを ふやす（docs/house-rooms-spec.md）----------
 // へやの しゅるい（2ばんめ から えらぶ）。wall・floor は はじめの かべ・ゆか（もっていなければ クリーム・きの ゆか）
@@ -422,7 +425,7 @@ function merge(d){
  if(d.equip) for(const k in s.equip) if(d.equip[k]&&ITEM[d.equip[k]]) s.equip[k]=d.equip[k];
  if(Array.isArray(d.furn)) s.furn=d.furn.filter(i=>ITEM[i]);
  const ds=d.settings||{};
- for(const k of ['perRound','perfect','daily','practiceMul','practiceBonus','retestPts','testScale','progPts','gachaCost','gachaDaily','abcPts','goalPts','goalAll']) if(typeof ds[k]==='number') s.settings[k]=ds[k];
+ for(const k of ['perRound','perfect','daily','practiceMul','practiceBonus','retestPts','testScale','progPts','gachaCost','gachaDaily','abcPts','goalPts','goalAll','kiokuSpeed','kiokuDaily']) if(typeof ds[k]==='number') s.settings[k]=ds[k];
  if(typeof ds.sound==='boolean') s.settings.sound=ds.sound;
  if(typeof ds.gachaOn==='boolean') s.settings.gachaOn=ds.gachaOn;
  if(typeof ds.pracGoal==='boolean') s.settings.pracGoal=ds.pracGoal;
@@ -442,6 +445,7 @@ function merge(d){
  if(Array.isArray(d.baseRooms))s.baseRooms=d.baseRooms.map(roomClean); // モコの おうちの 2ばんめ いこうの へや（docs/house-rooms-spec.md）
  if(typeof d.baseRoomMax==='number')s.baseRoomMax=Math.max(2,Math.min(4,d.baseRoomMax|0));
  if(d.kids&&typeof d.kids==='object'){if(d.kids.stk&&typeof d.kids.stk==='object')s.kids.stk={...d.kids.stk};if(typeof d.kids.maze==='number')s.kids.maze=d.kids.maze;if(d.kids.mz&&typeof d.kids.mz==='object')s.kids.mz={...d.kids.mz}} // はじめての おべんきょう（hajime/）の シール・めいろ
+ if(d.kioku&&typeof d.kioku==='object'){const K=d.kioku,Q=s.kioku;for(const k in K)if(!(k in Q))Q[k]=K[k];for(const g of ['fruit','grid','pair']){const o=K[g];if(!o||typeof o!=='object')continue;Object.assign(Q[g],o);const n=(v,a,b,z)=>typeof v==='number'&&v>=a?Math.min(b,Math.floor(v)):z;Q[g].lv=n(o.lv,1,10,1);Q[g].best=Math.max(Q[g].lv,n(o.best,1,10,1));Q[g].plays=n(o.plays,0,1e9,0);Q[g].run=typeof o.run==='number'?o.run:0}if(!Array.isArray(Q.pair.kinds))Q.pair.kinds=['same'];if(K.day&&typeof K.day==='object')Q.day={d:String(K.day.d||''),pts:+K.day.pts||0}} // きおく ゲーム
  if(typeof d.roomAt==='number')s.roomAt=Math.max(0,Math.min(3,d.roomAt|0));
  if(Array.isArray(d.streakGot)) s.streakGot=d.streakGot.filter(n=>typeof n==='number');
  if(d.shinbun&&typeof d.shinbun==='object'){const B=d.shinbun,Q=s.shinbun;if(typeof B.start==='string')Q.start=B.start;for(const k of ['read','news','quiz','star','qstar'])if(B[k]&&typeof B[k]==='object'&&!Array.isArray(B[k]))Q[k]=B[k];if(Array.isArray(B.got))Q.got=B.got}
@@ -987,6 +991,7 @@ Object.assign(ACC,{
  a_fan:`<g transform="translate(154 178)"><path d="M0 12 L-24 -14 A34 34 0 0 1 24 -14 Z" fill="#ff9ec0" stroke="#e0688f" stroke-width="2.5" stroke-linejoin="round"/>${[-18,-9,0,9,18].map(x=>`<line x1="0" y1="12" x2="${x}" y2="${-20+Math.abs(x)*.3}" stroke="#fff" stroke-width="1.5"/>`).join('')}${sakura(-6,-12,.6)}${sakura(10,-6,.5)}<circle cx="0" cy="12" r="3" fill="#e5a91c"/></g>`,
  a_scroll:`<g transform="translate(152 196) rotate(-8)"><rect x="-18" y="-11" width="36" height="22" fill="#fff6dc" stroke="#d9b07a" stroke-width="2"/><rect x="-22" y="-14" width="6" height="28" rx="3" fill="#c9503f"/><rect x="16" y="-14" width="6" height="28" rx="3" fill="#c9503f"/><path d="M-10 -5 h20 M-10 0 h16 M-10 5 h18" stroke="#8a7a6a" stroke-width="2" stroke-linecap="round"/></g>`,
  a_mic:`<g transform="translate(46 168) rotate(-25)"><rect x="-4" y="-6" width="8" height="34" rx="4" fill="#8f8fa0" stroke="#6d6d80" stroke-width="1.5"/><circle cx="0" cy="-14" r="11" fill="#d8d8e4" stroke="#8f8fa0" stroke-width="2.5"/><path d="M-7 -18 h14 M-8 -13 h16 M-7 -8 h14" stroke="#b0b0c0" stroke-width="1.5"/><rect x="-6" y="-4" width="12" height="5" fill="#ff8fb1"/></g>`,
+ a_kioku:`<g stroke-linejoin="round" stroke-linecap="round"><path d="M62 105 L45 97 M138 105 L155 97" stroke="#c8901a" stroke-width="4.5" fill="none"/><path d="M95 106 Q100 100 105 106" stroke="#c8901a" stroke-width="4.5" fill="none"/><g fill="#bfe9ff" fill-opacity=".3" stroke="#f2b51d" stroke-width="5"><circle cx="78" cy="110" r="17"/><circle cx="122" cy="110" r="17"/></g><g fill="none" stroke="#fff" stroke-width="3" opacity=".9"><path d="M67 106 Q70 98 77 97"/><path d="M111 106 Q114 98 121 97"/></g><polygon points="${star(144,92,8,3.4)}" fill="#ff8fb1" stroke="#d85a86" stroke-width="1.5"/></g>`,
  a_glasses:`<g fill="#fff" fill-opacity=".18" stroke="#7a5a48" stroke-width="3.5"><circle cx="79" cy="110" r="15"/><circle cx="121" cy="110" r="15"/></g><path d="M94 108 Q100 102 106 108 M64 106 L48 100 M136 106 L152 100" fill="none" stroke="#7a5a48" stroke-width="3.5" stroke-linecap="round"/>`,
 });
 Object.assign(WALLX,{

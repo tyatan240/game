@@ -35,7 +35,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
   const pts = p => p.evaluate(() => JSON.parse(localStorage.getItem('moko-math-v1') || '{}').points || 0);
 
   console.log('1. どの ページも エラーなく ひらく');
-  for (const u of ['index.html', 'sansu/index.html', 'kokugo/index.html', 'program/index.html', 'eigo/index.html', 'abc/index.html', 'machi/index.html', 'dungeon/index.html', 'oekaki/index.html', 'chizu/index.html', 'science/index.html']) {
+  for (const u of ['index.html', 'sansu/index.html', 'kokugo/index.html', 'program/index.html', 'eigo/index.html', 'abc/index.html', 'machi/index.html', 'dungeon/index.html', 'oekaki/index.html', 'chizu/index.html', 'science/index.html', 'kioku/index.html']) {
     const p = await page(); await p.goto(B + u); await p.waitForTimeout(500);
     ok(p.errs.length === 0, `${u} ${p.errs.join(' / ')}`); await p.context().close();
   }
@@ -3452,6 +3452,79 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.goto(B + 'science/index.html#zukan'); await p.waitForSelector('.zcard'); ok(await p.evaluate(() => [...document.querySelectorAll('.hmain h2 svg')].length === 7 && [...document.querySelectorAll('.hmain h2 svg')].every(e => e.getBoundingClientRect().width < 60)), 'どうぐ ずかん：へや の しるし が おおきく なりすぎない');
     await p.evaluate(() => { __sci.SCI.settings.level = 'adv'; __sci.saveSci(); }); await p.goto(B + 'science/index.html#exp=O01'); await p.waitForSelector('#ov [data-x=pred]');
     ok(await p.locator('#ov .picb svg').count() === 3, '「くわしく」モード では いままで どおり よそう から'); await p.evaluate(() => { __sci.SCI.settings.level = 'easy'; __sci.saveSci(); });
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
+    await ctx.close();
+  }
+
+  console.log('51. モコの きおく ゲーム（kioku/）');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }); const p = await ctx.newPage(); p.errs = [];
+    p.on('pageerror', e => p.errs.push(e.message)); await p.addInitScript(() => { window.__kiokuFast = true; });
+    await p.goto(B + 'index.html'); await p.waitForTimeout(400);
+    // まえの データ（kioku が ない）→ 初期値で 補う・ほかは そのまま
+    ok(await p.evaluate(() => { const m = merge({ points: 77, owned: ['c_moko', 'h_tiara'] }), k = merge({ kioku: { fruit: { lv: 99, best: 2 }, grid: 'x', pair: { lv: 3 }, sonota: 5 } }).kioku; return m.points === 77 && m.owned.includes('h_tiara') && m.kioku.fruit.lv === 1 && m.settings.kiokuDaily === 30 && m.settings.kiokuSpeed === 1 && k.fruit.lv === 10 && k.fruit.best === 10 && k.grid.lv === 1 && k.pair.best === 3 && k.pair.kinds[0] === 'same' && k.sonota === 5; }), 'まえの セーブは 初期値で 補う・おかしな かず は なおす');
+    await p.evaluate(() => { closePop(); S.points = 100; save(); go('study'); });
+    ok(await p.locator('a.study[href="kioku/index.html"] svg').count() === 1, 'おべんきょう に「きおく ゲーム」の カード');
+    await p.click('a.study[href="kioku/index.html"]'); await p.waitForSelector('body[data-ready="1"]');
+    ok(await p.locator('.kgame').count() === 3 && await p.locator('a[href="../index.html"]').count() === 2, 'タイトル：3つの ゲーム・おうちへ');
+    // もんだいづくり：ぜんレベルで こたえが 1つに きまる
+    const bad = await p.evaluate(async () => { const { makeFruit: F, makeGrid: G, makePair: P } = await import(new URL('js/make.js', location.href)), { FRUIT_KINDS: K, FRUIT_LV: L } = await import(new URL('js/data.js', location.href)), b = [];
+      for (const f of (await import(new URL('js/data.js', location.href))).FRUITS) if (!ART[f.id]) b.push('え なし ' + f.id);
+      const uq = a => new Set(a).size === a.length;
+      for (let lv = 1; lv <= 10; lv++) for (let t = 0; t < 60; t++) {
+        for (const [k, from] of K) { if (from > lv) continue; const q = F(lv, '', k), sc = q.scene.filter(Boolean), e = m => b.push(`${k} Lv${lv} ${m}`);
+          if (k !== 'order' && sc.length !== L[lv].n) e('かず'); if (q.choices && !uq(q.choices)) e('おなじ せんたくし');
+          if (k === 'was' && (q.ans === 'yes') !== sc.includes(q.target)) e('こたえ'); if (k === 'which' && q.choices.filter(x => sc.includes(x)).length !== 1) e('せいかいが 1つ でない');
+          if (k === 'gone' && (q.after.includes(q.target) || q.choices.some(x => x !== q.target && sc.includes(x)) || !uq(sc))) e('なくなった'); if (k === 'count' && (sc.filter(x => x === q.target).length !== q.ans || q.ans < 1 || q.ans > 5)) e('いくつ');
+          if (k === 'nth' && (q.scene[q.at] !== q.ans || !q.choices.includes(q.ans) || !uq(sc))) e('ばんめ'); if (k === 'order' && (!uq(sc) || q.ans.join() !== sc.join())) e('じゅんばん');
+          if (k === 'added' && (q.after.filter(Boolean).length !== sc.length + 1 || sc.includes(q.target) || q.after[q.ans[0]] !== q.target)) e('ふえた'); if (k === 'swap' && q.scene.map((x, i) => x !== q.after[i] ? i : -1).filter(i => i >= 0).join() !== q.ans.join()) e('いれかわった'); }
+        if (F(lv, 'which').kind === 'which') b.push('おなじ しゅるい が つづく');
+        const g = G(lv); if (!uq(g.marks.map(m => m.at)) || g.marks.some(m => m.at >= g.g * g.g) || g.ans.join() !== g.marks.filter(m => m.m === g.target).map(m => m.at).join()) b.push('マス Lv' + lv);
+        for (const k of ['same', 'num', 'kana', 'add']) { const q = P(lv, k), fr = {}; q.cards.forEach(c => (fr[c.p] = fr[c.p] || []).push(c)); const all = Object.values(fr); if (all.some(x => x.length !== 2) || !uq(all.map(x => x[0].t + x[0].v)) || k === 'add' && all.some(x => { const e = x.find(c => c.t === 'txt').v.split('＋'), s = x.find(c => c.t === 'sum').v; return +e[0] + +e[1] !== +s; })) b.push(`ペア ${k} Lv${lv}`); }
+      } return [...new Set(b)]; });
+    ok(bad.length === 0, 'もんだいづくり：ぜんレベル・ぜんしゅるい ' + bad.slice(0, 5).join('／'));
+    // ① くだもの：ボタンを タップして 5もん（1回め の こたえで きまる）
+    const fruitAns = async good => { await p.waitForFunction(() => { const q = __kioku.G.fruit.q(); return q && q.open; });
+      const l = await p.evaluate(good => { const q = __kioku.G.fruit.q(); if (q.tap) { const a = q.ans; return good ? a.map(i => '@' + i) : q.after.map((x, i) => x ? i : -1).filter(i => i >= 0 && !a.includes(i)).slice(0, q.tap).map(i => '@' + i); } if (q.kind === 'order') return good ? q.ans : [...q.ans].reverse(); return [String(good ? q.ans : q.choices.find(x => x !== q.ans))]; }, good);
+      for (const a of l) await p.locator(`[data-act=kans][data-arg="${a}"]`).click({ force: a[0] === '@' }); await p.waitForSelector('[data-act=knext]'); };
+    await p.click('.kgame.fruit'); ok(await p.locator('#stage .fb svg').count() === 3, 'くだものの おさら Lv1：くだもの 3つ');
+    for (let i = 0; i < 5; i++) { await fruitAns(true); if (i === 0) { const n = await p.evaluate(() => { const a = S.points; __kioku.G.fruit.answer({}, 'yes'); return [a, S.points]; }); ok(n[0] === 101 && n[1] === 101, 'せいかい ⭐1・2ど おしても 1かい だけ'); } await p.click('[data-act=knext]'); }
+    await p.waitForSelector('.kres'); const r1 = await p.evaluate(() => ({ pt: S.points, k: S.kioku.fruit, d: S.kioku.day.pts, t: document.querySelector('.kres').textContent }));
+    ok(r1.pt === 110 && r1.d === 10 && r1.k.lv === 2 && r1.k.best === 2 && r1.k.plays === 1 && /ぜんぶ せいかい/.test(r1.t) && /＋10/.test(r1.t), 'ぜんぶ せいかい：⭐5＋3・レベル アップ＋2 ' + JSON.stringify(r1.k));
+    await p.click('[data-act=kplay]'); await p.evaluate(() => { S.kioku.fruit.run = 0; }); await fruitAns(false); await p.click('[data-act=knext]'); await fruitAns(false);
+    ok(await p.evaluate(() => S.kioku.fruit.lv === 1 && S.kioku.fruit.best === 2 && S.points === 110), 'つづけて 2もん まちがい → レベル−1（さいこう レベルは のこる・⭐は へらない）');
+    await p.click('[data-act=kstop]'); await p.click('[data-act=kquit]'); ok(await p.isVisible('.kgames'), 'とちゅうで やめて タイトルへ');
+    // レベル10 の しゅるい（ふえた・いれかわった・じゅんばん）も さいごまで こたえられる
+    await p.evaluate(() => { S.kioku.fruit.lv = 10; S.kioku.fruit.best = 10; S.kioku.fruit.run = 0; save(); __kioku.start('fruit'); }); const kinds = new Set();
+    for (let k = 0; k < 14 && !['added', 'swap', 'order'].every(x => kinds.has(x)); k++) { if (!await p.evaluate(() => !!__kioku.R)) break; await fruitAns(true); const kd = await p.evaluate(() => __kioku.G.fruit.q().kind); kinds.add(kd); ok(await p.isVisible('.say.good'), 'Lv10 せいかい：' + kd); if (await p.evaluate(() => __kioku.R.i === 4)) await p.evaluate(() => __kioku.start('fruit')); else await p.click('[data-act=knext]'); }
+    // ② マス
+    const gridAns = async wrong => { await p.waitForFunction(() => { const q = __kioku.G.grid.q(); return q && q.open; }); const l = await p.evaluate(w => { const q = __kioku.G.grid.q(), o = [...Array(q.g * q.g).keys()].filter(i => !q.ans.includes(i)); return q.ans.map((a, i) => i < w ? o[i] : a); }, wrong); for (const i of l) await p.click(`.cell[data-i="${i}"]`); await p.waitForSelector('[data-act=knext]'); };
+    await p.evaluate(() => { S.kioku.day.pts = 0; S.points = 100; S.kioku.grid.lv = 5; S.kioku.grid.best = 5; save(); __kioku.start('grid'); });
+    await gridAns(1); ok(await p.locator('.cell .xx').count() === 1 && await p.locator('.cell.hit').count() === 3 && await p.locator('.cell.was').count() === 1 && /おしい/.test(await p.textContent('#panel')) && await p.evaluate(() => S.points === 100 && S.kioku.grid.run === 0), 'マス：はずれ×・せいかいの マスも みせる・はんぶん いじょうは「おしい」');
+    await p.click('[data-act=knext]'); await p.waitForFunction(() => __kioku.G.grid.q().open); { const i = await p.evaluate(() => __kioku.G.grid.q().ans[0]); await p.click(`.cell[data-i="${i}"]`); await p.click(`.cell[data-i="${i}"]`); ok(await p.locator('.cell.sel').count() === 0, 'もういちど タップで もどせる'); }
+    for (let i = 0; i < 3; i++) { await gridAns(0); await p.click('[data-act=knext]'); } ok(await p.evaluate(() => S.points === 103 && S.kioku.grid.lv === 6), 'ぜんぶ あたり 3かい → レベル6');
+    await p.evaluate(() => { S.kioku.grid.lv = 9; __kioku.start('grid'); }); await gridAns(0); ok(await p.locator('.cell.hit em').count() === 5, 'Lv9：ひかった じゅんばん');
+    // ③ ペア
+    await p.evaluate(() => { ACT.kplay('pair'); }); await p.waitForFunction(() => /ABCぼうけんで/.test((document.querySelector('[data-arg=en]') || {}).textContent || '')); ok(await p.isDisabled('[data-arg=en]') && await p.isDisabled('[data-arg=add]') && await p.isEnabled('[data-arg=num]'), 'ペアの しゅるい：えいご（ABCぼうけんで おぼえてから）・たしざん（Lv6から）は まだ');
+    await p.click('[data-arg=num]'); await p.click('[data-act=kpgo]'); ok(await p.locator('.pc').count() === 6 && await p.evaluate(() => S.kioku.pair.kinds[0] === 'num'), 'かずの ペア 6まい');
+    const pairGo = async miss => { await p.waitForFunction(() => { const q = __kioku.G.pair.q(); return q && q.open; }); if (miss) { const l = await p.evaluate(() => { const c = __kioku.G.pair.q().cards; return [0, c.findIndex(x => x.p !== c[0].p)]; }); for (const i of l) await p.click(`.pc[data-i="${i}"]`); await p.waitForFunction(() => __kioku.G.pair.q().open && !document.querySelector('.pc.up')); }
+      for (const [a, b] of await p.evaluate(() => { const m = {}; __kioku.G.pair.q().cards.forEach((x, i) => (m[x.p] = m[x.p] || []).push(i)); return Object.values(m); })) { await p.click(`.pc[data-i="${a}"]`); await p.click(`.pc[data-i="${b}"]`); } await p.waitForSelector('.kres'); };
+    await p.evaluate(() => { S.points = 100; S.kioku.day.pts = 0; }); await pairGo(true); ok(await p.evaluate(() => __kioku.G.pair.q().turns === 4 && S.points === 106 && S.kioku.pair.plays === 1), 'ちがう 2まいは もどる・4かいで クリア → ⭐3×2');
+    await p.evaluate(() => { S.kioku.pair.lv = S.kioku.pair.best = 6; S.settings.kiokuDaily = 10; save(); localStorage.setItem('abc-adventure-v1', JSON.stringify({ words: Object.fromEntries('apple water flower bee honey sun cat dog fish key star tree'.split(' ').map(x => [x, { at: 1 }])) })); });
+    await p.reload(); await p.waitForSelector('body[data-ready="1"]'); await p.click('.kgame.pair'); await p.waitForSelector('[data-arg=en]:not([disabled])'); ok(await p.isEnabled('[data-arg=add]'), 'レベル6：たしざんも えらべる'); await p.click('[data-arg=en]'); await p.click('[data-act=kpgo]'); await p.waitForSelector('.pc');
+    ok(await p.locator('.pc').count() === 16 && await p.locator('.pc canvas').count() === 8, 'えいご：えと ことばの 16まい'); await pairGo(false);
+    ok(await p.evaluate(() => S.points === 110 && S.kioku.day.pts === 10) && /もう いっぱい/.test(await p.textContent('.kres')), '1日の ⭐の じょうげん（のこり だけ もらえる・あそべる）');
+    ok(await p.evaluate(() => { S.settings.kiokuDaily = 0; const g = __kioku.addStars(50); S.settings.kiokuDaily = 30; S.kioku.day.d = '2020-1-1'; S.kioku.day.pts = 30; return g === 50 && __kioku.addStars(1) === 1 && S.kioku.day.pts === 1; }), 'じょうげん 0 は せいげん なし・つぎの日は はじめから');
+    // ごほうび
+    ok(await p.evaluate(() => { S.kioku.fruit.best = S.kioku.grid.best = 10; S.kioku.pair.best = 9; const a = __kioku.prize(); S.kioku.pair.best = 10; const b = __kioku.prize(), c = __kioku.prize(); return !a && b && !c && S.owned.includes('a_kioku') && charSVG({ ...S.equip, acc: 'a_kioku' }).includes('#f2b51d'); }), '3つとも レベル10 → ものしり メガネ（1かい だけ）');
+    // きろく（保護者の レポート）・きおくの まちがいは 教科の 正答率に いれない
+    const lh = await p.evaluate(async () => { await LH.flushed(); const a = await LH.getAttempts({ subject: 'kioku' }); return ['fruit', 'grid', 'pair'].map(t => a.filter(x => x.topic === t && x.difficulty >= 1).length); });
+    ok(lh[0] >= 7 && lh[1] >= 4 && lh[2] === 2, '学習きろく：subject kioku ' + lh);
+    await p.goto(B + 'parent/index.html'); await p.waitForTimeout(500);
+    { const t = await p.evaluate(() => (document.body.innerText.match(/(\d+)\s*[×✕]\s*(\d+)/) || []).slice(1)); if (t.length === 2) { await p.fill('input', String(t[0] * t[1])); await p.keyboard.press('Enter'); await p.waitForTimeout(900); } const x = await p.evaluate(() => document.body.innerText); ok(/きおく（ゲーム）/.test(x) && /くだものの おさら/.test(x) && /最高レベル/.test(x), '学習レポートに きおく'); }
+    // 設定
+    await p.goto(B + 'index.html'); await p.waitForTimeout(400); await p.evaluate(() => { closePop(); go('settings'); }); await p.click('[data-act=kspeed][data-arg="1.5"]'); await p.click('[data-act=st][data-arg="kiokuDaily|-5"]');
+    ok(await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('moko-math-v1')).settings; return s.kiokuSpeed === 1.5 && s.kiokuDaily === 25; }), '⚙️：みる じかん・⭐の じょうげん');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
     await ctx.close();
   }
