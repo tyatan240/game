@@ -29,6 +29,9 @@ function kzMeter(n) {
 const kzGainLine = r => (!r || !r.add ? '' : `<div class="kz-gain">💜 ${KZ_CH[r.a].n} と ${KZ_CH[r.b].n}　なかよし ＋${r.add}${r.lv1 > r.lv0 ? `<br><b>${KZ_LV[r.lv1][2]} ${KZ_LV[r.lv1][1]}に なったよ！</b>` : ''}</div>`) + (r && r.tkt ? `<div class="kz-gain tkt">🎫 りょこうけん を 1まい もらった！</div>` : '');
 
 /* ---------- ずかん ---------- */
+// おへや の ちいさな ボタン（はなまる・ペット・えほん・しんぶん の となり）。てがみ の へんじ が きたら「!」
+const KZ_ICON = `<svg viewBox="0 0 60 44" width="34" height="26"><rect x="8" y="5" width="44" height="34" rx="4" fill="#efe6ff" stroke="#8a6ac8" stroke-width="3"/><path d="M30 5v34" stroke="#8a6ac8" stroke-width="2.5"/><path d="M19 27c-6-4-7-9-3-11 2-1 3 0 3 1 0-1 1-2 3-1 4 2 3 7-3 11z" fill="#ff7aa8"/><path d="M41 27c-6-4-7-9-3-11 2-1 3 0 3 1 0-1 1-2 3-1 4 2 3 7-3 11z" fill="#ff7aa8"/></svg>`;
+function kzMini() { if (!S.kizuna) return ''; const m = kzMails().length; return `<button class="mini kz-mini ${m ? 'on' : ''}" data-act="kzBook" aria-label="なかま ずかん">${KZ_ICON}<span>なかま</span>${m ? '<i class="mb">!</i>' : ''}</button>`; }
 function kzBook() {
   kzStop(); kzFresh();
   showPop(`${kzTabs('book')}<h3>📖 なかま ずかん</h3>${kzMailBtn()}${kzMystBtn()}${kzAlbumBtn()}<div class="kz-grid">${KZ_CHARS.map(c => {

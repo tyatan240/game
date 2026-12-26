@@ -708,6 +708,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.reload(); await p.waitForTimeout(500); ok(await T(() => kzN('c_moko', 'mob_pig') === 18 && S.kizuna.open.mob_pig.p1 === 1), 'ひらきなおしても のこる');
     ok(await T(() => { const d = JSON.parse(JSON.stringify(S)); delete d.kizuna; const m = merge(d), n = merge({ ...d, kizuna: { p: { x: { n: 'だめ' } }, future: { a: 1 } } }); return JSON.stringify(m.kizuna) === JSON.stringify(defKizuna()) && !n.kizuna.p.x && n.kizuna.future.a === 1; }), 'ふるい データは しょきち・しらない こうもくは のこす');
     // ずかん
+    ok(await T(() => { closePop(); go('home'); const b = document.querySelector('.minirow .kz-mini'); if (!b) return false; b.click(); const o = /なかま ずかん/.test(document.querySelector('#ov').textContent); closePop(); return o; }), 'おへや の ちいさな ボタン「なかま」から なかま ずかん');
     await T(() => { closePop(); go('dress'); }); await p.click('[data-act=kzBook]');
     ok(await p.locator('#ov .kz-c').count() === 26 && await p.locator('#ov .kz-c.no').count() === 21, 'ずかん：26にん（まだの 21にんは かげ）');
     await p.click('#ov .kz-c.no >> nth=0'); ok(/おみせで ⭐400/.test(await p.textContent('#ov')), 'まだの なかまは であいかた');
