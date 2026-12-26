@@ -372,6 +372,7 @@ function finishTest(timeout){
  else{sNg();
   showPop(`${charSVG(S.equip,'oops')}<h3>${timeout?'じかん ぎれ！':'ざんねん！'}</h3><div>${timeout?`${t.n}もん ちゅう ${t.i}もん まで こたえて `:''}${t.ok}もん せいかい（ごうかくは ${t.need}もん）</div>${failPts?`<div class="stars" style="margin:8px 0">⭐＋${failPts}</div><div class="muted">せいかい した ぶんの ⭐だよ</div>`:''}<div class="muted">れんしゅう して また ちょうせん しよう！</div>
   <div class="btns"><button class="big gray" data-act="close">とじる</button><button class="big" data-act="tstart" data-arg="${t.key}">もういちど</button></div>`)}
+ if(hwDone())popAdd(hwBack()); // まちの ともだちの しゅくだい（テスト）
  popAdd(repNoteHTML(t.tid,t.rep,enabled()));test=null}
 
 Object.assign(ACT,{
@@ -393,7 +394,7 @@ render();
 // 学習レポートの「練習へ」：#start=しゅるい で その れんしゅうを はじめる
 {const m=/^#start=(\w+)/.exec(location.hash);if(m&&enabled().some(t=>t.id===m[1]))ready.then(()=>startQuiz(m[1]))}
 // まちの じゅうにんの しゅくだい：その テストの れんしゅうを ひらく
-if(HW)ready.then(()=>{if(!(KTYPE)[parseKey(HW.key).tid])return;catFor('kokugo',parseKey(HW.key).tid);view='tests';render();testReady(HW.key+'|p')});
+if(HW)ready.then(()=>{if(!(KTYPE)[parseKey(HW.key).tid])return;catFor('kokugo',parseKey(HW.key).tid);view='tests';render();testReady(HW.key+(testUnlocked(HW.key)?'':'|p'))}); // しゅくだい は 🏆テスト（まだ ひらいて いない テスト は れんしゅう）
 </script>
 </body>
 </html>

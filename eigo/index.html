@@ -389,6 +389,7 @@ function finishTest(timeout){
  else{sNg();
   showPop(`${charSVG(S.equip,'oops')}<h3>${timeout?'じかん ぎれ！':'ざんねん！'}</h3><div>${timeout?`${t.n}もん ちゅう ${t.i}もん まで こたえて `:''}${t.ok}もん せいかい（ごうかくは ${t.need}もん）</div>${failPts?`<div class="stars" style="margin:8px 0">⭐＋${failPts}</div><div class="muted">せいかい した ぶんの ⭐だよ</div>`:''}<div class="muted">れんしゅう して また ちょうせん しよう！</div>
   <div class="btns"><button class="big gray" data-act="close">とじる</button><button class="big" data-act="tstart" data-arg="${t.key}">もういちど</button></div>`)}
+ if(hwDone())popAdd(hwBack()); // まちの ともだちの しゅくだい（テスト）
  popAdd(repNoteHTML(t.tid,t.rep,enabled()));test=null}
 
 Object.assign(ACT,{
@@ -417,7 +418,7 @@ if (HW) ready.then(() => {
   const en = enabled(); if (!en.length) return;
   let key = HW.key; const { tid, lv } = parseKey(key);
   if (!en.some(t => t.id === tid)) key = en[(Math.random() * en.length) | 0].id + '-' + (lv + 1);
-  window.hwKey = key; catFor('eigo', parseKey(key).tid); view = 'tests'; render(); testReady(key + '|p');
+  window.hwKey = key; catFor('eigo', parseKey(key).tid); view = 'tests'; render(); testReady(key + (testUnlocked(key) ? '' : '|p'));   // しゅくだい は 🏆テスト（まだ ひらいて いない テスト は れんしゅう）
 });
 </script>
 </body>
