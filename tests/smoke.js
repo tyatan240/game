@@ -715,7 +715,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.click('#ov [data-arg="mob_pig|p1"]'); ok(/いもやさん/.test(await p.textContent('#ov')), 'むかしの はなしが よめる');
     // しんぶんを いっしょに
     await T(() => { S.kizuna.news = ''; closePop(); shinbunOpen(); }); ok(await p.locator('#ov [data-act=kzNewsWith]').count() === 0, 'よむ まえは でない');
-    await p.click('#ov [data-act=sbStamp]'); await p.click('#ov [data-act=kzNewsWith]'); await T(() => kzWith('mob_tanuki', 'mob_chick', true)); await p.click('#ov [data-act=kzNews]');
+    await T(() => sbReady(sbCur)); await p.click('#ov [data-act=sbStamp]'); await p.click('#ov [data-act=kzNewsWith]'); await T(() => kzWith('mob_tanuki', 'mob_chick', true)); await p.click('#ov [data-act=kzNews]');
     ok(await T(() => kzN('mob_tanuki', 'mob_chick') === 2 && S.kizuna.last[0] === 'mob_tanuki') && /いっしょに よんだよ/.test(await p.textContent('#ov')), 'しんぶんを いっしょに よむ → ＋2・ふたりの かんそう');
     // まち：しゅくだいの おうふく
     await T(() => { closePop(); S.lastDay = today(); save(); }); await p.goto(B + 'machi/index.html#kz=mob_pig|mob_chick'); await p.waitForSelector('body[data-ready="1"]'); await p.waitForSelector('#ov .kz-slot');
@@ -2183,19 +2183,21 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.evaluate(() => { closePop(); document.querySelector('.sb-mini').click(); }); await p.waitForTimeout(300);
     const t0 = await p.evaluate(() => ({ pts: S.points, mast: /モコ しんぶん/.test(document.getElementById('ov').textContent), arts: document.querySelectorAll('#ov .sb-art .sb-scene').length, next: document.querySelector('#ov [data-act=sbGo][data-arg="1"]').disabled, start: S.shinbun.start }));
     ok(t0.mast && t0.arts >= 1 && t0.next && /-01$/.test(t0.start), 'きょうの しんぶん（え・みだし。あしたは まだ よめない。たなは その月の 1日から）' + JSON.stringify(t0));
-    await p.evaluate(() => document.querySelector('#ov [data-act=sbStamp]').click()); await p.waitForTimeout(200);
+    { const r0 = await p.evaluate(() => { const b = document.querySelector('#ov [data-act=sbStamp]'); const dis = b.disabled; ACT.sbStamp(); return { dis, read: !!S.shinbun.read[sbToday()] }; });   // よむ まえ は おせない（◀ で つぎつぎ おして ぜんぶ よんだ に ならない）
+      ok(r0.dis && !r0.read, 'しんぶん：ひらいて すぐ は「よんだ！」が おせない（さいごまで よんでから）' + JSON.stringify(r0)); }
+    await p.evaluate(() => { shinbunOpen(); sbReady(sbCur); document.querySelector('#ov [data-act=sbStamp]').click(); }); await p.waitForTimeout(200);
     const t1 = await p.evaluate(() => ({ pts: S.points, read: !!S.shinbun.read[sbToday()], stamp: !!document.querySelector('#ov .sb-stamp'), mini: document.querySelector('.sb-mini') }));
     ok(t1.pts === t0.pts + 1 && t1.read && t1.stamp, 'よんだ！ → はんこ ＋ ⭐1');
     await p.evaluate(() => { ACT.sbClose(); }); await p.waitForTimeout(100);
     ok(await p.evaluate(() => !document.querySelector('.sb-mini').classList.contains('on')), 'よんだら アイコンは ひからない');
     // クイズ（12/21：まちがい → もういちど → せいかい。きょう で ない 日 は ⭐ なし）・まえの 日 を よむ
-    const q = await p.evaluate(() => { const pts = S.points; S.shinbun.start = '2026-12-01'; shinbunOpen('2026-12-21'); const ttl = document.querySelector('#ov .sb-ttl').textContent; shinbunAns(1); const miss = /もういちど/.test(document.querySelector('#ov .sb-qr').textContent); shinbunAns(0); const ok2 = /せいかい/.test(document.querySelector('#ov .sb-qr').textContent); ACT.sbStamp(); return { ttl, miss, ok2, pts: S.points - pts, read: !!S.shinbun.read['2026-12-21'] }; });
+    const q = await p.evaluate(() => { const pts = S.points; S.shinbun.start = '2026-12-01'; shinbunOpen('2026-12-21'); const ttl = document.querySelector('#ov .sb-ttl').textContent; shinbunAns(1); const miss = /もういちど/.test(document.querySelector('#ov .sb-qr').textContent); shinbunAns(0); const ok2 = /せいかい/.test(document.querySelector('#ov .sb-qr').textContent); sbReady(sbCur); ACT.sbStamp(); return { ttl, miss, ok2, pts: S.points - pts, read: !!S.shinbun.read['2026-12-21'] }; });
     ok(q.ttl === 'かいぶんの ひ' && q.miss && q.ok2 && q.pts === 0 && q.read, 'まえの 日 も よめる・クイズ（まちがえても もういちど）・まえの 日 は はんこ だけ ' + JSON.stringify(q));
     // ニュース：でた日 から 3日 のる・たなの ニュース いちらん
     const nw = await p.evaluate(() => { const t = sbToday(); SB_NEWS.push({ id: 'ntest', date: sbAdd(t, -2), title: 'テスト ニュース', t: ['テストの ニュース だよ。'], art: { bg: 'sky', parts: [['star', 160, 80, 1]] } }); const o = { today: sbArticles(t)[0].kind === 'news', gone: !sbArticles(sbAdd(t, 1)).some(a => a.kind === 'news') }; render(); o.badge = /!/.test(document.querySelector('.sb-mini').textContent); shinbunShelf(); o.list = /テスト ニュース/.test(document.getElementById('ov').textContent); o.cal = document.querySelectorAll('#ov .sb-c.read').length >= 2; return o; });
     ok(Object.values(nw).every(Boolean), 'モコ ニュース：でた日 から 3日・アイコンに「!」・たなの いちらん・カレンダー に はんこ ' + JSON.stringify(nw));
     // はんこ 10こ で きしゃの ぼうし
-    const rw = await p.evaluate(() => { const B = S.shinbun; for (let i = 1; i <= 9; i++) B.read['2026-11-0' + i] = 1; delete B.read['2026-12-20']; shinbunOpen('2026-12-20'); ACT.sbStamp(); return { n: Object.keys(B.read).length, got: B.got.slice(), own: S.owned.includes('h_press'), msg: /きしゃの ぼうし/.test(document.getElementById('ov').textContent) }; });
+    const rw = await p.evaluate(() => { const B = S.shinbun; for (let i = 1; i <= 9; i++) B.read['2026-11-0' + i] = 1; delete B.read['2026-12-20']; shinbunOpen('2026-12-20'); sbReady(sbCur); ACT.sbStamp(); return { n: Object.keys(B.read).length, got: B.got.slice(), own: S.owned.includes('h_press'), msg: /きしゃの ぼうし/.test(document.getElementById('ov').textContent) }; });
     ok(rw.got.includes(10) && rw.own && rw.msg, 'はんこ 10こ で「きしゃの ぼうし」 ' + JSON.stringify(rw));
     // ほぞん（よみこみなおしても のこる）
     await p.reload(); await p.waitForTimeout(500);
