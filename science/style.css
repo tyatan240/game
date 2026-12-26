@@ -96,6 +96,11 @@ body.sci{background:#f3efff;overflow:hidden}
 .xinsp{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(255,255,255,.96);border-radius:16px;padding:8px 10px;box-shadow:0 3px 10px rgba(0,0,0,.12);font-size:13px}
 .xinsp b small{color:#a08f8f}
 .xinsp .it{color:#5a6a8a;font-weight:800;margin:2px 0 6px;font-size:12px}
+.xinsp .xclose{position:absolute;right:6px;top:6px;width:30px;height:30px;border:0;border-radius:50%;background:#f3eef8;font:inherit;font-size:14px;color:#7a6a8a}
+.xinsp.mini{left:auto;right:8px;top:4px;bottom:auto;width:auto;max-width:min(46%,340px);display:flex;align-items:center;gap:6px;padding:3px 4px 3px 10px;border-radius:999px;font-size:12px;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+.xinsp.mini b{white-space:nowrap}
+.xinsp.mini .it{margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+.xinsp.mini button{flex:none;border:0;border-radius:999px;background:#f3eef8;font:inherit;font-size:13px;font-weight:800;padding:4px 8px;color:#6a5a7a;min-height:28px}
 .ib{display:flex;gap:6px;flex-wrap:wrap}
 .ib button{min-width:44px;min-height:40px;border:0;border-radius:12px;background:#f5f0fb;box-shadow:0 2px 0 #e1d6f0;font:inherit;font-weight:800;font-size:14px;color:#5a4646;padding:0 10px}
 .xban{position:absolute;left:50%;top:44px;transform:translateX(-50%);background:linear-gradient(90deg,#fff3b0,#ffd6e8);border-radius:18px;padding:10px 16px;font-weight:800;font-size:15px;color:#8a4a00;box-shadow:0 4px 12px rgba(0,0,0,.15);max-width:92%;text-align:center;pointer-events:none}
@@ -196,3 +201,16 @@ body.sci{background:#f3efff;overflow:hidden}
 .ptag.play{background:#3cae5a}
 .pscene.how{max-width:280px}
 .pone b{display:block;font-size:13px;margin-top:2px;color:#5a4a7a}
+/* えらんだ もの の ちいさな 1ぎょう と めあて が かさならない ように */
+.xstage:has(.xinsp.mini:not([hidden])) .xgoal{max-width:calc(54% - 12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xinsp:not(.mini) > b{display:block;padding-right:34px}
+.sh .shn{font-size:12px;color:#a08f8f;font-weight:800;margin-left:auto}
+
+/* じっけん の がめん の ノート */
+.xnote{position:relative}.xnote .nb{position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:50%;background:#ff4f7f;border:2px solid #fff}
+.nlist{display:flex;flex-direction:column;gap:8px;margin:8px 0;text-align:left}
+.nitem{position:relative;background:#fffaf2;border:2px solid #f6e2c0;border-radius:14px;padding:8px 40px 8px 10px;font-size:13px}
+.nitem b{display:block;color:#8a5a2a;font-size:14px}.nitem ul{margin:4px 0;padding-left:18px;color:#5a6a8a;font-weight:700}.nitem p{margin:4px 0 0;line-height:1.6}.nitem p.adv{color:#7a6a8a;font-size:12px}
+.nitem.sil{background:#f6f4f8;border-color:#e6e0ee;color:#a098a8;padding-right:10px}.nitem.sil b{color:#a098a8}
+.nitem .nsay{position:absolute;right:6px;top:6px;width:30px;height:30px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-size:14px}
+.xttl{min-width:0}.xttl small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
