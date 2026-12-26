@@ -75,6 +75,9 @@ body.sci{background:#f3efff;overflow:hidden}
 .cb span{font-size:10px;font-weight:800}
 .cb.go{background:#ff8fb1;color:#fff;box-shadow:0 3px 0 #e0688f}
 .cb.tog.on{background:#fff1b8;box-shadow:0 3px 0 #e8cf6a}
+.cb.expl{opacity:.55}
+.cb.expl.ready{opacity:1;background:#ff8fb1;color:#fff;box-shadow:0 3px 0 #e0688f;animation:explglow 1.4s ease-in-out infinite}
+@keyframes explglow{0%,100%{box-shadow:0 3px 0 #e0688f,0 0 0 0 rgba(255,95,160,.6)}50%{box-shadow:0 3px 0 #e0688f,0 0 0 7px rgba(255,95,160,0)}}
 .cb:disabled{opacity:.4}
 .cb:active{transform:translateY(2px);box-shadow:none}
 .xmsg{display:flex;gap:8px;align-items:flex-start;padding:6px calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));background:#fffdf6;border-top:2px solid #f1e6c8;max-height:28vh;overflow-y:auto;flex:none}

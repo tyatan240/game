@@ -61,7 +61,7 @@ function ctrl() {
   $('#xctrl').innerHTML = `${rt ? `<button class="cb ${X.running ? '' : 'go'}" data-x="run">${X.running ? '⏸<span>とめる</span>' : '▶<span>じっけん</span>'}</button>` : ''}
    <button class="cb" data-x="undo" ${X.sess.wsObj.undoS.length ? '' : 'disabled'}>↶<span>もどす</span></button><button class="cb" data-x="redo" ${X.sess.wsObj.redoS.length ? '' : 'disabled'}>↷<span>すすむ</span></button>
    <button class="cb" data-x="reset">🔄<span>はじめから</span></button>
-   ${X.kind !== 'free' ? `<button class="cb" data-x="hint">💡<span>ヒント</span></button>` : `<button class="cb" data-x="save">💾<span>ほぞん</span></button>`}
+   ${X.kind !== 'free' ? `<button class="cb" data-x="hint">💡<span>ヒント</span></button><button class="cb expl ${X.ready ? 'ready' : ''}" data-x="explain">📖<span>せつめい</span></button>` : `<button class="cb" data-x="save">💾<span>ほぞん</span></button>`}
    ${rt ? `<button class="cb" data-x="speed">${sp < 1 ? '🐢' : sp > 1 ? '🐇' : '🚶'}<span>${sp < 1 ? 'ゆっくり' : sp > 1 ? 'はやい' : 'ふつう'}</span></button>` : ''}
    ${(X.lab.freeTools || []).map(t => `<button class="cb tog ${X.opts[t.id] ? 'on' : ''}" data-x="opt" data-a="${t.id}">${t.icon || '👁'}<span>${t.short || (t.id === 'field' ? 'さてつ' : 'ながれ')}</span></button>`).join('')}`;
 }
@@ -97,7 +97,7 @@ function slowTick() {
   const g = X.sess.goal();
   const el = $('#xgoal');
   if (g && el) { el.hidden = false; el.className = 'xgoal' + (g.done ? ' ok' : g.fail ? ' ng' : ''); el.textContent = (g.done ? '✔ ' : '🎯 ') + (g.fail || g.text); }
-  if (g && g.done && !X.finished && !X.popOpen) { X.finished = true; if (Learn.cur) Learn.cur.done = true; setTimeout(() => X && (X.kind === 'exp' ? finishExp() : finishMission()), 450); }
+  if (g && g.done && !X.finished && !X.popOpen) { X.finished = true; if (Learn.cur) Learn.cur.done = true; setTimeout(markDone, 450); }
   const ob = $('#xobs'); if (ob) { const h = X.lab.observeHTML(X.sess) + advNote(); if (ob._h !== h) { ob.innerHTML = h; ob._h = h; } }
   if (X.sel && (X.sim.realtime || X.sim.live)) { const t = $('#xinsp .it'); if (t) { const i = X.sess.wsObj.inst(X.sel); if (i) t.textContent = X.sim.info(i, adv()) || ''; } }
 }
@@ -169,10 +169,17 @@ function draw(dt) {
     if (X.pend && X.rubber) { const inst = sess.wsObj.inst(X.pend.instanceId); if (inst) { const port = lab.instruments[inst.instrumentId].ports.find(p => p.id === X.pend.portId), w = lab.portWorld(inst, port), p = V.toPx(w.x, w.y); ctx.save(); ctx.strokeStyle = 'rgba(255,95,160,.8)'; ctx.lineWidth = 4; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(X.rubber.x, X.rubber.y); ctx.stroke(); ctx.restore(); } }
   }
   sim.drawOver && sim.drawOver(ctx, V, opt);
+  if (X.drag && X.drag.started && X.drag.lift > 4 && X.drag.fp) {   // ゆび → もちあげた もの を むすぶ しるし
+    const f = X.drag.fp, inst = sess.wsObj.inst(X.drag.id), q = inst && poseOf(inst), o = q && V.toPx(q.x, q.y);
+    ctx.save(); ctx.strokeStyle = 'rgba(255,95,160,.55)'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 5]);
+    if (o) { ctx.beginPath(); ctx.moveTo(f.x, f.y - 14); ctx.lineTo(o.x, o.y); ctx.stroke(); }
+    ctx.setLineDash([]); ctx.fillStyle = 'rgba(255,95,160,.18)'; circle(ctx, f.x, f.y, 16); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
   if (sim.realtime && !X.running) { ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.85)'; rr(ctx, X.cw / 2 - 70, 10, 140, 30, 15); ctx.fill(); ctx.fillStyle = '#8a6a6a'; ctx.font = '800 14px "M PLUS Rounded 1c",system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⏸ とまって いるよ', X.cw / 2, 25); ctx.restore(); }
 }
 
 /* ---------- そうさ ---------- */
+const LIFT = 64;   // タッチ で もちあげる たかさ（px）
 const evp = e => { const r = X.cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
 function hitInst(p) {
   const { V, lab } = X, list = ordered();
@@ -215,7 +222,8 @@ function down(e) {
   if (inst) {
     X.sel = inst.instanceId; X.selWire = null; X.pend = null; renderInsp(); sfx('tap');
     const w = X.V.toM(p.x, p.y);
-    X.drag = { mode: X.sess.locked.has(inst.instanceId) ? 'look' : 'move', id: inst.instanceId, p0: p, t0: now, off: { x: w.x - inst.position.x, y: w.y - inst.position.y }, started: false };
+    const dd = X.lab.instruments[inst.instrumentId];
+    X.drag = { mode: X.sess.locked.has(inst.instanceId) ? 'look' : 'move', id: inst.instanceId, p0: p, t0: now, off: { x: w.x - inst.position.x, y: w.y - inst.position.y }, started: false, touch: e.pointerType === 'touch' && !(dd && (dd.solo || dd.noLift)) };
     return;
   }
   const wid = hitWire(p);
@@ -229,9 +237,11 @@ function move(e) {
   if (!D.started && Math.hypot(p.x - D.p0.x, p.y - D.p0.y) < 6) return;
   const inst = X.sess.wsObj.inst(D.id); if (!inst) return;
   if (D.mode === 'look') return;
-  if (!D.started) { D.started = true; X.sess.wsObj.commit(); Learn.note('changes'); SCI.stats.changes++; X.dirty = true; }
+  if (!D.started) { D.started = true; D.ts = performance.now(); X.sess.wsObj.commit(); Learn.note('changes'); SCI.stats.changes++; X.dirty = true; }
   if (D.mode === 'move') {
-    const w = X.V.toM(p.x, p.y), Dk = X.lab.desk; let x = w.x - D.off.x, y = w.y - D.off.y;
+    // タッチ：ゆび の うえ に もちあげて みせる（すこし ずつ うえ へ。おく ばしょ も みえて いる ところ）
+    D.fp = p; D.lift = D.touch ? LIFT * Math.min(1, (performance.now() - D.ts) / 120) : 0;
+    const w = X.V.toM(p.x, p.y), Dk = X.lab.desk; let x = w.x - D.off.x, y = w.y - D.off.y - D.lift / X.V.s;
     x = Math.max(0.005, Math.min(Dk.w - 0.005, x)); y = Math.max(0.005, Math.min(Dk.h - 0.005, y));
     if (X.sim.realtime) X.sim.setDrag(D.id, x, y); else if (X.sim.dragTo) X.sim.dragTo(inst, x, y, w); else { inst.position.x = x; inst.position.y = y; X.sim.update('move'); }
   } else if (D.mode === 'rot') {
@@ -287,6 +297,7 @@ function click(e) {
     redo: () => { if (W.redo()) { X.sel = null; X.selWire = null; renderInsp(); ctrl(); sfx('tap'); } },
     reset: () => pop(`<h3>はじめから に する？</h3><div>おいた どうぐ が さいしょ の ばしょ に もどるよ</div><div class="btns"><button class="big gray" data-x="pclose">やめる</button><button class="big" data-x="doreset">はじめから</button></div>`),
     doreset: () => { closePop(); W.commit(); const keep = W.undoS.slice(); W.load(X.initial); W.undoS = keep; X.sel = null; X.selWire = null; X.pend = null; X.sim.reset(); renderInsp(); ctrl(); sfx('tap'); },
+    explain: () => explain(),
     hint: () => { const h = (X.def && X.def.hints) || []; if (!h.length) return; const t = h[Math.min(X.hintN, h.length - 1)]; X.hintN++; Learn.note('hints'); SCI.stats.hints++; msg('💡 ' + t, true, /まわ/.test(t) && X.lab.id !== 'space' ? HOW.rotate : howPic()); },
     speed: () => { const s = SCI.settings.speed; SCI.settings.speed = s === 1 ? 2 : s === 2 ? 0.5 : 1; saveSci(); ctrl(); },
     opt: () => { X.opts[a] = !X.opts[a]; if (a === 'flow') SCI.settings.flow = X.opts[a]; if (a === 'field') SCI.settings.field = X.opts[a]; saveSci(); ctrl(); if (X.opts[a] && a === 'field') msg('さてつ を まいた ように、じば の むき を せん で みせて いるよ。こい ところ ほど じば が つよい。'); if (X.opts[a] && a === 'fast') msg('⏩ はやおくり：ひ が はやく すすむ よ。もう いちど おすと もとに もどる。'); if (X.opts[a] && a === 'flow') msg('きいろい つぶ は、でんき が ながれる むき（＋ → －）を しめす しるし だよ。ほんとう は め に みえないよ。'); },
@@ -351,12 +362,43 @@ function introExp() {
     { pred: k => { X.pred = +k; Learn.predict(d.predict.c[k], null); closePop(); X.running = true; ctrl(); msg(d.guide, true, howPic()); sfx('tap'); } });
   say(d.predict.q);
 }
+/* できた とき：きろく と ⭐ は すぐ（あそびを とめない）。せつめい・たしかめ は「📖 せつめい」ボタン で じぶん の タイミング で */
+function markDone() {
+  if (!X) return; const d = X.def, lab = X.lab;
+  if (X.kind === 'exp') {
+    let r = null; try { r = d.predict.result(X.sess); } catch (e) { }
+    const ok = X.pred != null && r != null && X.pred === r; X.res = r; X.predOk = ok;
+    Learn.predict(X.pred != null ? d.predict.c[X.pred] : null, X.pred == null || r == null ? null : ok);
+    X.rec = SCI.exps[d.id] = { ...(SCI.exps[d.id] || {}), done: true, at: SCI.exps[d.id]?.at || Date.now(), last: Date.now(), predict: X.pred, predictOk: X.pred == null || r == null ? null : ok, tries: (SCI.exps[d.id]?.tries || 0) + 1 };
+    saveSci();
+    X.s1 = giveStars(d.rewardStars || 2, 'exp:' + d.id);
+    X.s2 = lab.experiments.every(e => SCI.exps[e.id]?.done) ? giveStars(10, 'labexp:' + lab.id) : 0;
+  } else {
+    SCI.missions[d.id] = { ...(SCI.missions[d.id] || {}), done: true, at: SCI.missions[d.id]?.at || Date.now(), last: Date.now(), tries: (SCI.missions[d.id]?.tries || 0) + 1 };
+    saveSci();
+    X.s1 = giveStars(d.rewardStars || 3, 'mis:' + d.id);
+    X.s2 = lab.missions.every(m => SCI.missions[m.id]?.done) ? giveStars(10, 'labmis:' + lab.id) : 0;
+  }
+  if (Learn.cur) Learn.cur.stars = (Learn.cur.stars || 0) + X.s1 + X.s2;
+  X.ready = true; ctrl(); sfx('ok');
+  const st = X.s1 + X.s2;
+  setTimeout(() => X && banner(`${X.kind === 'exp' ? '🎉 できた！' : '🎉 ミッション クリア！'}${st ? ` ⭐＋${st}` : ''}　📖「せつめい」で わけ が わかる よ`), 300);
+  const pe = $('#xpts'); if (pe) pe.textContent = points();
+}
+function explain() {
+  if (!X || X.popOpen) return;
+  if (!X.ready) { msg(X.kind === 'exp' ? '📖 まずは 🎯 を ためして みよう。できたら ここ で せつめい が みられる よ。' : '📖 まずは ミッション を ためして みよう。クリア したら ここ で せつめい が みられる よ。', true); sfx('tap'); return; }
+  sfx('tap');
+  if (X.kind !== 'exp') return finishMission();
+  if (X.checked) {   // 2かいめ から は せつめい だけ
+    const d = X.def;
+    pop(`${moko('happy')}<h3>わかった こと</h3><div class="ptxt">${esc(d.explain.kid)}</div>${adv() ? `<div class="ptxt adv">${esc(d.explain.adv)}</div>` : ''}<div class="btns"><button class="big" data-x="pclose">とじる</button></div>`);
+    say(d.explain.kid); return;
+  }
+  finishExp();
+}
 function finishExp() {
-  const d = X.def; let r = null; try { r = d.predict.result(X.sess); } catch (e) { }
-  const ok = X.pred != null && r != null && X.pred === r;
-  Learn.predict(X.pred != null ? d.predict.c[X.pred] : null, X.pred == null || r == null ? null : ok);
-  const rec = SCI.exps[d.id] = { ...(SCI.exps[d.id] || {}), done: true, at: SCI.exps[d.id]?.at || Date.now(), last: Date.now(), predict: X.pred, predictOk: X.pred == null || r == null ? null : ok, tries: (SCI.exps[d.id]?.tries || 0) + 1 };
-  saveSci();
+  const d = X.def, r = X.res, ok = X.predOk, rec = X.rec;
   if (X.pred == null) {   // よそう なし：けっか の え と「わかった こと」
     pop(`${moko('happy')}<h3>できた！ わかった こと</h3>${CHOICE[d.id] && r != null ? `<div class="pone">${CHOICE[d.id][r]}<b>${esc(d.predict.c[r])}</b></div>` : ''}
       <div class="ptxt">${esc(d.explain.kid)}</div><div class="btns"><button class="big" data-x="tocheck">わかった か たしかめよう ▶</button></div>`, { tocheck: () => checkQ(rec) });
@@ -370,6 +412,7 @@ function finishExp() {
   say(head + '。' + d.explain.kid); sfx('ok');
 }
 function checkQ(rec) {
+  X.checked = true;
   const d = X.def, q = { ...d.check, iid: null }; let n = 0;
   const show = () => pop(`<h3>🧪 わかった かな？</h3><div class="ptxt">${esc(q.q)}</div>${choices(q.c, CHECK[d.id], 'ans')}`, {
     ans: k => {
@@ -384,10 +427,7 @@ function checkQ(rec) {
 }
 function rewardLine(n, t) { return n ? `<div class="prew">⭐＋${n}　${esc(t)}</div>` : ''; }
 function doneExp() {
-  const d = X.def, lab = X.lab;
-  const s1 = giveStars(d.rewardStars || 2, 'exp:' + d.id);
-  const allE = lab.experiments.every(e => SCI.exps[e.id]?.done), s2 = allE ? giveStars(10, 'labexp:' + lab.id) : 0;
-  if (Learn.cur) Learn.cur.stars = (Learn.cur.stars || 0) + s1 + s2;
+  const d = X.def, lab = X.lab, s1 = X.s1 || 0, s2 = X.s2 || 0;
   const disc = X.sess.newDisc.map(id => lab.discoveries.find(x => x.id === id)).filter(Boolean);
   const next = d.next && lab.missions.find(m => m.id === d.next);
   pop(`${moko('happy')}<h3>じっけん かんりょう！</h3>${rewardLine(s1, 'はじめて の じっけん')}${rewardLine(s2, 'この けんきゅうしつ の じっけん を ぜんぶ クリア！')}
@@ -406,12 +446,7 @@ function introMission() {
   say(d.title + '。' + aim + (d.rule ? '。' + d.rule : ''));
 }
 function finishMission() {
-  const d = X.def, lab = X.lab;
-  SCI.missions[d.id] = { ...(SCI.missions[d.id] || {}), done: true, at: SCI.missions[d.id]?.at || Date.now(), last: Date.now(), tries: (SCI.missions[d.id]?.tries || 0) + 1 };
-  saveSci();
-  const s1 = giveStars(d.rewardStars || 3, 'mis:' + d.id);
-  const allM = lab.missions.every(m => SCI.missions[m.id]?.done), s2 = allM ? giveStars(10, 'labmis:' + lab.id) : 0;
-  if (Learn.cur) Learn.cur.stars = (Learn.cur.stars || 0) + s1 + s2;
+  const d = X.def, lab = X.lab, s1 = X.seen ? 0 : X.s1 || 0, s2 = X.seen ? 0 : X.s2 || 0; X.seen = true;
   sfx('ok');
   pop(`${moko('happy')}<h3>ミッション クリア！</h3>${rewardLine(s1, 'はじめて の クリア')}${rewardLine(s2, 'この けんきゅうしつ の ミッション を ぜんぶ クリア！')}
     <div class="ptxt">${esc(d.explain.kid)}</div>${adv() ? `<div class="ptxt adv">${esc(d.explain.adv)}</div>` : ''}

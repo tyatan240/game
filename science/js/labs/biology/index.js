@@ -1,7 +1,7 @@
 /* しょくぶつ の けんきゅうしつ：はつが の じょうけん（みず・あたたかさ・くうき。ひかり は いらない）・そだつ には ひかり・ひかり の ほう へ まがる・
    みず が ないと しおれる・えいよう（ひりょう）・はな が さいて たね が できる。
    よこ から みた つくえ。じかん は どんどん すすむ（1にち＝2.5びょう、⏩ で 0.6びょう）。しょくぶつ の そだち は sim の なか だけ（ws には みず を あげた かず・ひりょう・どこ に ある か だけ）。 */
-import { INST, DESK, FLOOR, POT, PLATE_H, MAXH, BOX } from './instruments.js';
+import { INST, DESK, FLOOR, POT, PLATE_H, MAXH, BOX, canDraw, fertDraw } from './instruments.js';
 
 const I = (id, instrumentId, x, y, parameters = {}, state = {}) => ({ instanceId: id, instrumentId, position: { x, y }, rotation: 0, parameters, state });
 export const DAY_S = 2.5, DAY_FAST = 0.6;
@@ -68,6 +68,7 @@ function createSim(sess) {
       if (p) {
         if (id === 'can') { p.state.w = (p.state.w || 0) + 1; sess.emit({ t: 'water', key: `water_${p.instanceId}_${p.state.w}` }); }
         else { p.state.fert = true; sess.emit({ t: 'fert', key: `fert_${p.instanceId}` }); }
+        sim.pour = { k: id, id: inst.instanceId, x: p.position.x, y: p.position.y - POT.soil / 1000, t: 0 };   // うえきばち の うえ で かたむけて みず／ひりょう が でる え
         inst.position.x = o0.x; inst.position.y = o0.y;
       } else if (o0 && id === 'can' && of('cup').some(c => Math.abs(x - c.position.x) < 0.04)) { sess.toast('コップ は もう みず で いっぱい だよ'); inst.position.x = o0.x; inst.position.y = o0.y; }
       else inst.position.y = FLOOR - 0.022;
@@ -130,6 +131,7 @@ function createSim(sess) {
 
   /* ----- けっか ----- */
   sim.res = id => {
+    if (sim.pour && sim.pour.id === id) return { hide: true };   // かたむけて いる あいだ は もと の ばしょ に かかない
     const i = byId(id); if (!i || !isPlant(i.instrumentId)) return {};
     const a = plant(i); return { germ: a.germ, h: a.h, green: a.green, wilt: a.wilt, bend: a.bend, bud: a.bud, flower: a.flower, seeds: a.seeds, gp: a.gp, m: a.m, age: a.age, color: i.parameters.color || 0 };
   };
@@ -145,8 +147,39 @@ function createSim(sess) {
     ctx.beginPath(); ctx.moveTo((a.x + b.x) / 2, a.y); ctx.lineTo((a.x + b.x) / 2, b.y); ctx.moveTo(a.x, (a.y + b.y) / 2); ctx.lineTo(b.x, (a.y + b.y) / 2); ctx.stroke();
     ctx.fillStyle = '#ffe066'; ctx.beginPath(); ctx.arc(a.x + (b.x - a.x) * 0.72, a.y + (b.y - a.y) * 0.3, (b.x - a.x) * 0.12, 0, 7); ctx.fill(); ctx.restore();
   };
+  const POUR_T = 1.5;
+  function drawPour(ctx, V, dt) {
+    const P = sim.pour; P.t += dt || 0.016; if (P.t > POUR_T) { sim.pour = null; return; }
+    const t = P.t, a0 = P.k === 'can' ? 0.6 : 2.36, tilt = a0 * Math.min(1, t / 0.25, (POUR_T - t) / 0.25);
+    const spout = P.k === 'can' ? [31, 4] : [12.7, 12.7], top = P.k === 'can' ? 70 : 62;
+    const o = V.toPx(P.x, P.y); ctx.save(); ctx.translate(o.x, o.y); ctx.scale(V.s / 1000, V.s / 1000);
+    // ながれ（みず の つぶ／ひりょう の つぶ）
+    const flow = t > 0.22 && t < POUR_T - 0.25, sx = 0, sy = -top + spout[1];
+    if (flow) {
+      for (let k = 0; k < 9; k++) {
+        const ph = (t * 2.4 + k / 9) % 1, y = sy + (0 - sy) * ph, x = sx + Math.sin(k * 2.1) * (P.k === 'can' ? 3 : 4) * ph;
+        ctx.fillStyle = P.k === 'can' ? 'rgba(90,170,240,.85)' : (k % 2 ? '#7cd18a' : '#fff6dc');
+        ctx.beginPath(); if (P.k === 'can') ctx.ellipse(x, y, 2.2, 3.4, 0, 0, 7); else ctx.arc(x, y, 2.2, 0, 7); ctx.fill();
+        if (P.k !== 'can') { ctx.strokeStyle = '#8a7a4a'; ctx.lineWidth = 0.6; ctx.stroke(); }
+      }
+      if (P.k === 'can') { ctx.strokeStyle = 'rgba(90,170,240,.5)'; ctx.lineWidth = 2; for (let k = 0; k < 2; k++) { const r = ((t * 2 + k / 2) % 1) * 14; ctx.globalAlpha = 1 - r / 14; ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.3, 0, 0, 7); ctx.stroke(); } ctx.globalAlpha = 1; }
+    }
+    // かたむけた じょうろ／ふくろ（そそぎぐち が うえきばち の まんなか に くる ように）
+    const c = Math.cos(tilt), s = Math.sin(tilt), k = tilt / a0, ox = -(spout[0] * k), oy = -top;
+    ctx.translate(ox + (P.k === 'can' ? 0 : 0), oy); ctx.rotate(tilt);
+    ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowOffsetY = 1.5; ctx.shadowBlur = 2;
+    if (P.k === 'can') canDraw(ctx); else fertDraw(ctx);
+    ctx.restore();
+  }
   sim.drawOver = (ctx, V, opt) => {
     sim.fast = !!(opt && opt.fast);
+    if (sim.pour) drawPour(ctx, V, opt && opt.dt);
+    // じょうろ・ひりょう を うえきばち の うえ に もって きたら、うえきばち を ひからせる（ここ で はなす）
+    const dg = sim.dragging && byId(sim.dragging);
+    if (dg && (dg.instrumentId === 'can' || dg.instrumentId === 'fert')) {
+      const p = overPot(dg.position.x, dg.position.y);
+      if (p) { const q = V.toPx(p.position.x, potTop(p)); ctx.save(); ctx.strokeStyle = '#4aa860'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.ellipse(q.x, q.y, POT.w / 1000 * V.s * 0.62, 0.012 * V.s, 0, 0, 7); ctx.stroke(); ctx.restore(); }
+    }
     const n = sim.days(), p = V.toPx(DESK.w - 0.012, 0.012), s = Math.max(12, Math.min(18, V.s * 0.04)), t = `${sim.fast ? '⏩' : '☀️'} ${n} にちめ`;
     ctx.save(); ctx.font = `900 ${s}px "M PLUS Rounded 1c",system-ui`; const w = ctx.measureText(t).width + s * 1.2;
     ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.strokeStyle = '#4aa860'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(p.x - w, p.y, w, s * 1.7, s * 0.85) : ctx.rect(p.x - w, p.y, w, s * 1.7); ctx.fill(); ctx.stroke();
