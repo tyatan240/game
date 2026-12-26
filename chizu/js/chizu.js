@@ -820,13 +820,14 @@
   /* モコの キズナ：ふたりで りょこう（docs/kizuna-spec.md）。st.pair＝えらんでいる ふたり → T.with に のこす */
   function kzTripMenu(a, b) {
     tripMenu(); const l = S.kizuna.last || [], mine = kzMine(); if (!mine.includes(a)) a = mine.includes(l[0]) ? l[0] : S.equip.char; if (!mine.includes(b) || a === b) b = [l[1], l[0], KZ_CH[a].key, 'mob_chick', 'mob_pig'].find(x => x !== a && mine.includes(x));
-    st.pair = [a, b]; const left = kzLeft(a, b, 'trip');
+    st.pair = [a, b]; const left = kzLeft(a, b, 'trip'), ts = kzTripState();
     const row = c => { const h = KZ_CH[c].home; if (!h) return ''; if (kzHomeWait(c)) return `<p class="tip">🔎 ${KZ_CH[c].n}の ふるさとは まだ なぞ。👉 ${kzCard(c, 'home').text}</p>`; if (h.by) return kzOpened(c, 'home') ? '' : `<p class="tip">🌈 ${KZ_CH[c].n}の ふるさとは ちずに のって いないよ。👉 ${kzCard(c, 'home').text}</p>`; const op = kzOpened(c, 'home'), here = h.at === P.home; return here ? `<p class="tip">🏠 ${KZ_CH[c].n}の ふるさとは すんでいる ところ と おなじ！ どこへ りょこうしても ふるさとの はなしが きけるよ</p>` : `<button class="wide trip kzrow" data-act="czKzGo" data-arg="${h.at}">🏡 ${KZ_CH[c].n}の ふるさとへ <small>${op ? h.name : `ヒント：${h.hint}`}</small></button>`; };
     side.innerHTML = `<div class="qhead"><span>💜 ふたりで りょこう</span><button data-act="czTrip">もどる</button></div>
       <div class="kz-two">${[a, b].map(c => `<div class="czp">${kzPic(c)}<b>${KZ_CH[c].n}</b></div>`).join('<span class="kz-and">と</span>')}</div>
       <button class="sayb wide2" data-act="kzWith" data-arg="${a}|${b}">🤝 ふたりを かえる</button>
-      <div class="menu">${row(a)}${row(b)}<button class="wide" data-act="czKzGo">✈️ どこかへ りょこう <small>ルーレットで きめる</small></button></div>
-      <p class="tip">${left ? 'かつと なかよし ＋6・まけても ＋3' : 'きょうの なかよし度は もう もらったよ（りょこうは できるよ）'}</p>`;
+      ${ts.can ? `<div class="menu">${row(a)}${row(b)}<button class="wide" data-act="czKzGo">✈️ どこかへ りょこう <small>ルーレットで きめる</small></button></div>
+      <p class="tip">${ts.free ? 'きょう 1かいめ は そのまま いけるよ' : `🎫 りょこうけん を 1まい つかうよ（いま ${ts.t}まい）`}　${left ? `かつと なかよし ＋${KZ_PTS.trip}・まけても ＋${KZ_LOSE_PTS}` : 'この ふたり の なかよし度 は きょうは もう もらったよ'}</p>`
+        : `<p class="tip"><b>${ts.why === 'day' ? '✈️ なかまとの りょこうは きょうは 2かい いったよ。また あした！' : `🎫 りょこうけん が ないよ。<br>✏️ なかまと いっしょに しゅくだい を すると 1まい もらえるよ`}</b></p><p class="tip">ひとりで いく りょこう・ひっこし は 「もどる」から できるよ</p>`}`;
   }
   window.kzTripOpen = kzTripMenu;
   function kzTripGo(dest) { if (!st.pair) return kzTripMenu(); dest ? destCard('trip', dest) : roulette('trip'); }
@@ -960,7 +961,7 @@
     for (const el of svg.querySelectorAll('path[data-id^="JP-"]')) { try { if (el.isPointInFill && el.isPointInFill(new DOMPoint(pt[0], pt[1]))) return el.dataset.id; } catch (e) { } }
     let best = null, bd = 1e9; for (const [id, f] of Object.entries(feat.jp)) { const d = Math.hypot(f.o.lx - pt[0], f.o.ly - pt[1]); if (d < bd) { bd = d; best = id; } } return best;
   }
-  function startBoard(mode, dest) { snd(sTap); P.trips.n = (P.trips.n || 0) + 1; st.trip = newBoard(mode, dest); if (st.pair && mode === 'trip') { st.trip.with = st.pair; S.kizuna.last = st.pair.slice(); save(); } P.trip = st.trip; saveP(); drawBoardTurn(`${placeName(dest)}を めざして しゅっぱつ！`); }
+  function startBoard(mode, dest) { if (st.pair && mode === 'trip' && !kzTripUse()) return kzTripMenu(...st.pair); snd(sTap); P.trips.n = (P.trips.n || 0) + 1; st.trip = newBoard(mode, dest); if (st.pair && mode === 'trip') { st.trip.with = st.pair; S.kizuna.last = st.pair.slice(); save(); } P.trip = st.trip; saveP(); drawBoardTurn(`${placeName(dest)}を めざして しゅっぱつ！`); }
   function drawBoardTurn(msg) {
     const T = st.trip; st.pickHome = false; $id('worldTabs').classList.add('lock');
     if (!$id('board')) drawBoard(); else { colorEnds(); clearLabels(); drawBoardView(); placeTokens(); }
