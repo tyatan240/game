@@ -1125,6 +1125,11 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       await p.evaluate(() => __cz.globe.focus(10, 51, 2)); await p.waitForTimeout(800); await p.mouse.click(r.x, r.y); await p.waitForTimeout(300);
       const nm = await p.evaluate(() => (document.querySelector('#ov:not(.hide) .nm') || {}).textContent || ''); await p.evaluate(() => closePop());
       ok(g0.on && g0.vis && lam1 !== g0.lam && nm === 'ドイツ', 'ちきゅうぎ：ゆびで まわる・くにを タップ で なまえ（ドイツ） ' + JSON.stringify({ g0, lam1, nm })); }
+    { await p.evaluate(() => __cz.globe.focus(20, -75, 1)); await p.waitForTimeout(800); const ata = await p.evaluate(() => __cz.globe.state.paths.some(x => x[0].id === 'ATA'));
+      await p.evaluate(() => __cz.globe.focus(103.82, 1.35, 9)); await p.waitForTimeout(800);
+      const r = await p.evaluate(() => { const b = document.getElementById('globe').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      await p.mouse.click(r.x, r.y); await p.waitForTimeout(300); const nm = await p.evaluate(() => (document.querySelector('#ov:not(.hide) .nm') || {}).textContent || ''); await p.evaluate(() => closePop());
+      ok(ata && nm === 'シンガポール', 'ちきゅうぎ：なんきょく たいりく と ちいさな くに（シンガポール を タップ）' + JSON.stringify({ ata, nm })); }
     await p.click('[data-act=czGlobe]'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => !__cz.globe.on && document.getElementById('globe').hidden), 'ひらいた ちず に もどせる');
     await p.evaluate(() => { document.querySelector('#globeBtn').click(); document.querySelector('#side [data-act=czQuit]').click(); }); await p.waitForTimeout(200);

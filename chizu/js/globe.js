@@ -24,12 +24,18 @@
     return { id: o.id, c: o.c, rings, lab: [uL(o.lx) * D2R, uP(o.ly) * D2R], size: Math.max(o.box[2], o.box[3]) / deg };
   });
   let SW = null, SJ = null;
-  const prep = () => SW || (SW = parse(MAP_WORLD.list, unLon, unLat, KW));
+  // ちきゅうぎ だけ の くに（map-extra.js：なんきょく たいりく・ちいさな くに。けいど・いど の まま）
+  const extra = () => typeof MAP_EXTRA === 'undefined' ? [] : MAP_EXTRA.map(o => {
+    const rings = o.rings.map(r => { const a = []; for (let i = 0; i + 1 < r.length; i += 2) a.push([r[i] * D2R, r[i + 1] * D2R]); return a; });
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const r of o.rings) for (let i = 0; i + 1 < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); }
+    return { id: o.id, c: o.c, rings, lab: [o.lab[0] * D2R, o.lab[1] * D2R], size: Math.max(x1 - x0, y1 - y0, 0.05), tiny: o.id !== 'ATA' };
+  });
+  const prep = () => SW || (SW = [...extra().filter(s => !s.tiny), ...parse(MAP_WORLD.list, unLon, unLat, KW), ...extra().filter(s => s.tiny)]);
   const prepJ = () => SJ || (SJ = typeof MAP_JP === 'undefined' ? [] : parse(MAP_JP.list, unLonJ, unLatJ, JK));
 
   window.CzGlobe = function (cv, opt) {
     const ctx = cv.getContext('2d');
-    const ZMAX = () => G.mode === 'jp' ? 16 : 5;
+    const ZMAX = () => G.mode === 'jp' ? 16 : 10;
     const G = { mode: 'w', on: false, lam: -135 * D2R, phi: 25 * D2R, zoom: 1, vx: 0, paths: [], raf: 0, anim: null };
     let W = 0, H = 0, dpr = 1, R = 0, cx = 0, cy = 0;
     const size = () => {
@@ -101,7 +107,17 @@
           path.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) path.lineTo(pts[i][0], pts[i][1]); path.closePath();
         }
         if (!any) continue;
+        if (s.tiny && s.size * D2R * R < 10) {   // ちいさな しま の くに：まる で しるし（タップ しやすい おおきさ）
+          const [x, y, v] = proj(s.lab[0], s.lab[1]); if (!v) continue;
+          path.moveTo(x + 6, y); path.arc(x, y, 6, 0, 7);
+          ctx.fillStyle = s.bg ? '#ece4d0' : opt.color(s.id, s.c, t) || '#d8dce0'; ctx.fill(path); ctx.save(); ctx.strokeStyle = 'rgba(90,70,50,.55)'; ctx.lineWidth = 1.2; ctx.stroke(path); ctx.restore();
+          if (!s.bg) G.paths.push([s, path]); continue;
+        }
         ctx.fillStyle = s.bg ? '#ece4d0' : opt.color(s.id, s.c, t) || '#d8dce0'; ctx.fill(path); ctx.stroke(path);
+        if (s.tiny && s.size * D2R * R < 28) {   // ちいさな くに：まわり に まる（みつけやすく・タップ しやすく）
+          const [x, y, v] = proj(s.lab[0], s.lab[1]);
+          if (v) { const rr = Math.max(9, s.size * D2R * R / 2 + 4), ring = new Path2D(); ring.arc(x, y, rr, 0, 7); ctx.save(); ctx.strokeStyle = 'rgba(90,70,50,.6)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 2]); ctx.stroke(ring); ctx.restore(); path.addPath(ring); }
+        }
         if (!s.bg) G.paths.push([s, path]);
       }
       // かげ（まるく みえる ように）
@@ -113,8 +129,8 @@
         const fs = Math.max(11, Math.min(15, 10 + G.zoom)), boxes = [];
         ctx.font = `800 ${fs}px "M PLUS Rounded 1c",system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
         for (const [s] of G.paths.slice().sort((a, b) => b[0].size - a[0].size)) {
-          if (s.size * D2R * R < 26) continue;
-          const [x, y, v] = proj(s.lab[0], s.lab[1]); if (!v) continue;
+          if (s.size * D2R * R < (s.tiny ? 0 : 26) || (s.tiny && G.zoom < 4)) continue;
+          let [x, y, v] = proj(s.lab[0], s.lab[1]); if (!v) continue; if (s.tiny) y -= Math.max(14, s.size * D2R * R / 2 + 10);   // ちいさな くに は かたち の うえ に（かくさない）
           const t = opt.name(s.id); if (!t) continue;
           const w = ctx.measureText(t).width + 6, b = [x - w / 2, y - fs / 2 - 2, w, fs + 4];
           if (boxes.some(o => b[0] < o[0] + o[2] && o[0] < b[0] + b[2] && b[1] < o[1] + o[3] && o[1] < b[1] + b[3])) continue;
