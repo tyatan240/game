@@ -1116,6 +1116,45 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     const nEu = await p.locator('#labels text').count(); await p.click('#zoomBtns [data-z=in]'); const nEu2 = await p.locator('#labels text').count();
     ok(nFull > 3 && nEu > nFull && nEu2 >= nEu && await p.evaluate(() => [...document.querySelectorAll('#labels text')].some(t => t.textContent === 'ドイツ')), `せかいの ちずを みる：かくだいすると くにの なまえが ふえる（${nFull}→${nEu}→${nEu2}）`);
     ok(await p.evaluate(() => Object.values(WORLD_INFO).flat().every(a => ART[a[0]]) && Object.keys(WORLD_INFO).length >= 50), 'ゆうめいな ものの え（50かこく いじょう）');
+    // ちきゅうぎ：きりかえ → まわす → くにを タップ → ひらいた ちず に もどる
+    await p.click('[data-act=czGlobe]'); await p.waitForTimeout(800);
+    { const g0 = await p.evaluate(() => ({ on: __cz.globe.on, vis: !document.getElementById('globe').hidden, lam: __cz.globe.state.lam }));
+      const r = await p.evaluate(() => { const b = document.getElementById('globe').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      await p.mouse.move(r.x, r.y); await p.mouse.down(); for (let k = 1; k <= 8; k++) await p.mouse.move(r.x - k * 12, r.y); await p.mouse.up(); await p.waitForTimeout(300);
+      const lam1 = await p.evaluate(() => __cz.globe.state.lam);
+      await p.evaluate(() => __cz.globe.focus(10, 51, 2)); await p.waitForTimeout(800); await p.mouse.click(r.x, r.y); await p.waitForTimeout(300);
+      const nm = await p.evaluate(() => (document.querySelector('#ov:not(.hide) .nm') || {}).textContent || ''); await p.evaluate(() => closePop());
+      ok(g0.on && g0.vis && lam1 !== g0.lam && nm === 'ドイツ', 'ちきゅうぎ：ゆびで まわる・くにを タップ で なまえ（ドイツ） ' + JSON.stringify({ g0, lam1, nm })); }
+    { await p.evaluate(() => __cz.globe.focus(20, -75, 1)); await p.waitForTimeout(800); const ata = await p.evaluate(() => __cz.globe.state.paths.some(x => x[0].id === 'ATA'));
+      await p.evaluate(() => __cz.globe.focus(103.82, 1.35, 9)); await p.waitForTimeout(800);
+      const r = await p.evaluate(() => { const b = document.getElementById('globe').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      await p.mouse.click(r.x, r.y); await p.waitForTimeout(300); const nm = await p.evaluate(() => (document.querySelector('#ov:not(.hide) .nm') || {}).textContent || ''); await p.evaluate(() => closePop());
+      ok(ata && nm === 'シンガポール', 'ちきゅうぎ：なんきょく たいりく と ちいさな くに（シンガポール を タップ）' + JSON.stringify({ ata, nm })); }
+    await p.click('[data-act=czGlobe]'); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => !__cz.globe.on && document.getElementById('globe').hidden), 'ひらいた ちず に もどせる');
+    await p.evaluate(() => { document.querySelector('#globeBtn').click(); document.querySelector('#side [data-act=czQuit]').click(); }); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => !__cz.globe.on && document.getElementById('globe').hidden), 'もどる で ちきゅうぎ も とじる');
+    // クイズ も ちきゅうぎ で：「どこ？」は ちきゅうぎ を タップ して こたえる・こたえ の なまえ は ださない
+    await p.evaluate(() => { document.querySelector('[data-act=czStart][data-arg=country]').click(); }); await p.waitForTimeout(300);
+    { const shown = await p.evaluate(() => !document.getElementById('globeBtn').hidden); if (!(await p.evaluate(() => __cz.globe.on))) await p.click('#globeBtn'); await p.waitForTimeout(600);
+      let q = null; for (let i = 0; i < 10; i++) { q = await p.evaluate(() => ({ t: __cz.st.q.t, id: __cz.st.q.id })); if (q.t === 'find') break; await p.evaluate(id => __cz.answer(id), q.id); await p.waitForTimeout(200); await p.evaluate(() => document.querySelector('[data-act=czNext]')?.click()); await p.waitForTimeout(300); }
+      const r = await p.evaluate(() => { const b = document.getElementById('globe').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      await p.evaluate(id => { const o = MAP_WORLD.list.find(x => x.id === id), KW = 2.9, my = l => 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * l * Math.PI / 180)); let lon = o.lx / KW - 25; if (lon > 180) lon -= 360; __cz.globe.focus(lon, (Math.atan(Math.exp((my(82) - o.ly * Math.PI / 180 / KW) / 1.25)) - Math.PI / 4) / 0.4 * 180 / Math.PI, 3); }, q.id);
+      await p.waitForTimeout(800); await p.mouse.click(r.x, r.y); await p.waitForTimeout(300);
+      const res = await p.evaluate(() => ({ on: __cz.globe.on, done: __cz.st.q.done, ok: /せいかい/.test(document.getElementById('side').textContent) }));
+      ok(shown && q.t === 'find' && res.on && res.done && res.ok, 'クイズ も ちきゅうぎ で：「どこ？」を ちきゅうぎ の タップ で こたえる ' + JSON.stringify({ shown, q, res })); }
+    await p.evaluate(() => document.querySelector('#side [data-act=czQuit]').click()); await p.waitForTimeout(300);
+    ok(await p.evaluate(() => !__cz.globe.on && !__cz.st.quiz), 'クイズ を やめると ちきゅうぎ も とじる');
+    // にほん でも：メニュー の ちず の うえ の ボタン → ちきゅうぎ で けん を みる
+    await p.evaluate(() => document.querySelector('#worldTabs [data-world=jp]').click()); await p.waitForTimeout(400);
+    { const vis = await p.evaluate(() => !document.getElementById('globeBtn').hidden); await p.click('#globeBtn'); await p.waitForTimeout(700);
+      const m = await p.evaluate(() => ({ on: __cz.globe.on, mode: __cz.globe.mode, look: __cz.st.look }));
+      await p.evaluate(() => __cz.globe.focus(135.52, 34.62, 12)); await p.waitForTimeout(800);
+      const r = await p.evaluate(() => { const b = document.getElementById('globe').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      await p.mouse.click(r.x, r.y); await p.waitForTimeout(300); const nm = await p.evaluate(() => (document.querySelector('#ov:not(.hide) .nm') || {}).textContent || ''); await p.evaluate(() => closePop());
+      ok(vis && m.on && m.mode === 'jp' && m.look === 'all' && nm === 'おおさかふ', 'にほん も：ちず の うえ の「ちきゅうぎ で みる」→ けん を タップ（おおさかふ） ' + JSON.stringify({ vis, m, nm })); }
+    await p.evaluate(() => { document.querySelector('#globeBtn').click(); document.querySelector('#side [data-act=czQuit]').click(); document.querySelector('#worldTabs [data-world=w]').click(); }); await p.waitForTimeout(400);
+    await p.evaluate(() => document.querySelector('[data-act=czLook][data-arg=all]').click()); await p.waitForTimeout(300);
     await p.locator('#map path[data-id="NOR"]').dispatchEvent('click');
     ok(await p.evaluate(() => /ノルウェー/.test(document.querySelector('.info').textContent) && /フィヨルド/.test(document.querySelector('.info').textContent) && document.querySelectorAll('.info .goods svg').length === 2), 'くにを タップ → なまえと ゆうめいな もの（クイズに ない くにも）');
     await p.evaluate(() => closePop()); await p.click('[data-act=czQuit]');
@@ -3574,8 +3613,8 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       return { n, bad: bad.slice(0, 3) };
     });
     ok(r.n > 500 && !r.bad.length, `かんじに かわる ぶん ${r.n}・1〜2年の かんじ だけ・よみは もとの まま ` + r.bad.join('／'));
-    const cv = await p.evaluate(() => ['その ひから', 'ひを ともす', 'きに なる', 'きに のぼる', 'かぜを ひく', 'かぜが ふく', 'うちゅうへ いった', 'なんて いった', 'めが でて', 'なかなか', 'めがね', 'やって みて', 'ほんとに', '1がつ 3にち', 'えを かく'].map(x => { const q = KJ.parts(x); return q ? q.map(y => typeof y === 'string' ? y : y[0]).join('') : x; }).join('|'));
-    ok(cv === 'その 日から|火を ともす|気に なる|木に のぼる|かぜを ひく|風が ふく|うちゅうへ 行った|なんて 言った|めが 出て|なかなか|めがね|やって みて|ほんとに|1月 3日|絵を かく', 'おなじ よみの ことばを わける ' + cv);
+    const cv = await p.evaluate(() => ['その ひから', 'ひを ともす', 'きに なる', 'きに のぼる', 'かぜを ひく', 'かぜが ふく', 'うちゅうへ いった', 'なんて いった', 'めが でて', 'なかなか', 'めがね', 'やって みて', 'ほんとに', '1がつ 3にち', 'えを かく', 'おなかが すいた', 'うみの なかで'].map(x => { const q = KJ.parts(x); return q ? q.map(y => typeof y === 'string' ? y : y[0]).join('') : x; }).join('|'));
+    ok(cv === 'その 日から|火を ともす|気に なる|木に のぼる|かぜを ひく|風が ふく|うちゅうへ 行った|なんて 言った|めが 出て|なかなか|めがね|やって みて|ほんとに|1月 3日|絵を かく|おなかが すいた|海の 中で', 'おなじ よみの ことばを わける（おなか は お中 に しない）' + cv);
     // 1ねんせい＝2年の かんじ だけ ふりがな
     const open = () => p.evaluate(async () => { closePop(); shinbunOpen('2026-12-24'); await new Promise(r => setTimeout(r, 60)); const b = document.querySelector('.sb-paper'); return { t: b.textContent, rt: b.querySelectorAll('rt').length, r: [...b.querySelectorAll('ruby')].map(x => x.textContent).join(',') }; });
     let a = await open(); ok(/新しんぶん聞|新聞しんぶん/.test(a.t) && a.r.includes('光ひか') && a.r.includes('今日きょう') && !a.r.includes('気'), '1ねんせい：かんじ＋2年の かんじに ふりがな');

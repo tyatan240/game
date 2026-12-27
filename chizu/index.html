@@ -31,6 +31,8 @@
   <div class="cstage">
     <div class="mapbox" id="mapbox">
       <svg id="map" preserveAspectRatio="xMidYMid meet" aria-label="ちず"></svg>
+      <canvas id="globe" hidden aria-label="ちきゅうぎ"></canvas>
+      <button class="gbtn" id="globeBtn" data-act="czGlobe" hidden>🌍<small>ちきゅうぎ</small></button>
       <div class="ctoast" id="toast" hidden></div>
       <div class="zoom" id="zoomBtns" hidden><button data-z="in" aria-label="おおきく">＋</button><button data-z="out" aria-label="ちいさく">－</button></div>
     </div>
@@ -65,6 +67,8 @@
 <script src="../kizuna/view.js"></script>
 <script src="../kizuna/photo.js"></script>
 <script src="../common/kanji.js"></script>
+<script src="js/map-extra.js"></script>
+<script src="js/globe.js"></script>
 <script src="js/chizu.js"></script>
 </body>
 </html>
