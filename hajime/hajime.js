@@ -13,6 +13,8 @@
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const uniq = a => [...new Set(a)];
+  // よみあげ の かず（「3つめ」を「さんつめ」と よまない ように ひらがな で）
+  const NTH = ['ひとつめ', 'ふたつめ', 'みっつめ', 'よっつめ', 'いつつめ', 'むっつめ', 'ななつめ', 'やっつめ', 'ここのつめ', 'とおめ'];
   // g：kazu（さんすう の もくひょう）・hira（こくご）・kan（かんがえる。さんすう の もくひょう に かぞえる）
   const KT = {
     kcount: { n: 'かずを かぞえよう', g: 'kazu', sub: 'sansu', ic: '🍎' },
@@ -379,7 +381,7 @@
     const nx = M.x + ({ e: 1, w: -1 }[d] || 0), ny = M.y + ({ s: 1, n: -1 }[d] || 0), pv = M.path[M.path.length - 2];
     if (pv && pv[0] === nx && pv[1] === ny) M.path.pop(); else M.path.push([nx, ny]);
     M.x = nx; M.y = ny; const i = ny * M.w + nx;
-    if (M.items.includes(i) && !M.got.includes(i)) { M.got.push(i); sOk(); say(`${M.got.length}つめ`); } else sTap();
+    if (M.items.includes(i) && !M.got.includes(i)) { M.got.push(i); sOk(); say(NTH[M.got.length - 1] || `${M.got.length}こめ`); } else sTap();
     mazeUpd();
     if (nx === M.w - 1 && ny === M.h - 1) { if (M.lv === 3 && M.got.length < 3) { const m = document.getElementById('mzmsg'); if (m) m.textContent = 'ほしを ぜんぶ ひろってね'; say('ほしを ぜんぶ ひろってね'); } else goal(); }
     return true;
