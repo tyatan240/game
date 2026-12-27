@@ -55,10 +55,12 @@ export function newHomework(subj) {
     if (subj === 'eigo') { if (!eigoTypes().some(t => t.id === 'ealisten')) return null; return { key: 'ealisten-1', label: `${ETYPE.ealisten.name}（${TLV[0].name}）の れんしゅう` }; }
     if (subj === 'prog') { const st = pick(progUnlocked().filter(i => i < NEN_PROG)); return { key: String(st), label: `ステージ ${st + 1} を クリア` }; }
   }
-  const lv = 1 + ((Math.random() * 3) | 0);
-  if (subj === 'sansu') { const ts = TYPES.filter(t => S.settings.types[t.id].on); if (!ts.length) return null; const t = pick(ts); return { key: t.id + '-' + lv, label: `${t.name}（${TLV[lv - 1].name}）の れんしゅう` }; }
-  if (subj === 'kokugo') { const ts = KTYPES.filter(t => S.settings.ktypes[t.id].on); if (!ts.length) return null; const t = pick(ts); return { key: t.id + '-' + lv, label: `${t.name}（${TLV[lv - 1].name}）の れんしゅう` }; }
-  if (subj === 'eigo') { const ts = eigoTypes(); if (!ts.length) return null; const t = pick(ts); return { key: t.id + '-' + lv, label: `${t.name}（${TLV[lv - 1].name}）の れんしゅう` }; }
+  // しゅくだい は 🏆テスト：ひらいて いる レベル から えらぶ（ひとつも なければ れんしゅう）
+  const lvOf = id => { const op = [1, 2, 3].filter(l => typeof testUnlocked !== 'function' || testUnlocked(id + '-' + l)); return op.length ? pick(op) : 1 + ((Math.random() * 3) | 0); };
+  const what = key => typeof testUnlocked === 'function' && testUnlocked(key) ? 'の 🏆テスト' : 'の れんしゅう';
+  if (subj === 'sansu') { const ts = TYPES.filter(t => S.settings.types[t.id].on); if (!ts.length) return null; const t = pick(ts); const lv = lvOf(t.id), key = t.id + '-' + lv; return { key, label: `${t.name}（${TLV[lv - 1].name}）${what(key)}` }; }
+  if (subj === 'kokugo') { const ts = KTYPES.filter(t => S.settings.ktypes[t.id].on); if (!ts.length) return null; const t = pick(ts); const lv = lvOf(t.id), key = t.id + '-' + lv; return { key, label: `${t.name}（${TLV[lv - 1].name}）${what(key)}` }; }
+  if (subj === 'eigo') { const ts = eigoTypes(); if (!ts.length) return null; const t = pick(ts); const lv = lvOf(t.id), key = t.id + '-' + lv; return { key, label: `${t.name}（${TLV[lv - 1].name}）${what(key)}` }; }
   if (subj === 'prog') { const st = pick(progUnlocked()); return { key: String(st), label: `ステージ ${st + 1} を クリア` }; }
   return null;
 }

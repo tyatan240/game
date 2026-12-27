@@ -53,9 +53,17 @@ function shinbunOpen(k) {
     <div class="sb-nav"><button class="bk-arrow" data-act="sbGo" data-arg="-1" ${sbCur > start ? '' : 'disabled'}>◀</button>
       <button class="bk-say" data-act="sbSay">🔊 よむ</button>
       <button class="bk-arrow" data-act="sbGo" data-arg="1" ${sbCur < today ? '' : 'disabled'}>▶</button></div>
-    <div class="sb-stampbox">${read ? `<span class="sb-stamp">${sbStampSVG(sbCur)}</span><small>しんぶんの たなに はいったよ</small>` : `<button class="big" data-act="sbStamp">📰 よんだ！</button>${sbCur === today && !B.star[today] ? '<small>おすと たなに はいるよ（⭐1）</small>' : '<small>おすと たなに はいるよ</small>'}`}</div>${typeof kzNewsBox === 'function' ? kzNewsBox(sbCur) : ''}
+    <div class="sb-stampbox">${read ? `<span class="sb-stamp">${sbStampSVG(sbCur)}</span><small>しんぶんの たなに はいったよ</small>` : `<button class="big" data-act="sbStamp" id="sbStampBtn" disabled>📰 よんだ！</button><small id="sbStampTip">さいごまで よんだら おせるよ</small>`}</div>${typeof kzNewsBox === 'function' ? kzNewsBox(sbCur) : ''}
     <div class="btns"><button class="big sub" data-act="sbShelf">📚 たな</button><button class="big gray" data-act="sbClose">とじる</button></div></div>`);
   setTimeout(shinbunSay, 400);
+  // 「よんだ！」は よんでから：よみあげ が さいごまで いく か、じぶんで よめる くらい の じかん が たったら おせる（◀ で まえの 日 を つぎつぎ おして ぜんぶ よんだ に ならない ように）
+  if (!read) { const k = sbCur, chars = arts.reduce((n, a) => n + a.title.length + sbLines(a).join('').length, 0); clearTimeout(sbReadyT); sbReadyT = setTimeout(() => sbReady(k), Math.max(8000, chars * 110)); }
+}
+let sbReadyT = 0;
+function sbReady(k) {
+  if (k !== sbCur) return; const b = document.querySelector('#sbStampBtn'); if (!b || !b.disabled) return;
+  const B = sbState(); b.disabled = false; b.classList.add('pop');
+  const t = document.querySelector('#sbStampTip'); if (t) t.textContent = k === sbToday() && !B.star[k] ? 'おすと たなに はいるよ（⭐1）' : 'おすと たなに はいるよ';
 }
 // クイズの ならび は その日 ごとに きまった じゅんばん（ひらく たびに かわらない）
 function sbShuffle(arr, k) { let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0; const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -68,7 +76,7 @@ function shinbunSay() {
   const els = [...document.querySelectorAll('#ov .sb-l')];
   const step = n => {
     if (id !== sbSpeakId) return; const cur = seq[n];
-    els.forEach(e => e.classList.toggle('on', !!cur && +e.dataset.a === cur[0] && +e.dataset.i === cur[1])); if (!cur) return;
+    els.forEach(e => e.classList.toggle('on', !!cur && +e.dataset.a === cur[0] && +e.dataset.i === cur[1])); if (!cur) return sbReady(sbCur);
     const u = new SpeechSynthesisUtterance(cur[2].replace(/[「」]/g, '')); u.lang = 'ja-JP'; u.rate = 0.9; u.pitch = 1.1;
     let done = false; const next = () => { if (done) return; done = true; step(n + 1); };
     u.onend = next; u.onerror = next; setTimeout(next, 900 + cur[2].length * 260);
@@ -80,6 +88,7 @@ function sbStop() { sbSpeakId++; try { speechSynthesis.cancel(); } catch (e) { }
 function sbGive(n) { S.points += n; if (typeof updPts === 'function') updPts(); if (typeof sBuy === 'function') sBuy(); }
 function shinbunStamp() {
   const B = sbState(), k = sbCur, today = sbToday(); if (B.read[k]) return;
+  const btn = document.querySelector('#sbStampBtn'); if (btn && btn.disabled) return;
   B.read[k] = 1; sbNews(k).forEach(n => { B.news[n.id] = 1; });
   let msg = '';
   if (k === today && !B.star[today]) { B.star[today] = 1; sbGive(1); msg = '⭐1 もらったよ！'; }

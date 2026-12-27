@@ -2,6 +2,7 @@
 import { SCI, saveSci, rank, points } from '../core/state.js';
 import { scene } from './pics.js';
 import { LABS, LAB, allDiscoveries } from '../labs/registry.js';
+import { discGrid } from './notebook.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -54,6 +55,7 @@ export function labHTML(id) {
     <section><h2 class="sh"><span class="sn">2</span>けんきゅう ミッション</h2><div class="pgrid">${L.missions.map(x => card('mis', x, SCI.missions[x.id]?.done)).join('')}</div></section>
     <section><h2 class="sh"><span class="sn">3</span>じゆう けんきゅう</h2><div class="pgrid"><button class="pcard free" data-h="free" data-a="${id}"><span class="pimg">${scene('free_' + id)}</span><b>じゆう に じっけん する ▶</b></button></div>
       ${saved.length ? `<div class="slist">${saved.map(savedRow).join('')}</div>` : ''}</section>
+    <section><h2 class="sh"><span class="sn">4</span>📓 この へや の ノート <small class="shn">はっけん ${L.discoveries.filter(d => SCI.disc[d.id]).length} / ${L.discoveries.length}</small></h2>${discGrid(L, id)}</section>
   </main></div>`;
 }
 export const savedRow = f => `<div class="srow"><button class="sopen" data-h="openfree" data-a="${f.id}"><b>${esc(f.name)}</b><small>${esc(LAB[f.lab] ? LAB[f.lab].short : '')} ・ ${new Date(f.at).getMonth() + 1}/${new Date(f.at).getDate()} ・ どうぐ ${f.ws.instances.length}こ</small></button><button class="xs2" data-h="dupfree" data-a="${f.id}" aria-label="コピー">📋</button><button class="xs2" data-h="delfree" data-a="${f.id}" aria-label="けす">🗑️</button></div>`;

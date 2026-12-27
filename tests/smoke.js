@@ -661,10 +661,12 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(/^(add|sub|mul|mix|clock)/.test(hw.mob_pig.key) && /^(k|kotoba|yomi|kata|bun)/.test(hw.mob_tanuki.key) && /^ea/.test(hw.mob_chick.key) && +hw.mob_frog.key <= 2, 'しゅくだいは それぞれの きょうかの テスト・ステージ ' + JSON.stringify([hw.mob_pig.key, hw.mob_tanuki.key, hw.mob_chick.key, hw.mob_frog.key]));
     await T(() => __town.openHomework({ id: 'mob_pig', name: 'こぶたの ブブ', subj: 'sansu', sname: 'さんすう', page: '../sansu/index.html' }));
     await p.click('#ov a.big'); await p.waitForLoadState(); await p.waitForTimeout(500);
-    ok(/sansu\/index.html#hw=mob_pig\|/.test(p.url()) && /れんしゅう/.test(await p.textContent('#ov')), 'てつだう → さんすうの テストれんしゅう が ひらく');
+    ok(/sansu\/index.html#hw=mob_pig\|/.test(p.url()) && await T(() => !/\|p$/.test(document.querySelector('#ov [data-act=tstart]').dataset.arg || '')), 'てつだう → さんすうの 🏆テスト が ひらく（ひらいて いる レベル）');
+    const d0 = await T(() => { S.settings.pracGoal = false; return dailyOf(S).sansu || 0; });
     await p.click('#ov [data-act=tstart]'); await p.waitForFunction(() => test && test.phase === 'run', null, { timeout: 8000 });
     await T(() => { test.t0 = performance.now() - test.limit; }); await p.waitForSelector('#ov .hwdone', { timeout: 8000 });
     ok(await T(() => S.hw.mob_pig > 0), 'れんしゅうが おわると しゅくだい できた');
+    ok(await p.evaluate(d0 => (dailyOf(S).sansu || 0) === d0 + 1, d0), 'ともだちの しゅくだい（れんしゅう）も きょうの もくひょう に かぞえる（⚙️ の せってい が オフ でも）');
     await p.click('#ov .hwdone a'); await p.waitForSelector('body[data-ready="1"]'); await p.waitForTimeout(800);
     ok(/ありがとう/.test(await p.textContent('#ov')) && await T(() => __town.town.mobs.mob_pig.doneAt > 0), 'まちに もどると おれい');
     const pts = await T(() => S.points);
@@ -700,14 +702,15 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(bad.length === 0, '26にんの プロフィール・キズナトークの データ ' + bad.slice(0, 5).join(' / '));
     ok(await T(() => { S.owned = [...new Set([...S.owned, ...ITEMS.filter(i => i.cat === 'char').map(i => i.id)])]; let r = true; for (const c of KZ_CHARS) for (const [k] of KZ_CARDS) { if (kzOpened(c.id, k) || kzSoon(c.id, k)) continue; const q = kzCard(c.id, k); if (!q.text || !(q.need > 0) || !ACT[q.act] || !q.arg) r = false; } S.owned = S.owned.filter(i => ITEM[i].cat !== 'char' || i === 'c_moko'); return r; }), 'まだの カードには ぜんぶ「なにを・あと いくつ・いく」');
     // なかよし度・1日の じょうげん
-    const pt = await T(() => { closePop(); const a = 'c_moko', b = 'mob_pig', o = []; for (const k of ['hw', 'hw', 'hw', 'talk', 'talk', 'news']) o.push(kizAdd(a, b, k).add); return { o, n: kzN(a, b), lv: kzLv(a, b), news: kizAdd('mob_chick', 'mob_frog', 'news').add }; });
-    ok(JSON.stringify(pt.o) === '[4,4,0,1,0,2]' && pt.n === 11 && pt.lv === 1 && pt.news === 0, 'しゅくだい 2かい・ばったり 1かい・しんぶんは ぜんぶで 1くみ ' + JSON.stringify(pt));
+    const pt = await T(() => { closePop(); const a = 'c_moko', b = 'mob_pig', o = []; for (const k of ['hw', 'talk', 'talk', 'news', 'hw', 'hw']) o.push(kizAdd(a, b, k).add); return { o, n: kzN(a, b), lv: kzLv(a, b), news: kizAdd('mob_chick', 'mob_frog', 'news').add }; });
+    ok(JSON.stringify(pt.o) === '[6,1,0,2,3,0]' && pt.n === 12 && pt.lv === 1 && pt.news === 0, 'しゅくだい 2かい・ばったり 1かい・しんぶんは ぜんぶで 1くみ ' + JSON.stringify(pt));
     ok(await T(() => S.kizuna.open.c_moko.like === 1 && S.kizuna.open.c_moko.skill === 1 && S.kizuna.open.mob_pig.p1 === 1 && !S.kizuna.open.c_moko.p3), 'じょうけんを みたした カードだけ ひらく');
-    ok(await T(() => { const r = S.kizuna.p[kzKey('c_moko', 'mob_pig')]; r.day = '2020-01-01'; return kizAdd('mob_pig', 'c_moko', 'hw').add === 4 && r.n === 15; }), 'つぎの ひには また できる（じゅんばんが ぎゃくでも おなじ ふたり）');
+    ok(await T(() => { const r = S.kizuna.p[kzKey('c_moko', 'mob_pig')]; r.day = '2020-01-01'; return kizAdd('mob_pig', 'c_moko', 'hw').add === 6 && r.n === 18; }), 'つぎの ひには また できる（じゅんばんが ぎゃくでも おなじ ふたり）');
     await T(() => { const r = kzRec('c_moko', 'mob_frog'); for (let i = 0; i < 5; i++) kizAdd('c_moko', 'mob_frog', 'mob'); }); ok(await T(() => kzN('c_moko', 'mob_frog') === 12), '1くみ 1日 12まで');
-    await p.reload(); await p.waitForTimeout(500); ok(await T(() => kzN('c_moko', 'mob_pig') === 15 && S.kizuna.open.mob_pig.p1 === 1), 'ひらきなおしても のこる');
+    await p.reload(); await p.waitForTimeout(500); ok(await T(() => kzN('c_moko', 'mob_pig') === 18 && S.kizuna.open.mob_pig.p1 === 1), 'ひらきなおしても のこる');
     ok(await T(() => { const d = JSON.parse(JSON.stringify(S)); delete d.kizuna; const m = merge(d), n = merge({ ...d, kizuna: { p: { x: { n: 'だめ' } }, future: { a: 1 } } }); return JSON.stringify(m.kizuna) === JSON.stringify(defKizuna()) && !n.kizuna.p.x && n.kizuna.future.a === 1; }), 'ふるい データは しょきち・しらない こうもくは のこす');
     // ずかん
+    ok(await T(() => { closePop(); go('home'); const b = document.querySelector('.minirow .kz-mini'); if (!b) return false; b.click(); const o = /なかま ずかん/.test(document.querySelector('#ov').textContent); closePop(); return o; }), 'おへや の ちいさな ボタン「なかま」から なかま ずかん');
     await T(() => { closePop(); go('dress'); }); await p.click('[data-act=kzBook]');
     ok(await p.locator('#ov .kz-c').count() === 26 && await p.locator('#ov .kz-c.no').count() === 21, 'ずかん：26にん（まだの 21にんは かげ）');
     await p.click('#ov .kz-c.no >> nth=0'); ok(/おみせで ⭐400/.test(await p.textContent('#ov')), 'まだの なかまは であいかた');
@@ -715,19 +718,20 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.click('#ov [data-arg="mob_pig|p1"]'); ok(/いもやさん/.test(await p.textContent('#ov')), 'むかしの はなしが よめる');
     // しんぶんを いっしょに
     await T(() => { S.kizuna.news = ''; closePop(); shinbunOpen(); }); ok(await p.locator('#ov [data-act=kzNewsWith]').count() === 0, 'よむ まえは でない');
-    await p.click('#ov [data-act=sbStamp]'); await p.click('#ov [data-act=kzNewsWith]'); await T(() => kzWith('mob_tanuki', 'mob_chick', true)); await p.click('#ov [data-act=kzNews]');
+    await T(() => sbReady(sbCur)); await p.click('#ov [data-act=sbStamp]'); await p.click('#ov [data-act=kzNewsWith]'); await T(() => kzWith('mob_tanuki', 'mob_chick', true)); await p.click('#ov [data-act=kzNews]');
     ok(await T(() => kzN('mob_tanuki', 'mob_chick') === 2 && S.kizuna.last[0] === 'mob_tanuki') && /いっしょに よんだよ/.test(await p.textContent('#ov')), 'しんぶんを いっしょに よむ → ＋2・ふたりの かんそう');
     // まち：しゅくだいの おうふく
     await T(() => { closePop(); S.lastDay = today(); save(); }); await p.goto(B + 'machi/index.html#kz=mob_pig|mob_chick'); await p.waitForSelector('body[data-ready="1"]'); await p.waitForSelector('#ov .kz-slot');
     ok((await p.locator('#ov .kz-slot b').allTextContents()).join() === 'ブブ,ピヨ', '#kz= で その ふたりの がめん');
+    await T(() => { S.kizuna.tkt = { t: 0, day: '', n: 0 }; save(); });
     await p.click('#ov [data-act=kzHw]'); await p.click('#ov [data-act=kzHwGo][data-arg=sansu]'); await p.waitForFunction(() => /sansu/.test(location.pathname) && typeof test !== 'undefined'); await p.waitForSelector('#ov [data-act=tstart]');
     await p.click('#ov [data-act=tstart]'); await p.waitForFunction(() => test && test.phase === 'run', null, { timeout: 8000 }); await T(() => { test.t0 = performance.now() - test.limit; }); await p.waitForSelector('#ov .hwdone', { timeout: 8000 });
     await p.click('#ov .hwdone a'); await p.waitForSelector('body[data-ready="1"]'); await p.waitForSelector('#ov .kz-gain');
-    ok(await T(() => kzN('mob_pig', 'mob_chick') === 4 && S.kizuna.now === null) && /いっしょに がんばった/.test(await p.textContent('#ov')), 'しゅくだいを おえて もどると ＋4（じかんぎれ でも）');
-    await p.reload(); await p.waitForSelector('body[data-ready="1"]'); await p.waitForTimeout(300); ok(await T(() => kzN('mob_pig', 'mob_chick') === 4), '2かいは もらえない');
+    ok(await T(() => kzN('mob_pig', 'mob_chick') === 6 && S.kizuna.now === null && S.kizuna.tkt.t >= 1) && /いっしょに がんばった/.test(await p.textContent('#ov')) && /りょこうけん/.test(await p.textContent('#ov')), 'しゅくだいを おえて もどると ＋6（じかんぎれ でも）・りょこうけん 1まい');
+    await p.reload(); await p.waitForSelector('body[data-ready="1"]'); await p.waitForTimeout(300); ok(await T(() => kzN('mob_pig', 'mob_chick') === 6), '2かいは もらえない');
     // キズナトーク：うすい ハート → ひかる ハート
     const tapM = async id => { const q = await T(id => { closePop(); __town.setMode('view'); const m = __town.kzMarks().find(m => m.t.id === id); __town.cam.x = m.x; __town.cam.y = m.y; const [x, y] = __town.toScreen(m.x, m.y); return { x, y, open: m.open, n: __town.kzMarks().length }; }, id); await p.waitForTimeout(80); await p.mouse.click(q.x, q.y); return q; };
-    let q = await tapM('pig_chick-1'); ok(!q.open && q.n === 2 && /ともだちに なると/.test(await p.textContent('#ov')) && /あと 6/.test(await p.textContent('#ov')), 'うすい ハート：だれと だれが・あと いくつ');
+    let q = await tapM('pig_chick-1'); ok(!q.open && q.n === 2 && /ともだちに なると/.test(await p.textContent('#ov')) && /あと 4/.test(await p.textContent('#ov')), 'うすい ハート：だれと だれが・あと いくつ');
     await T(() => { const r = kzRec('mob_pig', 'mob_chick'); r.n = 12; kzScan(); save(); });
     q = await tapM('pig_chick-1'); ok(q.open && await p.isVisible('#ov .kz-scene') && /いもが 1つ/.test(await p.textContent('#ov .kz-say')), 'ひかる ハートを タップ → キズナトーク');
     for (let i = 0; i < 6; i++) await p.click('#ov .kz-say'); ok(await p.locator('#ov .kz-ask button').count() === 2, '2たく');
@@ -755,7 +759,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await T(() => LS === 'moko-math-v1@p2' && kzN('mob_pig', 'mob_chick') === 0 && /hajime/.test(kzMakeHw('sansu').url)), '2人目：なかよし度は べつ・ねんちょうの しゅくだい');
     const h2 = await T(() => { const h = kzMakeHw('sansu'); S.kizuna.now = { act: 'hw', a: 'mob_pig', b: 'mob_chick', key: h.key, at: Date.now() }; save(); return h.url; });
     await p.goto(new URL(h2, B + 'machi/index.html').href); await p.waitForSelector('body[data-ready="1"]'); ok(await T(() => HW.mob === 'kizuna' && hwDone() && S.hw.kizuna > 0), 'はじめての おべんきょうで しゅくだいが ひらく');
-    await p.goto(B + 'machi/index.html'); await p.waitForSelector('body[data-ready="1"]'); await p.waitForSelector('#ov .kz-gain'); ok(await T(() => kzN('mob_pig', 'mob_chick') === 4 && JSON.parse(localStorage.getItem('moko-math-v1')).kizuna.p['mob_chick|mob_pig'].n > 60), 'もどると 2人目だけ ＋4');
+    await p.goto(B + 'machi/index.html'); await p.waitForSelector('body[data-ready="1"]'); await p.waitForSelector('#ov .kz-gain'); ok(await T(() => kzN('mob_pig', 'mob_chick') === 6 && JSON.parse(localStorage.getItem('moko-math-v1')).kizuna.p['mob_chick|mob_pig'].n > 60), 'もどると 2人目だけ ＋6');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
   }
 
@@ -809,12 +813,16 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     const race = async win => { for (let k = 0; k < 90 && !(await p.isVisible('.pop')); k++) { if (await T(() => !!__cz.st.quiz)) { await T(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); continue; } await T(win => { const t = __cz.st.trip; if (!t || t.busy) return; if (win) { t.roboRest = 9; t.me = Math.max(t.me, t.N - 1); } else { t.meRest = 1; t.robo = t.N - 1; } const b = document.getElementById('rollBtn'); if (b && !b.disabled) __cz.roll(); }, win); await p.waitForTimeout(150); } };
     await p.click('[data-act=czKzGo][data-arg=JP-46]'); await p.click('[data-act=czBoard]'); await p.waitForTimeout(150);
     ok(await T(() => __cz.st.trip.with.join() === 'mob_pig,mob_chick' && JSON.parse(localStorage.getItem('moko-chizu-v1')).trip.with.length === 2) && /ブブと ピヨ/.test(await p.textContent('.race')), 'すごろくの コマに ふたり（とちゅうで やめても のこる）');
-    await race(false); ok(await T(() => kzN('mob_pig', 'mob_chick') === 3 && !(S.kizuna.open.mob_pig || {}).home) && /さきを こされた/.test(await p.textContent('.pop')), 'まけ：＋3・ふるさとは まだ');
-    await p.click('.pop [data-act=czBoard]'); await p.waitForTimeout(150); await race(true);
-    ok(await T(() => kzN('mob_pig', 'mob_chick') === 3 && S.kizuna.open.mob_pig.home === 1 && !(S.kizuna.open.mob_chick || {}).home) && /ブブの ふるさと/.test(await p.textContent('.pop')), 'もういちど → かち：ふるさとが ひらく（ポイントは 1日 1かい）');
+    await race(false); ok(await T(() => kzN('mob_pig', 'mob_chick') === 1 && !(S.kizuna.open.mob_pig || {}).home && S.kizuna.tkt.n === 1) && /さきを こされた/.test(await p.textContent('.pop')), 'まけ：＋1・ふるさとは まだ（きょう 1かいめ は けん なし）');
+    await T(() => { S.kizuna.tkt.t = 0; }); await p.click('.pop [data-act=czBoard]'); await p.waitForTimeout(150);
+    ok(await T(() => !__cz.st.trip && S.kizuna.tkt.n === 1) && /りょこうけん が ないよ/.test(await p.textContent('#side')), '2かいめ は りょこうけん が ないと いけない（しゅくだい で もらえる）');
+    await T(() => { S.kizuna.tkt.t = 1; ACT.czBoard('trip|JP-46'); }); await p.waitForTimeout(150); ok(await T(() => !!__cz.st.trip && S.kizuna.tkt.t === 0 && S.kizuna.tkt.n === 2), 'りょこうけん を 1まい つかって 2かいめ');
+    await race(true);
+    ok(await T(() => kzN('mob_pig', 'mob_chick') === 1 && S.kizuna.open.mob_pig.home === 1 && !(S.kizuna.open.mob_chick || {}).home) && /ブブの ふるさと/.test(await p.textContent('.pop')), 'もういちど → かち：ふるさとが ひらく（ポイントは 1日 1かい）');
     await p.click('.pop [data-act=czKzRes]'); ok(/りょこうしたよ/.test(await p.textContent('.pop')) && await T(() => !__cz.st.trip), 'けっか・おわった すごろくは のこらない');
-    ok(await T(() => { const r = kzTripDone(['mob_tanuki', 'mob_chick'], true, 'JP-13', 'JP-36'); return r.add === 6 && r.at.join() === 'mob_tanuki'; }), 'すんでいる ところが ふるさと なら どこへ いっても ひらく');
-    await T(() => { closePop(); ACT.czTrip(); ACT.czBoard('trip|JP-13'); }); ok(await T(() => !__cz.st.trip.with), 'ひとりの りょこうは いままでどおり');
+    ok(await T(() => { const r = kzTripDone(['mob_tanuki', 'mob_chick'], true, 'JP-13', 'JP-36'); return r.add === 3 && r.at.join() === 'mob_tanuki'; }), 'すんでいる ところが ふるさと なら どこへ いっても ひらく');
+    ok(await T(() => { S.kizuna.tkt.t = 3; const s = kzTripState(); return !s.can && s.why === 'day'; }), 'なかまとの りょこうは ぜんぶで 1日 2かい まで（けん が あっても）');
+    await T(() => { closePop(); ACT.czTrip(); ACT.czBoard('trip|JP-13'); }); ok(await T(() => !__cz.st.trip.with), 'ひとりの りょこうは いままでどおり（かず に いれない）');
     // ゆめ：2〜8が ぜんぶ ひらいたら
     ok(await T(() => { const o = S.kizuna.open.mob_pig = { like: 1, skill: 1, home: 1, tre: 1, p1: 1, p2: 1 }; kzScan(); const n = kzCard('mob_pig', 'dream'), a = !o.dream && n.have === 6 && n.need === 7 && !!n.act; o.p3 = 1; kzScan(); return a && o.dream === 1 && kzCount('mob_pig') === 9; }), 'ゆめ：のこりの カードが ぜんぶ ひらくと');
     ok(await T(() => { const m = merge(JSON.parse(JSON.stringify(S))); return JSON.stringify(m.kizuna.letters) === JSON.stringify(S.kizuna.letters) && m.kizuna.reqs['c_moko-1'] > 0 && merge({ kizuna: { p: {}, letters: 'x', reqs: null } }).kizuna.letters.length === 0; }), 'てがみ・おねがいの ほぞん（第1段階の データも よめる）');
@@ -2183,19 +2191,21 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.evaluate(() => { closePop(); document.querySelector('.sb-mini').click(); }); await p.waitForTimeout(300);
     const t0 = await p.evaluate(() => ({ pts: S.points, mast: /モコ しんぶん/.test(document.getElementById('ov').textContent), arts: document.querySelectorAll('#ov .sb-art .sb-scene').length, next: document.querySelector('#ov [data-act=sbGo][data-arg="1"]').disabled, start: S.shinbun.start }));
     ok(t0.mast && t0.arts >= 1 && t0.next && /-01$/.test(t0.start), 'きょうの しんぶん（え・みだし。あしたは まだ よめない。たなは その月の 1日から）' + JSON.stringify(t0));
-    await p.evaluate(() => document.querySelector('#ov [data-act=sbStamp]').click()); await p.waitForTimeout(200);
+    { const r0 = await p.evaluate(() => { const b = document.querySelector('#ov [data-act=sbStamp]'); const dis = b.disabled; ACT.sbStamp(); return { dis, read: !!S.shinbun.read[sbToday()] }; });   // よむ まえ は おせない（◀ で つぎつぎ おして ぜんぶ よんだ に ならない）
+      ok(r0.dis && !r0.read, 'しんぶん：ひらいて すぐ は「よんだ！」が おせない（さいごまで よんでから）' + JSON.stringify(r0)); }
+    await p.evaluate(() => { shinbunOpen(); sbReady(sbCur); document.querySelector('#ov [data-act=sbStamp]').click(); }); await p.waitForTimeout(200);
     const t1 = await p.evaluate(() => ({ pts: S.points, read: !!S.shinbun.read[sbToday()], stamp: !!document.querySelector('#ov .sb-stamp'), mini: document.querySelector('.sb-mini') }));
     ok(t1.pts === t0.pts + 1 && t1.read && t1.stamp, 'よんだ！ → はんこ ＋ ⭐1');
     await p.evaluate(() => { ACT.sbClose(); }); await p.waitForTimeout(100);
     ok(await p.evaluate(() => !document.querySelector('.sb-mini').classList.contains('on')), 'よんだら アイコンは ひからない');
     // クイズ（12/21：まちがい → もういちど → せいかい。きょう で ない 日 は ⭐ なし）・まえの 日 を よむ
-    const q = await p.evaluate(() => { const pts = S.points; S.shinbun.start = '2026-12-01'; shinbunOpen('2026-12-21'); const ttl = document.querySelector('#ov .sb-ttl').textContent; shinbunAns(1); const miss = /もういちど/.test(document.querySelector('#ov .sb-qr').textContent); shinbunAns(0); const ok2 = /せいかい/.test(document.querySelector('#ov .sb-qr').textContent); ACT.sbStamp(); return { ttl, miss, ok2, pts: S.points - pts, read: !!S.shinbun.read['2026-12-21'] }; });
+    const q = await p.evaluate(() => { const pts = S.points; S.shinbun.start = '2026-12-01'; shinbunOpen('2026-12-21'); const ttl = document.querySelector('#ov .sb-ttl').textContent; shinbunAns(1); const miss = /もういちど/.test(document.querySelector('#ov .sb-qr').textContent); shinbunAns(0); const ok2 = /せいかい/.test(document.querySelector('#ov .sb-qr').textContent); sbReady(sbCur); ACT.sbStamp(); return { ttl, miss, ok2, pts: S.points - pts, read: !!S.shinbun.read['2026-12-21'] }; });
     ok(q.ttl === 'かいぶんの ひ' && q.miss && q.ok2 && q.pts === 0 && q.read, 'まえの 日 も よめる・クイズ（まちがえても もういちど）・まえの 日 は はんこ だけ ' + JSON.stringify(q));
     // ニュース：でた日 から 3日 のる・たなの ニュース いちらん
     const nw = await p.evaluate(() => { const t = sbToday(); SB_NEWS.push({ id: 'ntest', date: sbAdd(t, -2), title: 'テスト ニュース', t: ['テストの ニュース だよ。'], art: { bg: 'sky', parts: [['star', 160, 80, 1]] } }); const o = { today: sbArticles(t)[0].kind === 'news', gone: !sbArticles(sbAdd(t, 1)).some(a => a.kind === 'news') }; render(); o.badge = /!/.test(document.querySelector('.sb-mini').textContent); shinbunShelf(); o.list = /テスト ニュース/.test(document.getElementById('ov').textContent); o.cal = document.querySelectorAll('#ov .sb-c.read').length >= 2; return o; });
     ok(Object.values(nw).every(Boolean), 'モコ ニュース：でた日 から 3日・アイコンに「!」・たなの いちらん・カレンダー に はんこ ' + JSON.stringify(nw));
     // はんこ 10こ で きしゃの ぼうし
-    const rw = await p.evaluate(() => { const B = S.shinbun; for (let i = 1; i <= 9; i++) B.read['2026-11-0' + i] = 1; delete B.read['2026-12-20']; shinbunOpen('2026-12-20'); ACT.sbStamp(); return { n: Object.keys(B.read).length, got: B.got.slice(), own: S.owned.includes('h_press'), msg: /きしゃの ぼうし/.test(document.getElementById('ov').textContent) }; });
+    const rw = await p.evaluate(() => { const B = S.shinbun; for (let i = 1; i <= 9; i++) B.read['2026-11-0' + i] = 1; delete B.read['2026-12-20']; shinbunOpen('2026-12-20'); sbReady(sbCur); ACT.sbStamp(); return { n: Object.keys(B.read).length, got: B.got.slice(), own: S.owned.includes('h_press'), msg: /きしゃの ぼうし/.test(document.getElementById('ov').textContent) }; });
     ok(rw.got.includes(10) && rw.own && rw.msg, 'はんこ 10こ で「きしゃの ぼうし」 ' + JSON.stringify(rw));
     // ほぞん（よみこみなおしても のこる）
     await p.reload(); await p.waitForTimeout(500);
@@ -3257,7 +3267,8 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       const dsc = s => lab.discoveries.filter(d => d.cond(s)).map(d => d.id);
       const r = {};
       let s = mk(E('W01')); move(s, 'a', 0.33, 0.2); move(s, 'b', 0.38, 0.2); s.sim.tick(3); r.two = !goal(s) && s.sim.res('a').float && !s.sim.res('b').float && s.sim.pose(f(s, 'a')).y < f(s, 'b').position.y;
-      move(s, 'e', 0.38, 0.2); s.sim.tick(3); r.w01 = goal(s) && dsc(s).includes('w_float') && dsc(s).includes('w_ice');
+      move(s, 'e', 0.38, 0.012); s.sim.tick(3); r.high = f(s, 'e').state.in === 'T' && s.sim.res('e').float;   // すいそう の ずっと うえ で はなしても はいって うく
+      r.w01 = goal(s) && dsc(s).includes('w_float') && dsc(s).includes('w_ice');
       s = mk(E('W02')); move(s, 'c', 0.38, 0.2); s.sim.tick(3); r.ball = !goal(s); s.sim.onTap(f(s, 'c')); s.sim.update(); s.sim.tick(3); r.boat = goal(s);
       s = mk(E('W03')); r.g150 = s.sim.res('S').g === 150; move(s, 'sp', 0.17, 0.2); r.back = f(s, 'sp').position.x === 0.35; s.sim.tick(6); r.w03 = goal(s) && s.sim.res('S').g === 156 && s.sim.res('b').saltSolid < 1e-3;
       for (let k = 0; k < 4; k++) { move(s, 'sp', 0.17, 0.2); s.sim.tick(6); } r.sat = dsc(s).includes('w_saturate') && dsc(s).includes('w_mass') && s.sim.res('b').saltSolid > 5;
@@ -3333,12 +3344,14 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.locator('#ov .paim span').count() === 2, 'ミッション の はじまり：え ＋ やること ＋ さわれない もの');
     await p.click('#ov [data-x=go]'); ok(await p.locator('#xside.how svg').count() === 1, 'じっけん ちゅう は やりかた の え（うごく）');
     await p.goto(B + 'science/index.html#exp=E01'); await p.waitForSelector('#ov [data-x=play]'); ok(await p.locator('#ov .pscene.how svg').count() === 1 && /まずは あそんで みよう/.test(await p.textContent('#ov')), 'じっけん は「まずは あそんで みよう」（よそう なし・やりかた の え）'); await p.click('#ov [data-x=play]');
+    // できても じどう で ポップアップ は でない：せつめい ボタン が ひかる → おして「わかった こと」
+    const expl = async (t = 5000) => { await p.waitForSelector('[data-x=explain].ready', { timeout: t }); await p.waitForTimeout(500); if (await p.evaluate(() => __sci.X.popOpen)) throw new Error('じどう で ポップアップ が でた'); await p.click('[data-x=explain]'); await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 3000 }); };
     const port = (id, pt) => p.evaluate(([id, pt]) => { const X = __sci.X, i = X.sess.wsObj.inst(id), d = X.lab.instruments[i.instrumentId], w = X.lab.portWorld(i, d.ports.find(q => q.id === pt)), q = X.V.toPx(w.x, w.y), r = X.cv.getBoundingClientRect(); return { x: q.x + r.left, y: q.y + r.top }; }, [id, pt]);
     const tapP = async (a, b) => { const A = await port(...a), C = await port(...b); await p.mouse.click(A.x, A.y); await p.mouse.click(C.x, C.y); };
     await tapP(['bat', 'pos'], ['bulb', 'a']);
     ok(await p.evaluate(() => __sci.X.sim.lit().length === 0 && __sci.X.sess.ws.connections.length === 1), '1ぽん では ひからない');
     await tapP(['bulb', 'b'], ['bat', 'neg']);
-    await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 5000 });
+    await expl(5000);
     ok(/わかった こと/.test(await p.textContent('#ov')) && await p.locator('#ov .pone svg').count() === 1, 'できたら「わかった こと」（けっか の え）→ たしかめ');
     await p.click('#ov [data-x=tocheck]'); await p.click('#ov [data-x=ans][data-a="0"]'); await p.click('#ov [data-x=todone]');
     const st1 = await p.evaluate(() => ({ pts: S.points, e: __sci.SCI.exps.E01, d: Object.keys(__sci.SCI.disc) }));
@@ -3346,7 +3359,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.click('#ov [data-x=golab]'); await p.waitForTimeout(200);
     // もういちど やっても ⭐ は ふえない
     await p.goto(B + 'science/index.html#exp=E01'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]');
-    await tapP(['bat', 'pos'], ['bulb', 'a']); await tapP(['bulb', 'b'], ['bat', 'neg']); await p.waitForSelector('#ov [data-x=tocheck]'); await p.click('#ov [data-x=tocheck]'); await p.click('#ov [data-x=ans][data-a="1"]'); await p.click('#ov [data-x=todone]');
+    await tapP(['bat', 'pos'], ['bulb', 'a']); await tapP(['bulb', 'b'], ['bat', 'neg']); await expl(5000); await p.click('#ov [data-x=tocheck]'); await p.click('#ov [data-x=ans][data-a="1"]'); await p.click('#ov [data-x=todone]');
     ok(await p.evaluate(() => S.points) === 104 && Object.keys(await p.evaluate(() => __sci.SCI.disc)).length === 1, 'おなじ じっけん・はっけん で ⭐ は ふえない');
     // もどす・すすむ
     await p.click('#ov [data-x=stay]');
@@ -3358,7 +3371,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => !__sci.SCI.missions.EM03 && __sci.X.sess.obs.some(o => o.t === 'series')), 'ちょくれつ では ミッション に ならない（シミュレーション で はんてい）');
     await p.evaluate(() => { const W = __sci.X.sess.wsObj; for (const c of W.ws.connections.slice()) W.disconnect(c.id); });
     await tapP(['bat', 'pos'], ['L1', 'a']); await tapP(['L1', 'b'], ['bat', 'neg']); await tapP(['L2', 'a'], ['L1', 'a']); await tapP(['L2', 'b'], ['L1', 'b']);
-    await p.waitForSelector('#ov [data-x=golab]', { timeout: 5000 });
+    await p.waitForSelector('[data-x=explain].ready', { timeout: 5000 }); ok(await p.evaluate(() => !__sci.X.popOpen), 'ミッション クリア でも じどう で ポップアップ は でない（せつめい ボタン が ひかる）'); await p.click('[data-x=explain]'); await p.waitForSelector('#ov [data-x=golab]', { timeout: 5000 });
     { const r = await p.evaluate(() => ({ done: !!(__sci.SCI.missions.EM03 && __sci.SCI.missions.EM03.done), pts: S.points, rw: Object.keys(__sci.SCI.rewards) })); ok(r.done && r.pts === 104 + 2 + 3 + 2 && r.rw.includes('disc:el_series_bulb') && r.rw.includes('disc:el_parallel_bulb'), 'へいれつ で ミッション クリア（⭐3）＋ はっけん（ちょくれつ・へいれつ ⭐2ずつ） ' + JSON.stringify(r)); }
     await p.click('#ov [data-x=golab]');
     // じゆう けんきゅう：おいて・ほぞん → ひらきなおす
@@ -3396,12 +3409,12 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => __sci.X.sess.obs.some(o => o.t === 'em_pull') && !!__sci.SCI.disc.em_make && document.querySelector('[data-x=run]') !== null), 'でんじしゃく の じっけん：スイッチ を タップ → クリップ が ついて はっけん');
     await p.goto(B + 'science/index.html#exp=E05'); await p.waitForSelector('#ov [data-x=play]'); ok(await p.locator('#ov .pscene.how svg').count() === 1, 'LED も やりかた の え から'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
     { const L = await p.evaluate(() => { const X = __sci.X, i = X.sess.ws.instances.find(i => i.instanceId === 'L'), q = X.V.toPx(i.position.x, i.position.y - 0.004), c = X.cv.getBoundingClientRect(); return { x: c.left + q.x, y: c.top + q.y }; }); await p.mouse.click(L.x, L.y); }
-    await p.click('#xinsp [data-x=flip]'); await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 5000 });
+    await p.evaluate(() => { if (document.querySelector('#xinsp [data-x=inspmore]')) document.querySelector('#xinsp [data-x=inspmore]').click(); }); await p.click('#xinsp [data-x=flip]'); await expl(5000);
     ok(await p.evaluate(() => (__sci.X.sim.res('L').I || 0) > 0.01 && !!__sci.SCI.disc.led_dir), 'LED の じっけん：「むき を ぎゃく に する」で ひかって はっけん');
     await p.goto(B + 'science/index.html#lab=optics'); await p.waitForSelector('.pcard'); ok(await p.locator('.pcard .pimg svg').count() === 10, 'ひかり の へや：じっけん 5・ミッション 4・じゆう けんきゅう が え の カード');
     await p.goto(B + 'science/index.html#exp=O02'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
     { const m = await p.evaluate(() => { const X = __sci.X, i = X.sess.ws.instances.find(i => i.instanceId === 'm'), q = X.V.toPx(i.position.x, i.position.y), c = X.cv.getBoundingClientRect(); return { x: c.left + q.x, y: c.top + q.y }; }); await p.mouse.click(m.x, m.y); }
-    await p.click('#xinsp [data-x=rot][data-a="-1"]'); ok(await p.evaluate(() => __sci.X.sim.hitsOn('t').length === 0), 'かがみ が ひかり と へいこう だと はねかえらない'); await p.click('#xinsp [data-x=rot][data-a="-1"]'); await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 5000 });
+    await p.evaluate(() => { if (document.querySelector('#xinsp [data-x=inspmore]')) document.querySelector('#xinsp [data-x=inspmore]').click(); }); await p.click('#xinsp [data-x=rot][data-a="-1"]'); ok(await p.evaluate(() => __sci.X.sim.hitsOn('t').length === 0), 'かがみ が ひかり と へいこう だと はねかえらない'); await p.evaluate(() => { if (document.querySelector('#xinsp [data-x=inspmore]')) document.querySelector('#xinsp [data-x=inspmore]').click(); }); await p.click('#xinsp [data-x=rot][data-a="-1"]'); await expl(5000);
     ok(await p.evaluate(() => !!__sci.SCI.disc.opt_reflect && __sci.X.sim.hitsOn('t').length > 0), 'かがみ の じっけん：かがみ を まわして まと に あたって はっけん');
     // からくり の へや：え の カード・てこ を ドラッグ して つりあう・ボール を タップ で ころがす
     await p.goto(B + 'science/index.html#lab=mechanics'); await p.waitForSelector('.pcard'); ok(await p.locator('.pcard .pimg svg').count() === 10, 'からくり の へや：じっけん 5・ミッション 4・じゆう けんきゅう が え の カード');
@@ -3409,7 +3422,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     const mat = id => p.evaluate(id => { const X = __sci.X, i = X.sess.wsObj.inst(id), q0 = X.sim.pose(i) || i.position, q = X.V.toPx(q0.x, q0.y), c = X.cv.getBoundingClientRect(); return { x: c.left + q.x, y: c.top + q.y }; }, id);
     const mdrag = async (a, b2) => { await p.mouse.move(a.x, a.y); await p.mouse.down(); for (let k = 1; k <= 8; k++) await p.mouse.move(a.x + (b2.x - a.x) * k / 8, a.y + (b2.y - a.y) * k / 8); await p.mouse.up(); };
     await p.goto(B + 'science/index.html#exp=K01'); await p.waitForSelector('#ov [data-x=play]'); ok(await p.locator('#ov .pscene.how svg').count() === 1, 'からくり も「まずは あそんで みよう」（やりかた の え）'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
-    await mdrag(await mat('b'), await mpx(0.47, 0.30)); await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 5000 });
+    await mdrag(await mat('b'), await mpx(0.47, 0.30)); await expl(5000);
     ok(await p.evaluate(() => __sci.X.sess.wsObj.inst('b').state.on.k === 4 && !!__sci.SCI.disc.k_lever_bal), 'てこ：おもり を ドラッグ して あな に のせる → つりあって はっけん');
     await p.goto(B + 'science/index.html#exp=K04'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
     { const a = await mat('b'); await p.mouse.click(a.x, a.y); } await p.waitForTimeout(300); ok(await p.evaluate(() => __sci.X.sim.rolling()), 'さか：ボール を タップ すると ころがる');
@@ -3418,35 +3431,50 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.goto(B + 'science/index.html#lab=water'); await p.waitForSelector('.pcard'); ok(await p.locator('.pcard .pimg svg').count() === 9, 'みず の へや：じっけん 5・ミッション 3・じゆう けんきゅう が え の カード');
     await p.goto(B + 'science/index.html#exp=W01'); await p.waitForSelector('#ov [data-x=play]'); ok(await p.locator('#ov .pscene.how svg').count() === 1, 'みず も「まずは あそんで みよう」（やりかた の え）'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
     for (const [id, x] of [['a', 0.24], ['b', 0.31], ['e', 0.38]]) { await mdrag(await mat(id), await mpx(x, 0.12)); await p.waitForTimeout(400); }
-    await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 8000 });
+    await expl(8000);
     ok(await p.evaluate(() => __sci.X.sess.wsObj.inst('a').state.in === 'T' && !!__sci.SCI.disc.w_float && !!__sci.SCI.disc.w_ice), 'うく・しずむ：ドラッグ で すいそう に いれる → き と こおり は うき、てつ は しずんで はっけん');
     await p.goto(B + 'science/index.html#exp=W05'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
     { const a = await mpx(0.272, 0.271); await p.mouse.click(a.x, a.y); } await p.waitForTimeout(300); ok(await p.evaluate(() => __sci.X.sess.wsObj.inst('H').state.heat === true && __sci.X.sess.wsObj.undoS.length > 0), 'コンロ を タップ で つける（もどす で もどせる）');
-    await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 20000 }); ok(await p.evaluate(() => Math.round(__sci.X.sim.res('t').T) === 100 && !!__sci.SCI.disc.w_boil), 'みず が 100℃ で わいて はっけん');
+    await expl(20000); ok(await p.evaluate(() => Math.round(__sci.X.sim.res('t').T) === 100 && !!__sci.SCI.disc.w_boil), 'みず が 100℃ で わいて はっけん');
     // しょくぶつ の へや：え の カード・じょうろ を ドラッグ・⏩ はやおくり で め が でる
     await p.goto(B + 'science/index.html#lab=biology'); await p.waitForSelector('.pcard'); ok(await p.locator('.pcard .pimg svg').count() === 9, 'しょくぶつ の へや：じっけん 5・ミッション 3・じゆう けんきゅう が え の カード');
+    { const r = await p.evaluate(() => ({ cards: document.querySelectorAll('.dgrid .dcard').length, got: [...document.querySelectorAll('.dgrid .dcard[data-h=disc]')].map(e => e.dataset.a) }));
+      ok(r.cards === 9, 'けんきゅうしつ の ページ にも「この へや の ノート」（はっけん 9）' + JSON.stringify(r));
+      if (r.got.length) { await p.click(`.dcard[data-a="${r.got[0]}"]`); await p.waitForSelector('.dpage'); await p.click('.htop .xb'); await p.waitForSelector('.pcard'); ok(await p.evaluate(() => location.hash === '#lab=biology'), 'へや の ノート → はっけん → もどる で へや に もどる'); } }
     await p.goto(B + 'science/index.html#exp=P01'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
     { const w = await p.evaluate(() => __sci.X.sess.wsObj.inst('w').position); await mdrag(await mpx(w.x, w.y), await mpx(0.13, 0.16)); } await p.waitForTimeout(300);
-    ok(await p.evaluate(() => __sci.X.sess.wsObj.inst('a').state.w === 1 && Math.abs(__sci.X.sess.wsObj.inst('w').position.x - 0.4) < 1e-6), 'じょうろ を うえきばち の うえ で はなす → みず が はいって もどる');
-    await p.click('[data-x=opt][data-a=fast]'); await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 12000 }); await p.waitForFunction(() => !!__sci.SCI.disc.p_water, null, { timeout: 8000 }).catch(() => {});
+    ok(await p.evaluate(() => __sci.X.sess.wsObj.inst('a').state.w === 1 && Math.abs(__sci.X.sess.wsObj.inst('w').position.x - 0.4) < 1e-6 && !!__sci.X.sim.pour), 'じょうろ を うえきばち の うえ で はなす → みず が でて（かたむける え）はいって もどる');
+    { const a = await mpx(0.13, 0.25); await p.mouse.click(a.x, a.y); await p.waitForTimeout(200);
+      const r = await p.evaluate(() => { const el = document.querySelector('#xinsp'), m = el.classList.contains('mini') && !el.hidden && !el.querySelector('[data-x=param]'); el.querySelector('[data-x=inspmore]').click(); const o = !!document.querySelector('#xinsp [data-x=param]'); document.querySelector('#xinsp [data-x=inspless]').click(); return m && o && document.querySelector('#xinsp').classList.contains('mini'); });
+      ok(r, 'えらんだ もの は ちいさな 1ぎょう（🔧 で ボタン の まど を ひらく・✕ で とじる）'); }
+    { const r = await p.evaluate(() => { const nb = !document.querySelector('#xnoteb').hidden; document.querySelector('[data-x=note]').click(); const items = [...document.querySelectorAll('#ov .nitem')].map(e => e.classList.contains('sil') ? '?' : e.querySelector('b').textContent); document.querySelector('#ov [data-x=pclose]').click(); return { nb, items }; });
+      ok(r.items.length === 1 && r.items[0] === '?' && !r.nb, 'じっけん の がめん の 📓：この じっけん の はっけん（まだ は ？？？）' + JSON.stringify(r)); }
+    { const ev = (type, q) => p.evaluate(([type, q]) => __sci.X.cv.dispatchEvent(new PointerEvent(type, { clientX: q.x, clientY: q.y, pointerType: 'touch', pointerId: 7, bubbles: true, isPrimary: true })), [type, q]);
+      const w = await p.evaluate(() => __sci.X.sess.wsObj.inst('w').position), a = await mpx(w.x, w.y), t = await mpx(0.29, 0.17);
+      await ev('pointerdown', a); for (let k = 1; k <= 8; k++) { await ev('pointermove', { x: a.x + (t.x - a.x) * k / 8, y: a.y + (t.y - a.y) * k / 8 }); await p.waitForTimeout(30); } await p.waitForTimeout(150); await ev('pointermove', t);
+      const lift = await p.evaluate(ty => { const X = __sci.X, i = X.sess.wsObj.inst('w'), q = X.V.toPx(i.position.x, i.position.y), c = X.cv.getBoundingClientRect(); return ty - (c.top + q.y); }, t.y);
+      ok(lift > 50, 'タッチ で うごかす と ゆび の うえ に もちあがる（ゆび で かくれない） ' + Math.round(lift)); await p.evaluate(() => __sci.X.sess.wsObj.undo()); await p.evaluate(() => { __sci.X.drag = null; }); }
+    await p.click('[data-x=opt][data-a=fast]'); await expl(12000); await p.waitForFunction(() => !!__sci.SCI.disc.p_water, null, { timeout: 8000 }).catch(() => {});
+    { const r = await p.evaluate(() => { document.querySelector('#ov [data-x=pclose]')?.click(); const nb = !document.querySelector('#xnoteb').hidden; return { nb }; });
+      ok(r.nb, 'はっけん したら 📓 に しるし'); }
     ok(await p.evaluate(() => __sci.X.sim.res('a').germ && !__sci.X.sim.res('b').germ && !!__sci.SCI.disc.p_water), '⏩ はやおくり → みず の たね だけ め が でて はっけん');
     // うちゅう の へや：え の カード・ちきゅう を ゆび で まわす・つき を うごかす・じゆう けんきゅう は もけい 1つ
     await p.goto(B + 'science/index.html#lab=space'); await p.waitForSelector('.pcard'); ok(await p.locator('.pcard .pimg svg').count() === 15, 'うちゅう の へや：じっけん 6・ミッション 8・じゆう けんきゅう が え の カード');
     const arc = async (cx, cy, rad, a0, a1, up = true) => { const P = a => mpx(cx + rad * Math.cos(a), cy - rad * Math.sin(a)); let q = await P(a0); await p.mouse.move(q.x, q.y); await p.mouse.down(); for (let k = 1; k <= 24; k++) { q = await P(a0 + (a1 - a0) * k / 24); await p.mouse.move(q.x, q.y); await p.waitForTimeout(50); } if (up) await p.mouse.up(); };
     await p.goto(B + 'science/index.html#exp=S01'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
-    await arc(0.172, 0.15, 0.05, 1, 1 + Math.PI * 1.5); await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 5000 });
+    await arc(0.172, 0.15, 0.05, 1, 1 + Math.PI * 1.5); await expl(5000);
     ok(await p.evaluate(() => (h => h > 21 || h < 3)(__sci.X.sess.ws.instances[0].state.h) && !!__sci.SCI.disc.s_day && __sci.X.sess.wsObj.undoS.length === 1 && document.querySelector('#xinsp').hidden), 'ちきゅう を ゆび で まわす → ひる と よる の はっけん（まど は かくれない・もどす で もどせる）');
     await p.goto(B + 'science/index.html#mis=SM03'); await p.waitForSelector('#ov [data-x=go]'); await p.click('#ov [data-x=go]'); await p.waitForTimeout(300);
     await arc(0.158, 0.15, 0.102, Math.PI * 7 / 6, Math.PI * 2, false); await p.waitForTimeout(900); const before = await p.evaluate(() => __sci.X.finished); await p.mouse.up(); await p.waitForFunction(() => __sci.X.finished && !!__sci.SCI.missions.SM03, null, { timeout: 5000 }).catch(() => {});
     ok(!before && await p.evaluate(() => !!(__sci.SCI.missions.SM03 && __sci.SCI.missions.SM03.done)), 'つき を うごかして ゆび を はなす と「まんげつ」の ミッション クリア');
     await p.goto(B + 'science/index.html#exp=S04'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
     for (let k = 0; k < 8; k++) { const q = await mpx(0.36, 0.1); await p.mouse.click(q.x, q.y); await p.waitForTimeout(60); }
-    await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 5000 }); ok(await p.evaluate(() => !!__sci.SCI.disc.s_planets), 'たいようけい：まど を タップ → つぎ の わくせい → 8つ みつけて はっけん');
+    await expl(5000); ok(await p.evaluate(() => !!__sci.SCI.disc.s_planets), 'たいようけい：まど を タップ → つぎ の わくせい → 8つ みつけて はっけん');
     await p.goto(B + 'science/index.html#exp=S05'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300); { const q = await mpx(0.2, 0.1); await p.mouse.click(q.x, q.y); }
-    await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 15000 }); ok(await p.evaluate(() => !!__sci.SCI.disc.s_jump), 'ジャンプ：タップ → 3つ の ほし で とんで はっけん');
+    await expl(15000); ok(await p.evaluate(() => !!__sci.SCI.disc.s_jump), 'ジャンプ：タップ → 3つ の ほし で とんで はっけん');
     await p.goto(B + 'science/index.html#exp=S06'); await p.waitForSelector('#ov [data-x=play]'); await p.click('#ov [data-x=play]'); await p.waitForTimeout(300);
     { const g = await mpx(0.36, 0.111), q = await mpx(0.36, 0.22); await p.mouse.click(g.x, g.y); await p.mouse.click(q.x, q.y); }
-    ok(await p.evaluate(() => __sci.X.sess.ws.instances[0].state.p === 4 && __sci.X.sess.wsObj.undoS.length === 1), 'えいせい：はやさ を タップ で えらぶ（もどす で もどせる）'); await p.waitForSelector('#ov [data-x=tocheck]', { timeout: 20000 }); ok(await p.evaluate(() => !!__sci.SCI.disc.s_orbit), 'えいせい が 1しゅう して はっけん');
+    ok(await p.evaluate(() => __sci.X.sess.ws.instances[0].state.p === 4 && __sci.X.sess.wsObj.undoS.length === 1), 'えいせい：はやさ を タップ で えらぶ（もどす で もどせる）'); await expl(20000); ok(await p.evaluate(() => !!__sci.SCI.disc.s_orbit), 'えいせい が 1しゅう して はっけん');
     await p.goto(B + 'science/index.html#free=space'); await p.waitForSelector('[data-x=add]'); for (const id of ['earth', 'season']) await p.click(`[data-x=add][data-a=${id}]`);
     ok(await p.evaluate(() => { const w = __sci.X.sess.ws.instances; return w.length === 1 && w[0].instrumentId === 'season'; }), 'じゆう けんきゅう：もけい は いちど に 1つ（とりかえる）'); await p.click('[data-x=undo]'); ok(await p.evaluate(() => __sci.X.sess.ws.instances[0].instrumentId === 'earth'), 'もどす で まえ の もけい に もどる');
     await p.goto(B + 'science/index.html#zukan'); await p.waitForSelector('.zcard'); ok(await p.evaluate(() => [...document.querySelectorAll('.hmain h2 svg')].length === 7 && [...document.querySelectorAll('.hmain h2 svg')].every(e => e.getBoundingClientRect().width < 60)), 'どうぐ ずかん：へや の しるし が おおきく なりすぎない');

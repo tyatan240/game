@@ -81,14 +81,14 @@ function cupDraw(ctx, inst, look) {
   ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(-w + 4, -CUP.h + 8, 3, CUP.h - 16);
 }
 /* ---------- じょうろ・ひりょう ---------- */
-function canDraw(ctx) {
+export function canDraw(ctx) {
   rr(ctx, -20, -14, 30, 28, 6); fillStroke(ctx, '#5ab0f0', '#2a7ab0', 1.6);
   ctx.strokeStyle = '#2a7ab0'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-18, -12); ctx.quadraticCurveTo(-30, -2, -18, 10); ctx.stroke();
   ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(8, 4); ctx.lineTo(26, -12); ctx.stroke();
   ctx.beginPath(); ctx.ellipse(28, -14, 5, 3, -0.7, 0, 7); fillStroke(ctx, '#8fd0ff', '#2a7ab0', 1.2);
   ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(-15, -9, 4, 16);
 }
-function fertDraw(ctx) {
+export function fertDraw(ctx) {
   ctx.beginPath(); ctx.moveTo(-13, -18); ctx.lineTo(13, -18); ctx.lineTo(15, 18); ctx.lineTo(-15, 18); ctx.closePath(); fillStroke(ctx, '#fff6dc', '#b89a5a', 1.4);
   ctx.fillStyle = '#7cd18a'; ctx.beginPath(); ctx.ellipse(0, -2, 7, 4, -0.5, 0, 7); ctx.fill();
   text(ctx, 'ひりょう', 0, 10, 6.5, '#7a5a2a', 900);
@@ -123,9 +123,9 @@ export const INSTRUMENTS = [
     desc: 'あさがお の たね が 1つ うえて ある。じょうろ で みず を あげて みよう。', principle: 'たね は みず・ちょうど よい あたたかさ・くうき が あると め を だす よ。', adv: 'つち には えいよう が ある。だっしめん（わた）には えいよう が ない ので、め が でた あと あまり そだたない。かえると たね から やりなおし。' },
   { id: 'cup', labId: 'biology', category: 'plant', name: 'みず の コップ', shape: box(54, 84, -42), thumbOy: -42, layer: 0, fixedRot: true, draw: cupDraw,
     desc: 'たね が みず の なか に しずんで いる コップ。', principle: 'みず の なか では くうき が たりなくて、め が でない よ。', adv: '種子の発芽には酸素（空気）が必要。水中に沈めると呼吸できず発芽しない。' },
-  { id: 'can', labId: 'biology', category: 'tool', name: 'じょうろ', shape: box(64, 40), layer: 3, fixedRot: true, draw: canDraw,
+  { id: 'can', labId: 'biology', category: 'tool', name: 'じょうろ', shape: box(64, 40), layer: 3, fixedRot: true, draw: (c, i, l) => { if (!(l && l.res && l.res.hide)) canDraw(c); },
     desc: 'うえきばち の うえ で はなすと、みず を あげる。', principle: 'しょくぶつ は みず が ないと しおれて しまう よ。', adv: 'つち の みず は 1にち で 2わり くらい へる（かわく）。' },
-  { id: 'fert', labId: 'biology', category: 'tool', name: 'ひりょう', shape: box(32, 40), layer: 3, fixedRot: true, draw: fertDraw,
+  { id: 'fert', labId: 'biology', category: 'tool', name: 'ひりょう', shape: box(32, 40), layer: 3, fixedRot: true, draw: (c, i, l) => { if (!(l && l.res && l.res.hide)) fertDraw(c); },
     desc: 'うえきばち の うえ で はなすと、えいよう（ひりょう）が はいる。', principle: 'め が でた あと、おおきく そだつ には えいよう が いる よ。', adv: '発芽は種子の中の養分でできるが、その後の成長には肥料（窒素・リン・カリウムなど）が必要。' },
   { id: 'box', labId: 'biology', category: 'env', name: 'くらい はこ', shape: box(BOX.w, BOX.h, -BOX.h / 2), thumbOy: -BOX.h / 2, layer: 4, fixedRot: true, draw: boxDraw,
     desc: 'うえきばち に かぶせると、なか が くらく なる（なか が みえる ように すけて いるよ）。', principle: 'め は くらくても でる けど、そだつ には ひかり が いる よ。', adv: '光がないと光合成ができず、茎がひょろ長く黄色くなる（もやし の ように）。' },
