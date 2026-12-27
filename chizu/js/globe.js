@@ -9,27 +9,28 @@
   const MY0 = my(82);
   const unLon = x => { let l = x / KW - 25; while (l > 180) l -= 360; return l; };
   const unLat = y => (Math.atan(Math.exp((MY0 - y * D2R / KW) / 1.25)) - Math.PI / 4) / 0.4 / D2R;
-  // くに ごと に [ [ [λ, φ]（ラジアン）… ], … ]（りんかく ごと）
-  let SHAPES = null;
-  function prep() {
-    if (SHAPES) return SHAPES;
-    SHAPES = MAP_WORLD.list.map(o => {
-      const rings = []; let cur = null;
-      for (const m of o.d.matchAll(/([MLZ])([^MLZ]*)/g)) {
-        if (m[1] === 'Z') { if (cur && cur.length > 2) rings.push(cur); cur = null; continue; }
-        const n = m[2].trim().split(/[ ,]+/).map(Number);
-        if (m[1] === 'M') { if (cur && cur.length > 2) rings.push(cur); cur = []; }
-        for (let i = 0; i + 1 < n.length; i += 2) cur.push([unLon(n[i]) * D2R, unLat(n[i + 1]) * D2R]);
-      }
-      if (cur && cur.length > 2) rings.push(cur);
-      return { id: o.id, c: o.c, rings, lab: [unLon(o.lx) * D2R, unLat(o.ly) * D2R], size: Math.max(o.box[2], o.box[3]) / KW };
-    });
-    return SHAPES;
-  }
+  // にほん：make-maps.py の pj(lon, lat)＝((lon−128.6)×C×K, (45.8−lat)×K) の ぎゃく
+  const JK = 62, JC = Math.cos(36.5 * D2R), unLonJ = x => x / (JC * JK) + 128.6, unLatJ = y => 45.8 - y / JK;
+  // くに（けん）ごと に [ [ [λ, φ]（ラジアン）… ], … ]（りんかく ごと）
+  const parse = (list, uL, uP, deg) => list.map(o => {
+    const rings = []; let cur = null;
+    for (const m of o.d.matchAll(/([MLZ])([^MLZ]*)/g)) {
+      if (m[1] === 'Z') { if (cur && cur.length > 2) rings.push(cur); cur = null; continue; }
+      const n = m[2].trim().split(/[ ,]+/).map(Number);
+      if (m[1] === 'M') { if (cur && cur.length > 2) rings.push(cur); cur = []; }
+      for (let i = 0; i + 1 < n.length; i += 2) cur.push([uL(n[i]) * D2R, uP(n[i + 1]) * D2R]);
+    }
+    if (cur && cur.length > 2) rings.push(cur);
+    return { id: o.id, c: o.c, rings, lab: [uL(o.lx) * D2R, uP(o.ly) * D2R], size: Math.max(o.box[2], o.box[3]) / deg };
+  });
+  let SW = null, SJ = null;
+  const prep = () => SW || (SW = parse(MAP_WORLD.list, unLon, unLat, KW));
+  const prepJ = () => SJ || (SJ = typeof MAP_JP === 'undefined' ? [] : parse(MAP_JP.list, unLonJ, unLatJ, JK));
 
   window.CzGlobe = function (cv, opt) {
     const ctx = cv.getContext('2d');
-    const G = { on: false, lam: -135 * D2R, phi: 25 * D2R, zoom: 1, vx: 0, paths: [], raf: 0, anim: null };
+    const ZMAX = () => G.mode === 'jp' ? 16 : 5;
+    const G = { mode: 'w', on: false, lam: -135 * D2R, phi: 25 * D2R, zoom: 1, vx: 0, paths: [], raf: 0, anim: null };
     let W = 0, H = 0, dpr = 1, R = 0, cx = 0, cy = 0;
     const size = () => {
       const r = cv.parentElement.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -75,7 +76,9 @@
     }
     function draw() {
       G.raf = 0; if (!G.on) return;
-      const S = prep(), t = performance.now(); size(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+      const jp = G.mode === 'jp', t = performance.now(); size();
+      // にほん：せかい の くに を うすい いろ で かいて（にほん は のぞく）、その うえ に けん（タップ できる のは けん だけ）
+      const S = jp ? [...prep().filter(s => s.id !== 'JPN').map(s => ({ ...s, bg: true })), ...prepJ()] : prep(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
       R = Math.min(W, H) * 0.44 * G.zoom; cx = W / 2; cy = H / 2;
       // うちゅう と ひかり の わ
       const sky = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.25); sky.addColorStop(0, 'rgba(140,200,255,.55)'); sky.addColorStop(1, 'rgba(140,200,255,0)');
@@ -98,8 +101,8 @@
           path.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) path.lineTo(pts[i][0], pts[i][1]); path.closePath();
         }
         if (!any) continue;
-        ctx.fillStyle = opt.color(s.id, s.c, t) || '#d8dce0'; ctx.fill(path); ctx.stroke(path);
-        G.paths.push([s, path]);
+        ctx.fillStyle = s.bg ? '#ece4d0' : opt.color(s.id, s.c, t) || '#d8dce0'; ctx.fill(path); ctx.stroke(path);
+        if (!s.bg) G.paths.push([s, path]);
       }
       // かげ（まるく みえる ように）
       const sh = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.2, cx, cy, R * 1.02); sh.addColorStop(0, 'rgba(255,255,255,.18)'); sh.addColorStop(0.7, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(10,40,90,.35)');
@@ -130,7 +133,7 @@
     cv.addEventListener('pointerdown', e => { if (!G.on) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) { } cancelAnimationFrame(spin); G.anim = null; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size === 1) moved = false; start(); });
     cv.addEventListener('pointermove', e => {
       if (!ptrs.has(e.pointerId) || !g) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); const a = [...ptrs.values()];
-      if (a.length > 1) { const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); if (g.d) G.zoom = Math.max(0.8, Math.min(5, g.zoom * d / g.d)); moved = true; }
+      if (a.length > 1) { const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); if (g.d) G.zoom = Math.max(0.8, Math.min(ZMAX(), g.zoom * d / g.d)); moved = true; }
       else {
         const dx = a[0].x - g.a[0][0], dy = a[0].y - g.a[0][1]; if (!moved && Math.hypot(dx, dy) < 8) return; moved = true;
         const k = 1 / (R || 1), now = performance.now(), nl = g.lam - dx * k, np = g.phi + dy * k;
@@ -148,7 +151,7 @@
       if (Math.abs(v) > 0.002) spin = requestAnimationFrame(go);
     };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-    cv.addEventListener('wheel', e => { if (!G.on) return; e.preventDefault(); G.zoom = Math.max(0.8, Math.min(5, G.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); redraw(); }, { passive: false });
+    cv.addEventListener('wheel', e => { if (!G.on) return; e.preventDefault(); G.zoom = Math.max(0.8, Math.min(ZMAX(), G.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); redraw(); }, { passive: false });
     window.addEventListener('resize', redraw);
 
     // その ばしょ が まんなか に くる ように まわす（すこし ずつ）
@@ -161,11 +164,13 @@
     }
     // ひらいた ちず の みえて いる はこ [x, y, w, h] → その まんなか を むく（せかい ぜんぶ の とき は まわさない）
     function focusBox(b) {
-      if (!b) return; if (b[2] > 700) return focus(G.lam / D2R, G.phi / D2R, 1);
+      if (!b) return;
+      if (G.mode === 'jp') { const deg = b[2] / (JC * JK); return focus(unLonJ(b[0] + b[2] / 2), unLatJ(b[1] + b[3] / 2), deg > 20 ? 2.4 : Math.max(1, Math.min(14, 100 / deg))); }
+      if (b[2] > 700) return focus(G.lam / D2R, G.phi / D2R, 1);
       focus(unLon(b[0] + b[2] / 2), unLat(b[1] + b[3] / 2), Math.max(1, Math.min(4, 360 / b[2])));
     }
     return {
-      get on() { return G.on; }, get state() { return G; }, focusBox,
+      get on() { return G.on; }, get state() { return G; }, focusBox, get mode() { return G.mode; }, set mode(m) { if (m !== G.mode) { G.mode = m; G.zoom = Math.min(G.zoom, ZMAX()); this.redraw(); } },
       show() { G.on = true; cv.hidden = false; redraw(); },
       hide() { G.on = false; cv.hidden = true; cancelAnimationFrame(spin); },
       focus, redraw, unproj: (x, y) => unproj(x, y), proj: (l, p) => proj(l * D2R, p * D2R),

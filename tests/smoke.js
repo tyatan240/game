@@ -1140,6 +1140,15 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       ok(shown && q.t === 'find' && res.on && res.done && res.ok, 'クイズ も ちきゅうぎ で：「どこ？」を ちきゅうぎ の タップ で こたえる ' + JSON.stringify({ shown, q, res })); }
     await p.evaluate(() => document.querySelector('#side [data-act=czQuit]').click()); await p.waitForTimeout(300);
     ok(await p.evaluate(() => !__cz.globe.on && !__cz.st.quiz), 'クイズ を やめると ちきゅうぎ も とじる');
+    // にほん でも：メニュー の ちず の うえ の ボタン → ちきゅうぎ で けん を みる
+    await p.evaluate(() => document.querySelector('#worldTabs [data-world=jp]').click()); await p.waitForTimeout(400);
+    { const vis = await p.evaluate(() => !document.getElementById('globeBtn').hidden); await p.click('#globeBtn'); await p.waitForTimeout(700);
+      const m = await p.evaluate(() => ({ on: __cz.globe.on, mode: __cz.globe.mode, look: __cz.st.look }));
+      await p.evaluate(() => __cz.globe.focus(135.52, 34.62, 12)); await p.waitForTimeout(800);
+      const r = await p.evaluate(() => { const b = document.getElementById('globe').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      await p.mouse.click(r.x, r.y); await p.waitForTimeout(300); const nm = await p.evaluate(() => (document.querySelector('#ov:not(.hide) .nm') || {}).textContent || ''); await p.evaluate(() => closePop());
+      ok(vis && m.on && m.mode === 'jp' && m.look === 'all' && nm === 'おおさかふ', 'にほん も：ちず の うえ の「ちきゅうぎ で みる」→ けん を タップ（おおさかふ） ' + JSON.stringify({ vis, m, nm })); }
+    await p.evaluate(() => { document.querySelector('#globeBtn').click(); document.querySelector('#side [data-act=czQuit]').click(); document.querySelector('#worldTabs [data-world=w]').click(); }); await p.waitForTimeout(400);
     await p.evaluate(() => document.querySelector('[data-act=czLook][data-arg=all]').click()); await p.waitForTimeout(300);
     await p.locator('#map path[data-id="NOR"]').dispatchEvent('click');
     ok(await p.evaluate(() => /ノルウェー/.test(document.querySelector('.info').textContent) && /フィヨルド/.test(document.querySelector('.info').textContent) && document.querySelectorAll('.info .goods svg').length === 2), 'くにを タップ → なまえと ゆうめいな もの（クイズに ない くにも）');
