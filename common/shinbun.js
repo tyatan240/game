@@ -62,7 +62,7 @@ function shinbunOpen(k) {
 let sbReadyT = 0;
 function sbReady(k) {
   if (k !== sbCur) return; const b = document.querySelector('#sbStampBtn'); if (!b || !b.disabled) return;
-  const B = sbState(); b.disabled = false; b.classList.add('pop');
+  const B = sbState(); b.disabled = false; b.classList.add('sb-ready');
   const t = document.querySelector('#sbStampTip'); if (t) t.textContent = k === sbToday() && !B.star[k] ? 'おすと たなに はいるよ（⭐1）' : 'おすと たなに はいるよ';
 }
 // クイズの ならび は その日 ごとに きまった じゅんばん（ひらく たびに かわらない）

@@ -280,3 +280,7 @@ body.intest nav,body.intest #tohub{display:none}
 .sb-count{text-align:center;font-weight:800;color:#7a6a6a}.sb-shelf h4{margin:8px 0 4px;color:#4a90e2}
 .sb-nlist{display:flex;flex-direction:column;gap:4px}.sb-nlist button{border:0;background:#f2f8ff;border-radius:10px;padding:8px;text-align:left;font:inherit;font-weight:800;color:#3a5a8a}
 @media (max-width:480px){.minirow{gap:5px}.mini{flex-direction:column;gap:0;padding:4px 2px 3px}.mini span{font-size:10px;max-width:100%}}
+
+/* よみものの かんじ（common/kanji.js） */
+.kj{word-break:keep-all;overflow-wrap:anywhere}.kj rt{font-size:.5em;font-weight:700;letter-spacing:0;line-height:1.1;user-select:none;-webkit-user-select:none}.kj ruby{ruby-align:center}
+.sb-ready{animation:pop .25s}

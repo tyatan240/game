@@ -5,14 +5,16 @@
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const DAY = 86400000;
-  const SUBJ = { sansu: '算数', kokugo: '国語', eigo: '英語', shakai: '社会（ちず）', prog: 'プログラミング', rika: '理科（実験室）' };
-  const PAGE = { sansu: '../sansu/index.html', kokugo: '../kokugo/index.html', eigo: '../eigo/index.html', shakai: '../chizu/index.html', prog: '../program/index.html', rika: '../science/index.html' };
+  const SUBJ = { sansu: '算数', kokugo: '国語', eigo: '英語', shakai: '社会（ちず）', prog: 'プログラミング', rika: '理科（実験室）', kioku: 'きおく（ゲーム）' };
+  const PAGE = { sansu: '../sansu/index.html', kokugo: '../kokugo/index.html', eigo: '../eigo/index.html', shakai: '../chizu/index.html', prog: '../program/index.html', rika: '../science/index.html', kioku: '../kioku/index.html' };
   const SHAKAI_TOPIC = { 'jp-region': '日本の地方', 'jp-pref': '都道府県の名前と場所', 'jp-goods': '都道府県の名産品', 'w-cont': '世界の大陸', 'w-country': '世界の国の名前と場所', 'w-flag': '国旗', 'w-goods': '世界の国の名産品', 'w-learn': '世界の国（ステップの練習）', 'w-learn-test': '世界の国（ステップのテスト）', 'j-learn': '都道府県（ステップの練習）', 'j-learn-test': '都道府県（ステップのテスト）', jplace: '都道府県の場所（テスト）', jgoods: '都道府県の名産品（テスト）', wplace: '世界の国の場所（テスト）', wflag: '国旗（テスト）', wgoods: '世界の国の名産品（テスト）' };
   const PROG_TOPIC = { seq: 'ならべて うごかす（1〜6）', loop: 'くりかえし（7〜12）', seq2: 'もっと ならべて（13〜20）', loop2: 'もっと くりかえし（21〜30）', ptest: 'テスト（3問のパズル）' };
   // 理科（ふしぎな じっけんしつ）：実験・ミッション・自由研究は「活動」、mode 'check' だけが確認問題（正答率に入れる）
   const RIKA_LAB = { magnet: '磁石の研究室', electricity: '電気の研究室', optics: '光の研究室', mechanics: 'からくりの研究室', water: '水と温度の研究室', biology: '植物の研究室', space: '宇宙の研究室' };
   const RIKA_MODE = { experiment: 'はじめての実験', mission: '研究ミッション', free: '自由研究' };
-  const isQ = a => a.subject !== 'prog' && !(a.subject === 'rika' && a.mode !== 'check');   // 正誤問題として数えるもの
+  // きおく ゲーム：むずかしさが自動で変わる（まちがえるところまで上がる）ため、教科の正答率・復習提案・まちがいノートには入れない
+  const KIOKU_TOPIC = { fruit: 'くだものの おさら', grid: 'マスの きおく', pair: 'ペアさがし' };
+  const isQ = a => a.subject !== 'prog' && a.subject !== 'kioku' && !(a.subject === 'rika' && a.mode !== 'check');   // 正誤問題として数えるもの
   const MODE = { practice: '練習', test: 'テスト', testprac: 'テスト練習', stage: 'ステージ' };
   const MIN_N = 5;          // これより少ない回答では 評価を断定しない
   const SUGGEST_N = 10;     // 復習提案に必要な 初回回答の数
@@ -26,6 +28,7 @@
     if (typeof KIDS_TOPIC !== 'undefined' && KIDS_TOPIC[topic]) return KIDS_TOPIC[topic];   // はじめての おべんきょう（ねんちょう）
     if (subject === 'prog') return PROG_TOPIC[topic] || topic;
     if (subject === 'shakai') return SHAKAI_TOPIC[topic] || topic;
+    if (subject === 'kioku') return KIOKU_TOPIC[topic] || topic;
     if (subject === 'rika') return RIKA_LAB[topic] || topic;
     if (subject === 'eigo' && topic === 'dungeon') return 'イングリッシュダンジョン（復習テスト）';
     if (subject === 'eigo' && topic === 'treasure') return 'たからさがし（とびらのクイズ）';
@@ -152,7 +155,7 @@
     // こどもごと（docs/kids-profiles-spec.md）：2人 いる ときは うえで えらぶ
     if (typeof PROF !== 'undefined' && PROF && PROF.list.length > 1) H.push(`<div class="tabs" id="ktabs">${PROF.list.map(k => `<button data-k="${k.id}" class="${k.id === RKID ? 'on' : ''}">${String(k.name).replace(/[<&]/g, '')}（${PGRADE[k.grade] || ''}）</button>`).join('')}</div>`);
     H.push(`<div class="tabs" id="ptabs">${[['today', '今日'], ['7', '7日間'], ['30', '30日間'], ['all', '全期間']].map(([k, l]) => `<button data-p="${k}" class="${k === period ? 'on' : ''}">${l}</button>`).join('')}</div>`);
-    H.push(`<div class="tabs" id="stabs">${[['', 'すべての教科'], ['sansu', '算数'], ['kokugo', '国語'], ['eigo', '英語'], ['shakai', '社会'], ['prog', 'プログラミング'], ['rika', '理科']].map(([k, l]) => `<button data-s="${k}" class="${k === subjF ? 'on' : ''}">${l}</button>`).join('')}</div>`);
+    H.push(`<div class="tabs" id="stabs">${[['', 'すべての教科'], ['sansu', '算数'], ['kokugo', '国語'], ['eigo', '英語'], ['shakai', '社会'], ['prog', 'プログラミング'], ['rika', '理科'], ['kioku', 'きおく']].map(([k, l]) => `<button data-s="${k}" class="${k === subjF ? 'on' : ''}">${l}</button>`).join('')}</div>`);
     if (!ALL.length) H.push(`<div class="card"><h2>まだ記録がありません</h2><p class="muted">さんすう・こくご・えいご・プログラミングで問題を解くと、ここに記録が表示されます。記録はこの端末の中だけに保存されます。</p></div>`);
 
     // 概要
@@ -173,7 +176,7 @@
     H.push(`<div class="card"><h2>初回正答率の推移</h2>${lineChart(days, dayAcc)}<p class="muted" style="margin:4px 0 0">1日3問以上解いた日だけ表示します。日によって問題の種類やレベル（練習・テスト）が違うため、上下だけで判断しないでください。</p></div>`);
 
     // 教科別・単元別
-    const subjects = subjF ? [subjF] : ['sansu', 'kokugo', 'eigo', 'shakai', 'prog', 'rika'];
+    const subjects = subjF ? [subjF] : ['sansu', 'kokugo', 'eigo', 'shakai', 'prog', 'rika', 'kioku'];
     let sh = '';
     for (const s of subjects) {
       const a = atts.filter(x => x.subject === s); if (!a.length && subjF !== s) continue;
@@ -189,6 +192,7 @@
         continue;
       }
       if (s === 'rika') { sh += rikaHTML(a, tm); continue; }
+      if (s === 'kioku') { sh += kiokuHTML(a, tm); continue; }
       const ss = LH.summarize(a);
       sh += `<div class="subj"><h3>${SUBJ[s]}</h3><div class="row"><span>学習時間 <b>${fmtTime(tm)}</b></span><span>問題数 <b>${ss.questions}問</b></span><span>初回正答率 <b>${pctTxt(ss.firstOk, ss.questions)}</b></span><span>解き直し成功 <b>${ss.retryOk} / ${ss.firstWrong}</b></span></div>`;
       sh += LH.byTopic(a).sort((x, y) => y.questions - x.questions).map(t => hbar(topicName(s, t.topic), pct(t.firstOk, t.questions), t.questions, '初回')).join('');
@@ -255,6 +259,15 @@
   }
 
   // 理科：実験の活動（時間・完了・発見・試行錯誤）と 確認問題（初回正答率）を 分けて表示する
+  function kiokuHTML(a, tm) {
+    let h = `<div class="subj"><h3>${SUBJ.kioku}</h3><div class="row"><span>学習時間 <b>${fmtTime(tm)}</b></span><span>答えた数 <b>${a.length}問</b></span></div>`;
+    for (const t of Object.keys(KIOKU_TOPIC)) {
+      const l = a.filter(x => x.topic === t); if (!l.length) continue;
+      const okN = l.filter(x => x.isCorrect), top = Math.max(0, ...okN.map(x => x.difficulty || 0)), last = l.reduce((m, x) => x.ts > m.ts ? x : m);
+      h += `<div class="row"><span><b>${KIOKU_TOPIC[t]}</b></span><span>いまのレベル <b>${last.difficulty}</b> / 10</span><span>正解できた最高レベル <b>${top || '—'}</b></span><span>正解 <b>${okN.length} / ${l.length}</b></span></div>`;
+    }
+    return h + `<p class="muted">記憶のゲームです。続けて正解すると難しく、続けてまちがえるとやさしくなるため、正解の割合ではなくレベルの変化を見てください（上の問題数・正答率・まちがいノートには含めません）。</p></div>`;
+  }
   function rikaHTML(a, tm) {
     const act = a.filter(x => x.mode !== 'check'), chk = a.filter(x => x.mode === 'check'), cs = LH.summarize(chk);
     const P = x => x.params || {}, ids = (list, f = () => true) => new Set(list.filter(f).map(x => P(x).id)).size;
@@ -277,7 +290,7 @@
     // 単元ごとの初回正答率の変化（今週と先週、どちらも十分なとき）
     const tw = LH.byTopic(wk), tp = LH.byTopic(prev);
     for (const t of tw) {
-      if (t.subject === 'prog' || t.subject === 'rika') continue;
+      if (t.subject === 'prog' || t.subject === 'rika' || t.subject === 'kioku') continue;
       const p = tp.find(x => x.subject === t.subject && x.topic === t.topic);
       if (p && t.questions >= MIN_N && p.questions >= MIN_N) {
         const d = pct(t.firstOk, t.questions) - pct(p.firstOk, p.questions);
@@ -285,7 +298,7 @@
       }
     }
     // 以前まちがえた問題に、後日正解
-    const wrongBefore = insts.filter(q => q.hasFirst && !q.firstOk);
+    const wrongBefore = insts.filter(q => q.subject !== 'kioku' && q.hasFirst && !q.firstOk);
     const fixed = new Set(); for (const q of wrongBefore) { if ((cache().byKey.get(q.questionKey) || []).some(x => x.ts > q.ts && x.day !== q.day && x.firstOk && x.ts >= now - 6 * DAY)) fixed.add(q.questionKey); }
     if (fixed.size) msgs.push(`前にまちがえた問題に、この7日間で ${fixed.size}問 正解できました`);
     // 新しい単元

@@ -124,3 +124,6 @@
 ## ふしぎな じっけんしつ（`science/`、2026-12）
 - core.js（⭐・きせかえ・音）＋ ES Modules。物理（`js/core/rigid.js`・`js/labs/magnet/physics.js`・`js/labs/electricity/circuit.js`）・器具データ・実験定義・判定（`conditions`・`discoveries`）・描画と入力（`js/ui/screen.js`）・保存（`js/core/state.js`）を分けている。研究室は `js/labs/registry.js` に足す。詳細は `science/README.md`・`docs/science-spec.md`。
 - おべんきょうの カード（`index.html` の `study()`・ねんちょうは「ほかの へや」）から入る。保存 `moko-science-v1`。テスト用の入口は `window.__sci`。
+
+## モコの きおく ゲーム（`kioku/`、2026-12）
+- core.js（⭐・きせかえ・音）＋ ES Modules。もんだいづくり（`js/make.js`）・がめん（`fruit.js`・`grid.js`・`pair.js`）・保存と ⭐（`js/state.js`）を 分けている。え は `chizu/js/art.js`・`hajime/art-kids.js` の `ART`、えいごの カードは `abc/js/` の ことばと えを `import()`。詳細は `docs/memory-game-spec.md` §8。
