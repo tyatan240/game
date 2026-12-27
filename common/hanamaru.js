@@ -47,7 +47,7 @@ const hmSvg = (id, size = 80) => `<svg viewBox="0 0 100 100" width="${size}" hei
 const hmEsc = t => String(t || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hmSender = id => (S.notes.senders.find(x => x.id === id) || { name: 'おうちのひと', color: '#888' });
 // だれから の ふち と なまえ つきの スタンプ
-const hmStampBox = (n, size = 80) => { const sd = hmSender(n.from); return `<span class="hm-st" style="--hc:${sd.color}">${hmSvg(n.stamp, size)}<i>${hmEsc(sd.name)}</i></span>`; };
+const hmStampBox = (n, size = 80) => { const sd = hmSender(n.from); return `<span class="hm-st" style="--hc:${sd.color}">${hmSvg(n.stamp, size)}<i data-nokj>${hmEsc(sd.name)}</i></span>`; };
 const hmDayLabel = day => { const [, m, d] = day.split('-').map(Number); return `${m}がつ ${d}にち`; };
 // ひづけ は「2026-12-01」の かたちで くらべる（2026-12：todayStr は「2026-12-1」なので 1〜9にち・1〜9がつ の スタンプが はなまるノートに でなかった。
 // のこっている データは かえず、くらべる ときに そろえる）
@@ -126,7 +126,7 @@ function hmGo() {
   if (HM.to && HM.to !== PCUR) { const o = otherState(HM.to); o.notes.list.push(n); otherSave(HM.to, o); }   // ほかの こ に おくる（その こ の おうちの きろく に いれる）
   else { S.notes.list.push(n); save(); }
   HM = null;
-  showPop(`<h3>おくったよ！</h3><div class="hm-daysel">${hmDayLabel(n.day)}の がんばりに</div><div class="hm-prev">${hmStampBox(n, 90)}</div><p>${hmEsc(n.text)}</p><p class="muted">つぎに おうちを ひらいた とき、モコが「おてがみ」として とどけます。</p>
+  showPop(`<h3>おくったよ！</h3><div class="hm-daysel">${hmDayLabel(n.day)}の がんばりに</div><div class="hm-prev">${hmStampBox(n, 90)}</div><p data-nokj>${hmEsc(n.text)}</p><p class="muted">つぎに おうちを ひらいた とき、モコが「おてがみ」として とどけます。</p>
     <div class="btns"><button class="big sub" data-act="hmSend">もう 1つ おくる</button><button class="big gray" data-act="hmClose">とじる</button></div>`);
   if (typeof sBuy === 'function') sBuy();
 }
@@ -145,7 +145,7 @@ function hmEnvelope() {
   const u = hmUnseen(); if (!u.length) return;
   const names = [...new Set(u.map(n => hmSender(n.from).name))].join('と ');
   showPop(`<div class="hm-letter"><div class="hm-env-big" data-act="hmOpen">${HM_ENV_SVG}<span class="hm-badge">${u.length}</span></div>
-    <h3>おてがみが とどいてるよ！</h3><p>${hmEsc(names)}から ${u.length}まい</p><div class="btns"><button class="big" data-act="hmOpen">ひらく</button></div></div>`);
+    <h3>おてがみが とどいてるよ！</h3><p><span data-nokj>${hmEsc(names)}</span>から ${u.length}まい</p><div class="btns"><button class="big" data-act="hmOpen">ひらく</button></div></div>`);
   hmSay(`${names}から、おてがみが とどいてるよ`);
 }
 function hmOpen() {
@@ -153,7 +153,7 @@ function hmOpen() {
   const sd = hmSender(n.from), st = HM_STAMP[n.stamp] || HM_STAMPS[0], left = hmUnseen().length - 1;
   showPop(`<div class="hm-paper" style="--hc:${sd.color}"><div class="hm-to">${hmDayLabel(n.day)}の がんばりに</div>
     <div class="hm-press ${st.special ? 'kira' : ''}">${hmSvg(n.stamp, 150)}</div>
-    <div class="hm-msg">${n.text ? hmEsc(n.text) : hmEsc(st.name)}</div><div class="hm-from-l">${hmEsc(sd.name)} より</div></div>
+    <div class="hm-msg"${n.text ? ' data-nokj' : ''}>${n.text ? hmEsc(n.text) : hmEsc(st.name)}</div><div class="hm-from-l" data-nokj>${hmEsc(sd.name)} より</div></div>
     <div class="btns">${left ? `<button class="big" data-act="hmNext">つぎの おてがみ（あと ${left}まい）</button>` : '<button class="big" data-act="hmThanks">ありがとう！</button>'}</div>`);
   n.seen = true; n.seenAt = Date.now(); save();
   if (typeof sBuy === 'function') setTimeout(sBuy, 350);
@@ -174,7 +174,7 @@ function hmNotePop(ym) {
     cells.push(`<div class="hm-c ${ns.length ? 'has' : ''} ${key === hmToday() ? 'today' : ''}" ${ns.length ? `data-act="hmDayView" data-arg="${key}"` : ''}><b>${d}</b>${ns.slice(0, 2).map(n => hmSvg(n.stamp, 26)).join('')}${ns.length > 2 ? `<i>+${ns.length - 2}</i>` : ''}</div>`);
   }
   const pm = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`, nm = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
-  const cnt = S.notes.senders.map(sd => `<span style="color:${sd.color}">${hmEsc(sd.name)} ${list.filter(n => n.from === sd.id).length}こ</span>`).join('　');
+  const cnt = S.notes.senders.map(sd => `<span data-nokj style="color:${sd.color}">${hmEsc(sd.name)} ${list.filter(n => n.from === sd.id).length}こ</span>`).join('　');
   showPop(`<div class="hm-note"><h3>💮 はなまるノート</h3>
     <div class="hm-mon"><button data-act="hmMon" data-arg="${pm}">◀</button><b>${y}ねん ${m}がつ</b><button data-act="hmMon" data-arg="${nm}">▶</button></div>
     <div class="hm-wk">${['にち', 'げつ', 'か', 'すい', 'もく', 'きん', 'ど'].map(w => `<span>${w}</span>`).join('')}</div>
@@ -184,7 +184,7 @@ function hmNotePop(ym) {
 }
 function hmDayView(day) {
   const ns = S.notes.list.filter(n => n.seen && hmNorm(n.day) === hmNorm(day)).sort((a, b) => a.at - b.at);
-  showPop(`<div class="hm-dayv"><h3>${hmDayLabel(day)}の はなまる</h3>${ns.map(n => `<div class="hm-dn">${hmStampBox(n, 80)}<div>${n.text ? hmEsc(n.text) : hmEsc((HM_STAMP[n.stamp] || {}).name)}</div></div>`).join('')}
+  showPop(`<div class="hm-dayv"><h3>${hmDayLabel(day)}の はなまる</h3>${ns.map(n => `<div class="hm-dn">${hmStampBox(n, 80)}<div${n.text ? ' data-nokj' : ''}>${n.text ? hmEsc(n.text) : hmEsc((HM_STAMP[n.stamp] || {}).name)}</div></div>`).join('')}
     <div class="btns"><button class="big gray" data-act="hmMon" data-arg="${day.slice(0, 7)}">もどる</button></div></div>`);
 }
 // おうちの カード（ノートへの いりぐち と、まだ みていない おてがみ）

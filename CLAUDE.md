@@ -29,6 +29,7 @@ common/pet.js   モコの ペット（たまご → そだてる。index.html �
 common/book.js  まいにち 1ページの えほん（もくひょう 1つで 1ページ・ほんだな・よみあげ。index.html で使う）
 common/kizuna.js モコの キズナの しくみ（ふたりの なかよし度・プロフィールの カード・キズナトーク。データと がめんは kizuna/（chars.js・talks.js・letters.js・requests.js・myst.js・view.js・photo.js・style.css）。index.html と machi/・chizu/ で使う。docs/kizuna-spec.md）
 common/shinbun.js まいにち しんぶん（きょうは なんの日＋モコ ニュース・はんこ・しんぶんの たな。きじと え は shinbun/（days.js・news.js・art.js）。docs/shinbun-spec.md）
+common/kanji.js よみもの（しんぶん・てがみ・キズナ・えほん・はなまる）を 1・2年の漢字で見せる（データは ひらがなの まま。index.html と machi/・chizu/ で使う。docs/kanji-spec.md）
 common/style.css 共通の見た目
 sw.js           Service Worker（全部屋のオフライン用）。sansu/sw.js・program/sw.js は旧版の片付け専用
 manifest.json   ホーム画面アプリ設定（1つだけ）
@@ -58,6 +59,7 @@ docs/           詳細仕様（下記）
 - `docs/science-spec.md` … モコの ふしぎな じっけんしつ（理科の科学サンドボックス）の仕様 v1.0 要約・決定事項（Phase 1A・1B・2・3・4・5 実装済み：じしゃく・でんき・ひかり・からくり・みず・しょくぶつ・うちゅう。構成・物理モデル・データの形は `science/README.md`）
 - `docs/shinbun-spec.md` … モコの まいにち しんぶん（きょうは なんの日・週2回の モコ ニュース（Claude が PR → 保護者が マージ）・本棚に たまる）の仕様 v0.2（第1段階 実装済み：しくみ・12がつ・1がつの きじ・つきの たより・ニュースの ひょうじ）
 - `docs/kizuna-spec.md` … モコの キズナ（キャラの プロフィール・ふたりの なかよし度・キズナトーク・むかしの はなし・大きな なぞ）の仕様 v0.7（第1〜4段階 実装済み：しくみ・ずかん・いっしょに（しゅくだい・しんぶん・ばったり・りょこう・てがみ）・ふたりの おねがい・キズナず・キズナトーク 45わ・26にんの カード・大きな なぞ「ぎんいろの ふうとう」（なぞとき ノート・ド・ロボー・そよの えはがき・ごほうび）・ふたりの しゃしん／おそろいの かざり／おもいで アルバム（こころの とも）。お話は ネタバレなので §8・§9 に）
+- `docs/kanji-spec.md` … よみものの かんじ（1ねんせい＝漢字＋ふりがな・ねんちょう＝ひらがな・⚙️で切りかえ）の仕様 v1.0（実装済み）
 - `docs/memory-game-spec.md` … モコの きおく ゲーム（くだものの おさら・マスの きおく・ペアさがし）の仕様 v1.0（実装済み。実装メモは §8）
 - `docs/abc-kotoba-mahou-spec.md` … ABCぼうけん「ことばの まほう」＋「くみあわせ」の仕様・決定事項・実装メモ（実装済み）
 
@@ -78,7 +80,7 @@ docs/           詳細仕様（下記）
 5. 保存は必ず `save()` 経由（localStorage と IndexedDB に二重保存）
 6. ページ/JS/CSS を変えたら `sw.js` の `CACHE` の数字を上げる
 7. 部屋間リンクは `xxx/index.html` まで書く。どの部屋も `../index.html` でおうちに戻れるようにする
-8. 画面の文字はひらがな中心（子ども向け）。漢字は保護者向けの部分だけ
+8. 画面の文字はひらがな中心（子ども向け）。漢字は保護者向けの部分だけ（よみものは ひらがなで書けば common/kanji.js が学年に合わせて漢字にする）
 9. 絵は SVG/Canvas でコードに描く（絵文字や外部素材を素材にしない）
 
 ## 新しいゲームを足すとき（概要）

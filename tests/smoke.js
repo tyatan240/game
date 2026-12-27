@@ -25,7 +25,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
   const browser = await chromium.launch();
   // イングリッシュダンジョン・おえかきは「きょうの もくひょう」が ぜんぶ おわるまで かぎ。ふだんの テストでは かぎを とばす（かぎの テストは 14f）
   const newCtxRaw = browser.newContext.bind(browser);
-  browser.newContext = async o => { const c = await newCtxRaw(o); await c.addInitScript(() => { window.__noGate = true; window.__allTabs = true; }); return c; };
+  browser.newContext = async o => { const c = await newCtxRaw(o); await c.addInitScript(() => { window.__noGate = true; window.__allTabs = true; window.__kana = true; }); return c; };
   const page = async (vp = { width: 390, height: 844 }) => {
     const ctx = await browser.newContext({ viewport: vp, serviceWorkers: 'block' });
     const p = await ctx.newPage(); p.errs = [];
@@ -3553,6 +3553,34 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     // 設定
     await p.goto(B + 'index.html'); await p.waitForTimeout(400); await p.evaluate(() => { closePop(); go('settings'); }); await p.click('[data-act=kspeed][data-arg="1.5"]'); await p.click('[data-act=st][data-arg="kiokuDaily|-5"]');
     ok(await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('moko-math-v1')).settings; return s.kiokuSpeed === 1.5 && s.kiokuDaily === 25; }), '⚙️：みる じかん・⭐の じょうげん');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
+    await ctx.close();
+  }
+
+  console.log('52. よみものの かんじ（common/kanji.js）');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }); await ctx.addInitScript(() => { window.__kana = false; }); const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(B + 'index.html'); await p.waitForTimeout(500);
+    // じしょ：1・2年の かんじ だけ・よみに もどすと もとの ぶんと おなじ（しんぶん・キズナ・えほん ぜんぶ）
+    const r = await p.evaluate(() => {
+      const T = [], walk = o => { if (typeof o === 'string') T.push(o); else if (o && typeof o === 'object') Object.values(o).forEach(walk); };
+      [SB_DAYS, SB_SEKKI_ITEM, SB_MONDAY, SB_MONTH, SB_NEWS, KZ_CH, KZ_TALKS, KZ_LETTER, BOOKS].forEach(walk); const all = KJ.G1 + KJ.G2; let n = 0; const bad = [];
+      for (const x of T) { if (/[<]/.test(x)) continue; const q = KJ.parts(x); if (!q) continue; n++; if (q.map(y => typeof y === 'string' ? y : y[1]).join('') !== x || q.some(y => typeof y !== 'string' && [...y[0]].some(c => /[一-龠]/.test(c) && !all.includes(c)))) bad.push(x); }
+      return { n, bad: bad.slice(0, 3) };
+    });
+    ok(r.n > 500 && !r.bad.length, `かんじに かわる ぶん ${r.n}・1〜2年の かんじ だけ・よみは もとの まま ` + r.bad.join('／'));
+    const cv = await p.evaluate(() => ['その ひから', 'ひを ともす', 'きに なる', 'きに のぼる', 'かぜを ひく', 'かぜが ふく', 'うちゅうへ いった', 'なんて いった', 'めが でて', 'なかなか', 'めがね', 'やって みて', 'ほんとに', '1がつ 3にち', 'えを かく'].map(x => { const q = KJ.parts(x); return q ? q.map(y => typeof y === 'string' ? y : y[0]).join('') : x; }).join('|'));
+    ok(cv === 'その 日から|火を ともす|気に なる|木に のぼる|かぜを ひく|風が ふく|うちゅうへ 行った|なんて 言った|めが 出て|なかなか|めがね|やって みて|ほんとに|1月 3日|絵を かく', 'おなじ よみの ことばを わける ' + cv);
+    // 1ねんせい＝2年の かんじ だけ ふりがな
+    const open = () => p.evaluate(async () => { closePop(); shinbunOpen('2026-12-24'); await new Promise(r => setTimeout(r, 60)); const b = document.querySelector('.sb-paper'); return { t: b.textContent, rt: b.querySelectorAll('rt').length, r: [...b.querySelectorAll('ruby')].map(x => x.textContent).join(',') }; });
+    let a = await open(); ok(/新しんぶん聞|新聞しんぶん/.test(a.t) && a.r.includes('光ひか') && a.r.includes('今日きょう') && !a.r.includes('気'), '1ねんせい：かんじ＋2年の かんじに ふりがな');
+    await p.evaluate(() => { S.settings.kanji = 'plain'; }); a = await open(); ok(a.t.includes('新聞') && !a.rt, 'かんじ だけ：ふりがな なし');
+    await p.evaluate(() => { S.settings.kanji = 'kana'; }); a = await open(); ok(a.t.includes('しんぶん') && !/新聞/.test(a.t), 'ひらがな：もとの まま');
+    // おうちの ひとが かいた ことば・なまえ は かえない
+    ok(await p.evaluate(async () => { S.settings.kanji = 'ruby'; S.notes.list.push({ id: 'q', from: S.notes.senders[0].id, stamp: 'hanamaru', text: 'はなの えが', day: hmToday(), at: 1, seen: false }); hmOpen(); await new Promise(r => setTimeout(r, 60)); return document.querySelector('.hm-msg').textContent === 'はなの えが'; }), 'おうちの ひとの ことばは そのまま');
+    ok(await p.evaluate(() => { const o = PROF; PROF = { cur: 'p1', list: [{ id: 'p1', name: 'はな', grade: 'g1' }, { id: 'p2', name: 'さくら', grade: 'nencho' }] }; S.settings.kanji = 'auto'; const x = KJ.parts('はなへ') === null, m1 = KJ.mode(); PROF.list[0].grade = 'g2'; const m2 = KJ.mode(); PROF.list[0].grade = 'nencho'; const m3 = KJ.mode(); PROF = o; return x && m1 === 'ruby' && m2 === 'plain' && m3 === 'kana'; }), 'こどもの なまえは そのまま・がくねんで きりかわる');
+    await p.evaluate(() => { closePop(); go('settings'); }); await p.click('[data-act=kanji][data-arg=plain]'); ok(await p.evaluate(() => JSON.parse(localStorage.getItem('moko-math-v1')).settings.kanji === 'plain'), '⚙️ の せっていが のこる');
+    for (const f of ['machi', 'chizu']) { await p.goto(B + f + '/index.html'); await p.waitForTimeout(500); ok(await p.evaluate(() => KJ.mode() === 'plain'), f + ' でも つかえる'); }
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
     await ctx.close();
   }

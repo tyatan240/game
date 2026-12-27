@@ -87,7 +87,7 @@ localStorage と IndexedDB（`moko-dungeon`/`kv`）。形は `dungeon/README.md`
 `{ start:'YYYY-MM-DD', read:{日:1}, news:{ニュースid:1}, quiz:{日:1}, star:{日:1}, qstar:{日:1}, got:[10,30,100] }`。`defShinbun()`／`merge()` で 補う。`start` は はじめて ひらいた 月の 1日（たなの カレンダーは ここから）。きじの 中身は 保存しない（`shinbun/*.js`）。ニュースの id（`n2026-12-27` など）は 変えない。ごほうび：`h_press`（10）・`a_paper`（30）・`u_newsrack`（100）。docs/shinbun-spec.md
 
 ## きおく ゲーム（`moko-math-v1` の `kioku`）
-`{ fruit:{lv,best,plays,run}, grid:{…}, pair:{lv,best,plays,run,kinds:['same'|'num'|'kana'|'en'|'add']}, day:{d,pts} }`。`defKioku()`／`merge()` で 補う（しらない こうもくは のこす）。`lv`＝いま・`best`＝さいこう（1〜10）、`run`＝つづいた せいかい（＋）・まちがい（−）、`day`＝その日に もらった ⭐。設定は `settings.kiokuSpeed`（1.5／1／0.8）・`settings.kiokuDaily`（1日の ⭐の じょうげん。30、0 は なし）
+`{ fruit:{lv,best,plays,run}, grid:{…}, pair:{lv,best,plays,run,kinds:['same'|'num'|'kana'|'en'|'add']}, day:{d,pts} }`。`defKioku()`／`merge()` で 補う（しらない こうもくは のこす）。`lv`＝いま・`best`＝さいこう（1〜10）、`run`＝つづいた せいかい（＋）・まちがい（−）、`day`＝その日に もらった ⭐。設定は `settings.kiokuSpeed`（1.5／1／0.8）・`settings.kanji`（よみものの かんじ：auto／kana／ruby／plain）・`kiokuDaily`（1日の ⭐の じょうげん。30、0 は なし）
 
 ## こどもごとに あそぶ（2026-12。docs/kids-profiles-spec.md）
 - `moko-profiles-v1`（localStorage ＋ IndexedDB `moko-house`/`kv`）：`{v, t, cur, list:[{id:'p1'|'p2', name, grade:'nencho'|'g1'|'g2', color, at}]}`。ない ＝ 1人（いままでと おなじ）。

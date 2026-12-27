@@ -136,6 +136,7 @@ a.big{text-align:center;text-decoration:none}
 <script src="kizuna/view.js"></script>
 <script src="kizuna/photo.js"></script>
 <script src="common/roomlink.js"></script>
+<script src="common/kanji.js"></script>
 <script>
 /* ---------- がめん ---------- */
 const VIEWS=['home','study','gacha','shop','dress','settings'];
@@ -453,6 +454,8 @@ function settings(){
  <div class="row"><div class="lbl"><b>ぜんぶ たっせいの ボーナス</b></div><div class="step"><button data-act="st" data-arg="goalAll|-10">−</button><span>⭐${s.goalAll}</span><button data-act="st" data-arg="goalAll|10">＋</button></div></div></div>
  <div class="card"><b>🔤 えいご（ABCぼうけん）</b>
  <div class="row"><div class="lbl"><b>ABCぼうけんの ★1つ あたりの ポイント</b><small>ABCぼうけんで あつめた ★が、この かずの ⭐に なって とどきます</small></div>${stepper('abcPts','⭐'+s.abcPts)}</div></div>
+ <div class="card"><b>📖 よみものの かんじ</b><div class="muted" style="text-align:left">しんぶん・てがみ・キズナの おはなし・えほんを、1・2年生で ならう 漢字で ひょうじします（よみあげは かわりません）。「じどう」は がくねんに あわせます：ねんちょう＝ひらがな／1ねんせい＝漢字（2年の 漢字に ふりがな）／2ねんせい＝漢字（ふりがな なし）。いま あそんでいる こ の せってい です。</div>
+ <div class="row"><div class="seg">${[['auto','じどう'],['kana','ひらがな'],['ruby','漢字＋ふりがな'],['plain','漢字だけ']].map(([v,l])=>`<button class="${(s.kanji||'auto')===v?'on':''}" data-act="kanji" data-arg="${v}">${l}</button>`).join('')}</div></div></div>
  <div class="card"><b>🧩 きおく ゲーム</b>
  <div class="row"><div class="lbl"><b>みる じかん</b><small>ゆっくり＝1.5ばい／はやい＝0.8ばい</small></div><div class="seg">${[[1.5,'ゆっくり'],[1,'ふつう'],[0.8,'はやい']].map(([v,l])=>`<button class="${s.kiokuSpeed===v?'on':''}" data-act="kspeed" data-arg="${v}">${l}</button>`).join('')}</div></div>
  <div class="row"><div class="lbl"><b>1日に もらえる ⭐の じょうげん</b><small>0 は せいげん なし。じょうげんの あとも あそべます</small></div><div class="step"><button data-act="st" data-arg="kiokuDaily|-5">−</button><span>${s.kiokuDaily?'⭐'+s.kiokuDaily:'なし'}</span><button data-act="st" data-arg="kiokuDaily|5">＋</button></div></div></div>
@@ -581,6 +584,7 @@ Object.assign(ACT,{
  gtg:()=>{S.settings.gachaOn=!S.settings.gachaOn;save();sTap();render()},
  pgtg:()=>{S.settings.pracGoal=!S.settings.pracGoal;save();sTap();render()},
  gwear:a=>{closePop();const it=ITEM[a];if(it.cat==='furn'||it.cat==='wall'||it.cat==='floor')roomSetItem(a,true);else equipItem(a);save();sTap();if(it.cat==='furn'||it.cat==='wall'||it.cat==='floor')go('home');else{dressTab='moko';go('dress')}},
+ kanji:a=>{S.settings.kanji=a;save();sTap();render()},
  kspeed:a=>{S.settings.kiokuSpeed=Number(a);save();sTap();render()},
  tscale:a=>{S.settings.testScale=Number(a);save();sTap();render()},
  snd:()=>{S.settings.sound=!S.settings.sound;save();render()},

@@ -387,7 +387,7 @@ function defState(){return{v:1,t:0,points:0,
  settings:{types:Object.fromEntries(TYPES.map(t=>[t.id,{on:t.def||t.id.startsWith('add'),pts:t.pts}])),
   ktypes:Object.fromEntries(KTYPES.map(t=>[t.id,{on:true,pts:t.pts}])),
   etypes:Object.fromEntries(ETYPES.map(t=>[t.id,{on:true,pts:t.pts}])),
-  perRound:5,perfect:3,daily:5,sound:true,testScale:1,practiceMul:2,practiceBonus:5,retestPts:10,progPts:3,gachaOn:true,pracGoal:false,gachaCost:100,gachaDaily:0,abcPts:10,goalPts:10,goalAll:50,admin:false,kidsVoice:true,kiokuSpeed:1,kiokuDaily:30},
+  perRound:5,perfect:3,daily:5,sound:true,testScale:1,practiceMul:2,practiceBonus:5,retestPts:10,progPts:3,gachaOn:true,pracGoal:false,gachaCost:100,gachaDaily:0,abcPts:10,goalPts:10,goalAll:50,admin:false,kidsVoice:true,kiokuSpeed:1,kiokuDaily:30,kanji:'auto'},
  lastDay:'',stats:{q:0,ok:0},kstats:{q:0,ok:0},estats:{q:0,ok:0},tests:{},trep:{},daily:newDaily(''),gacha:{day:'',count:0,pulls:0},looks:{},hw:{},streakGot:[],adminBackup:null,notes:defNotes(),pet:defPet(),book:defBook(),shinbun:defShinbun(),baseRoom:null,roomOwner:null,baseRooms:[],baseRoomMax:2,roomAt:0,kids:{stk:{},maze:0,mz:{}},kizuna:defKizuna(),kioku:defKioku()}}
 // きおく ゲーム（docs/memory-game-spec.md）：lv＝いまの レベル、best＝いちばん たかい レベル、plays＝あそんだ かいすう、run＝つづいた せいかい（＋）・まちがい（−）、kinds＝ペアの しゅるい、day＝その日に もらった ⭐
 function defKioku(){return{fruit:{lv:1,best:1,plays:0,run:0},grid:{lv:1,best:1,plays:0,run:0},pair:{lv:1,best:1,plays:0,run:0,kinds:['same']},day:{d:'',pts:0}}}
@@ -426,6 +426,7 @@ function merge(d){
  if(Array.isArray(d.furn)) s.furn=d.furn.filter(i=>ITEM[i]);
  const ds=d.settings||{};
  for(const k of ['perRound','perfect','daily','practiceMul','practiceBonus','retestPts','testScale','progPts','gachaCost','gachaDaily','abcPts','goalPts','goalAll','kiokuSpeed','kiokuDaily']) if(typeof ds[k]==='number') s.settings[k]=ds[k];
+ if(['auto','kana','ruby','plain'].includes(ds.kanji)) s.settings.kanji=ds.kanji; // よみものの かんじ（docs/kanji-spec.md）
  if(typeof ds.sound==='boolean') s.settings.sound=ds.sound;
  if(typeof ds.gachaOn==='boolean') s.settings.gachaOn=ds.gachaOn;
  if(typeof ds.pracGoal==='boolean') s.settings.pracGoal=ds.pracGoal;
