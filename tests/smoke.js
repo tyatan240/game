@@ -2872,6 +2872,11 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.evaluate(() => { __hajime.mazeNew(); const M = __hajime.M, prev = {}, q = [[0, 0]], seen = new Set(['0,0']); while (q.length) { const [x, y] = q.shift(); const c = M.cells[y * M.w + x]; for (const [d, dx, dy] of [['n', 0, -1], ['e', 1, 0], ['s', 0, 1], ['w', -1, 0]]) { const k = (x + dx) + ',' + (y + dy); if (c[d] && !seen.has(k)) { seen.add(k); prev[k] = [x + ',' + y, d]; q.push([x + dx, y + dy]); } } } let k = (M.w - 1) + ',' + (M.h - 1), path = []; while (k !== '0,0') { path.unshift(prev[k][1]); k = prev[k][0]; } path.forEach(d => __hajime.mazeMove(d)); });
     await p.waitForTimeout(800);
     ok(await p.evaluate(() => S.kids.maze === 1 && /ゴール/.test(document.getElementById('ov').textContent)), 'めいろ：ゴール で ⭐');
+    ok(await p.evaluate(() => { closePop(); const mz = S.kids.mz = S.kids.mz || {}, o1 = mz[1], o2 = mz[2]; mz[1] = 3; mz[2] = 3; let ok = true;
+      for (let t = 0; t < 60 && ok; t++) { __hajime.mazeNew(3); const M = __hajime.M, G = M.w * M.h - 1, seen = new Set([0]), q = [0];
+        while (q.length) { const i = q.shift(); if (i === G) continue; const c = M.cells[i]; for (const [k, j] of [['n', i - M.w], ['e', i + 1], ['s', i + M.w], ['w', i - 1]]) if (c[k] && !seen.has(j)) { seen.add(j); q.push(j); } }
+        ok = M.lv === 3 && M.items.length === 3 && M.items.every(i => i !== G && seen.has(i)); }
+      mz[1] = o1; mz[2] = o2; return ok; }), 'めいろ ★3：ほし は ゴール を とおらずに ひろえる ところ だけ');
     await p.evaluate(() => { closePop(); __hajime.mazeNew(1); });
     { const path = await p.evaluate(() => { const M = __hajime.M, prev = {}, q = [[0, 0]], seen = new Set(['0,0']); while (q.length) { const [x, y] = q.shift(); const c = M.cells[y * M.w + x]; for (const [d, dx, dy] of [['n', 0, -1], ['e', 1, 0], ['s', 0, 1], ['w', -1, 0]]) { const k = (x + dx) + ',' + (y + dy); if (c[d] && !seen.has(k)) { seen.add(k); prev[k] = x + ',' + y; q.push([x + dx, y + dy]); } } } const out = []; let k = (M.w - 1) + ',' + (M.h - 1); while (k !== '0,0') { out.unshift(k.split(',').map(Number)); k = prev[k]; } return out; });
       const box = await p.locator('#mz').boundingBox(), w = await p.evaluate(() => __hajime.M.w), cell = (x, y) => [box.x + (6 + x * 60 + 30) / (w * 60 + 12) * box.width, box.y + (6 + y * 60 + 30) / (w * 60 + 12) * box.height];

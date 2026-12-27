@@ -339,7 +339,11 @@
       if (!nb.length) { st.pop(); continue; }
       const [dx, dy, a, b] = pick(nb), X = x + dx, Y = y + dy; cells[y * w + x][a] = 1; cells[Y * w + X][b] = 1; cells[Y * w + X].v = true; st.push([X, Y]);
     }
-    const items = lv === 3 ? shuffle([...Array(w * h)].map((_, i) => i).filter(i => i !== 0 && i !== w * h - 1 && i > w)).slice(0, 3) : [];
+    // ほし は ゴール（くだもの）を とおらずに いける ところ だけ に おく（ゴール の さき に ある と とおりすぎないと ひろえない）
+    const G = w * h - 1, ok = new Set([0]), q = [0];
+    while (q.length) { const i = q.shift(); if (i === G) continue; const x = i % w, y = Math.floor(i / w), c = cells[i]; for (const [k, j] of [['n', i - w], ['e', i + 1], ['s', i + w], ['w', i - 1]]) if (c[k] && !ok.has(j)) { ok.add(j); q.push(j); } }
+    const free = [...ok].filter(i => i !== 0 && i !== G), far = free.filter(i => i > w);
+    const items = lv === 3 ? shuffle(far.length >= 3 ? far : free).slice(0, 3) : [];
     M = { lv, w, h, cells, x: 0, y: 0, path: [[0, 0]], goal: pick(FRUIT), items, got: [], done: false };
     mazeDraw(); say(lv === 3 ? 'ほしを 3つ ひろって から ゴールしよう' : 'ゆびで みちを たどって、モコを ゴールまで つれていってね');
   }
