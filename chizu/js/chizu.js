@@ -6,6 +6,10 @@
   const KEY = PKEY('moko-chizu-v1');   // こどもごと（2人目は @p2。docs/kids-profiles-spec.md）
   const $id = id => document.getElementById(id);
   const svg = $id('map'), side = $id('side');
+  // ちきゅうぎ（globe.js）：せかい の「ちずを みる」で つかう
+  let globe = null;
+  const gObj = () => globe || (globe = window.CzGlobe ? CzGlobe($id('globe'), { color: id => (feat.w && feat.w[id] && feat.w[id].el.style.fill) || '#d8dce0', name: id => WORLD_NAME[id] || '', onTap: id => infoPop(id) }) : null);
+  function gOff() { if (globe) globe.hide(); document.body.classList.remove('globe'); }
   const snd = f => { try { if (typeof f === 'function') f(); } catch (e) { } };
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
   const pick = (a, n) => shuffle(a).slice(0, n);
@@ -136,7 +140,7 @@
   const navOn = v => { for (const b of document.querySelectorAll('#cnav button')) b.classList.toggle('on', b.dataset.arg === v); };
   function home() {
     navOn('study');
-    st.quiz = null; st.q = null; st.look = null; st.meet = null; st.trip = null; st.pickHome = false; svg.classList.add('pz'); $id('zoomBtns').hidden = false; $id('worldTabs').classList.remove('lock');
+    st.quiz = null; st.q = null; st.look = null; gOff(); st.meet = null; st.trip = null; st.pickHome = false; svg.classList.add('pz'); $id('zoomBtns').hidden = false; $id('worldTabs').classList.remove('lock');
     for (const b of document.querySelectorAll('#worldTabs button')) b.classList.toggle('on', b.dataset.world === st.world);
     if (!feat[st.world] || svg.dataset.world !== st.world) { buildMap(st.world); svg.dataset.world = st.world; st.view = null; }
     paint(); clearLabels(); setView(fullBox(), !st.view);
@@ -203,6 +207,8 @@
   function lookW(g) {
     const c = CONT[g];
     setView(c ? pad(contBox(c), 6) : fullBox());
+    const gl = st.globe && gObj();
+    if (gl) { gl.show(); document.body.classList.add('globe'); gl.focus(c ? (c.lon[0] + c.lon[1]) / 2 : 135, c ? (c.lat[0] + c.lat[1]) / 2 : 25, c ? 1.5 : 1); gl.redraw(); } else gOff();
     for (const f of Object.values(feat.w)) { f.el.setAttribute('class', 'land'); f.el.style.fill = (CONT[f.o.c] || {}).col || '#d8dce0'; }
     lookLabels(st.target);
     svg.classList.add('pz'); $id('zoomBtns').hidden = false;
@@ -212,7 +218,8 @@
         <button class="wide${g === 'all' ? '' : ' off'}" data-act="czLook" data-arg="all">🌏 せかい ぜんぶ</button>
         ${CONTS.map(x => `<button class="${x.id === g ? 'on' : ''}" data-act="czLook" data-arg="${x.id}">${x.name}</button>`).join('')}
       </div>
-      <p class="tip">ゆび 2ほんで ひろげると くにの なまえが でるよ（ゆび 1ぽんで うごかす）</p>
+      <div class="menu"><button class="wide gtog" data-act="czGlobe">${gl ? '🗺️ ひらいた ちず で みる' : '🌍 ちきゅうぎ で みる'}</button></div>
+      <p class="tip">${gl ? 'ゆび 1ぽんで くるくる まわる よ。ゆび 2ほんで ひろげると くにの なまえが でるよ' : 'ゆび 2ほんで ひろげると くにの なまえが でるよ（ゆび 1ぽんで うごかす）'}</p>
       <div class="legend">${CONTS.map(r => `<span><i style="background:${r.col}"></i>${r.name}</span>`).join('')}</div>`;
   }
 
@@ -364,7 +371,7 @@
   const ctTypes = () => (typeof CZTYPES === 'undefined' ? [] : CZTYPES.filter(t => t.world === st.world));
   const ctLeft = T => Math.max(0, 1 - (performance.now() - T.t0) / (T.limit * 1000));
   function testMenu(focus, quiet) {
-    if (!quiet) snd(sTap); navOn('tests'); st.quiz = null; st.q = null; st.look = null; clearLabels(); $id('worldTabs').classList.remove('lock'); document.body.classList.remove('intest');
+    if (!quiet) snd(sTap); navOn('tests'); st.quiz = null; st.q = null; st.look = null; gOff(); clearLabels(); $id('worldTabs').classList.remove('lock'); document.body.classList.remove('intest');
     paint(); setView(fullBox());
     side.innerHTML = `<div class="qhead"><span>🏆 ${st.world === 'jp' ? 'にほんの' : 'せかいの'} テスト</span><button data-act="czMenu">もどる</button></div>
       <p class="tip" style="margin:0 0 6px">✏️ れんしゅうで ⭐を ためて、🏆 テストに ごうかくすると とくべつな アイテムが もらえるよ</p>
@@ -415,7 +422,7 @@
   function ctStart(key, prac) {
     const { tid, lv } = parseKey(key), L = TLV[lv];
     if (!CZTYPE[tid] || (!prac && !testUnlocked(key))) return;
-    snd(sTap); clearLabels(); st.look = null;
+    snd(sTap); clearLabels(); st.look = null; gOff();
     const T = { key, tid, lv, prac, ok: 0, miss: 0, i: 0, n: L.n, need: L.need, earned: 0, rep: repMark(tid), limit: testLimit(tid, lv), t0: performance.now() };
     save();
     const qs = makeCT(tid, lv); for (const q of qs) { q.ctm = prac ? 'testprac' : 'test'; q.tid = tid; q.lvl = lv + 1; }
@@ -529,6 +536,7 @@
   svg.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY); }, { passive: false });
   $id('zoomBtns').addEventListener('click', e => {
     const b = e.target.closest('[data-z]'); if (!b) return; snd(sTap);
+    if (globe && globe.on) { const G = globe.state; G.zoom = Math.max(0.8, Math.min(5, G.zoom * (b.dataset.z === 'in' ? 1.5 : 1 / 1.5))); return globe.redraw(); }
     const r = svg.getBoundingClientRect(); zoomAt(b.dataset.z === 'in' ? 1.5 : 1 / 1.5, r.left + r.width / 2, r.top + r.height / 2);
   });
 
@@ -762,7 +770,7 @@
     return f.lb && f.lb.inside ? [f.lb.lx, f.lb.ly] : [f.o.lx, f.o.ly];
   }
   function tripMenu() {
-    snd(sTap); closePop(); st.quiz = null; st.q = null; st.look = null; st.meet = null; st.trip = null; st.pickHome = false;
+    snd(sTap); closePop(); st.quiz = null; st.q = null; st.look = null; gOff(); st.meet = null; st.trip = null; st.pickHome = false;
     $id('worldTabs').classList.remove('lock'); clearLabels(); clearBoard();
     const hw = /^JP-/.test(P.home) ? 'jp' : 'w'; ensureMap(hw); paint();
     feat[hw][P.home] && (feat[hw][P.home].el.style.fill = '#ff8fb1'); setView(hw === 'jp' ? minSize(pad(jpBox(PREF[P.home] ? [P.home] : ['JP-25']), 60), 260) : fullBox());
@@ -1148,6 +1156,7 @@
     close: () => closePop(),
     czStart: k => start(k),
     czLook: g => look(g),
+    czGlobe: () => { st.globe = !st.globe; if (st.globe && !gObj()) st.globe = false; look(st.look || 'all'); },
     czAns: (k, b) => answer(k, b),
     czNext: () => next(),
     czQuit: () => { snd(sTap); const z = st.quiz; if (z && z.ct) return showPop(`<h3>テストを やめる？</h3><div>ここまでの こたえは きろく されないよ</div><div class="btns"><button class="big gray" data-act="close">つづける</button><button class="big" data-act="czCtQuit">やめる</button></div>`); if (z && z.onDone) { st.quiz = null; st.q = null; return z.onDone(false); } try { if (st.quiz && typeof LH !== 'undefined') LH.endSession(); } catch (e) { } if (z && z.step != null) return stepMenu(z.step); home(); },
@@ -1195,6 +1204,6 @@
   home();
   { const m = /^#kz=(\w*)\|?(\w*)/.exec(decodeURIComponent(location.hash)); if (m) { history.replaceState(null, '', location.pathname); kzTripMenu(m[1], m[2]); } }
   if (/#tests\b/.test(location.href)) testMenu(null, true);
-  window.__cz = { st, P, feat, ctEnd, makeCT, makeCTW, answer: k => answer(k, side.querySelector(`.choices [data-arg="${k}"]`)), start, home, minLv, lvOf, destPool, roll, newBoard };
+  window.__cz = { get globe() { return globe; }, st, P, feat, ctEnd, makeCT, makeCTW, answer: k => answer(k, side.querySelector(`.choices [data-arg="${k}"]`)), start, home, minLv, lvOf, destPool, roll, newBoard };
   document.body.dataset.ready = '1';
 })();

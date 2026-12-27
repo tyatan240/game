@@ -1116,6 +1116,20 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     const nEu = await p.locator('#labels text').count(); await p.click('#zoomBtns [data-z=in]'); const nEu2 = await p.locator('#labels text').count();
     ok(nFull > 3 && nEu > nFull && nEu2 >= nEu && await p.evaluate(() => [...document.querySelectorAll('#labels text')].some(t => t.textContent === 'ドイツ')), `せかいの ちずを みる：かくだいすると くにの なまえが ふえる（${nFull}→${nEu}→${nEu2}）`);
     ok(await p.evaluate(() => Object.values(WORLD_INFO).flat().every(a => ART[a[0]]) && Object.keys(WORLD_INFO).length >= 50), 'ゆうめいな ものの え（50かこく いじょう）');
+    // ちきゅうぎ：きりかえ → まわす → くにを タップ → ひらいた ちず に もどる
+    await p.click('[data-act=czGlobe]'); await p.waitForTimeout(800);
+    { const g0 = await p.evaluate(() => ({ on: __cz.globe.on, vis: !document.getElementById('globe').hidden, lam: __cz.globe.state.lam }));
+      const r = await p.evaluate(() => { const b = document.getElementById('globe').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      await p.mouse.move(r.x, r.y); await p.mouse.down(); for (let k = 1; k <= 8; k++) await p.mouse.move(r.x - k * 12, r.y); await p.mouse.up(); await p.waitForTimeout(300);
+      const lam1 = await p.evaluate(() => __cz.globe.state.lam);
+      await p.evaluate(() => __cz.globe.focus(10, 51, 2)); await p.waitForTimeout(800); await p.mouse.click(r.x, r.y); await p.waitForTimeout(300);
+      const nm = await p.evaluate(() => (document.querySelector('#ov:not(.hide) .nm') || {}).textContent || ''); await p.evaluate(() => closePop());
+      ok(g0.on && g0.vis && lam1 !== g0.lam && nm === 'ドイツ', 'ちきゅうぎ：ゆびで まわる・くにを タップ で なまえ（ドイツ） ' + JSON.stringify({ g0, lam1, nm })); }
+    await p.click('[data-act=czGlobe]'); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => !__cz.globe.on && document.getElementById('globe').hidden), 'ひらいた ちず に もどせる');
+    await p.evaluate(() => { document.querySelector('#side [data-act=czGlobe]').click(); document.querySelector('#side [data-act=czQuit]').click(); }); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => !__cz.globe.on && document.getElementById('globe').hidden), 'もどる で ちきゅうぎ も とじる');
+    await p.evaluate(() => document.querySelector('[data-act=czLook][data-arg=all]').click()); await p.waitForTimeout(300);
     await p.locator('#map path[data-id="NOR"]').dispatchEvent('click');
     ok(await p.evaluate(() => /ノルウェー/.test(document.querySelector('.info').textContent) && /フィヨルド/.test(document.querySelector('.info').textContent) && document.querySelectorAll('.info .goods svg').length === 2), 'くにを タップ → なまえと ゆうめいな もの（クイズに ない くにも）');
     await p.evaluate(() => closePop()); await p.click('[data-act=czQuit]');
