@@ -1127,8 +1127,19 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       ok(g0.on && g0.vis && lam1 !== g0.lam && nm === 'ドイツ', 'ちきゅうぎ：ゆびで まわる・くにを タップ で なまえ（ドイツ） ' + JSON.stringify({ g0, lam1, nm })); }
     await p.click('[data-act=czGlobe]'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => !__cz.globe.on && document.getElementById('globe').hidden), 'ひらいた ちず に もどせる');
-    await p.evaluate(() => { document.querySelector('#side [data-act=czGlobe]').click(); document.querySelector('#side [data-act=czQuit]').click(); }); await p.waitForTimeout(200);
+    await p.evaluate(() => { document.querySelector('#globeBtn').click(); document.querySelector('#side [data-act=czQuit]').click(); }); await p.waitForTimeout(200);
     ok(await p.evaluate(() => !__cz.globe.on && document.getElementById('globe').hidden), 'もどる で ちきゅうぎ も とじる');
+    // クイズ も ちきゅうぎ で：「どこ？」は ちきゅうぎ を タップ して こたえる・こたえ の なまえ は ださない
+    await p.evaluate(() => { document.querySelector('[data-act=czStart][data-arg=country]').click(); }); await p.waitForTimeout(300);
+    { const shown = await p.evaluate(() => !document.getElementById('globeBtn').hidden); if (!(await p.evaluate(() => __cz.globe.on))) await p.click('#globeBtn'); await p.waitForTimeout(600);
+      let q = null; for (let i = 0; i < 10; i++) { q = await p.evaluate(() => ({ t: __cz.st.q.t, id: __cz.st.q.id })); if (q.t === 'find') break; await p.evaluate(id => __cz.answer(id), q.id); await p.waitForTimeout(200); await p.evaluate(() => document.querySelector('[data-act=czNext]')?.click()); await p.waitForTimeout(300); }
+      const r = await p.evaluate(() => { const b = document.getElementById('globe').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      await p.evaluate(id => { const o = MAP_WORLD.list.find(x => x.id === id), KW = 2.9, my = l => 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * l * Math.PI / 180)); let lon = o.lx / KW - 25; if (lon > 180) lon -= 360; __cz.globe.focus(lon, (Math.atan(Math.exp((my(82) - o.ly * Math.PI / 180 / KW) / 1.25)) - Math.PI / 4) / 0.4 * 180 / Math.PI, 3); }, q.id);
+      await p.waitForTimeout(800); await p.mouse.click(r.x, r.y); await p.waitForTimeout(300);
+      const res = await p.evaluate(() => ({ on: __cz.globe.on, done: __cz.st.q.done, ok: /せいかい/.test(document.getElementById('side').textContent) }));
+      ok(shown && q.t === 'find' && res.on && res.done && res.ok, 'クイズ も ちきゅうぎ で：「どこ？」を ちきゅうぎ の タップ で こたえる ' + JSON.stringify({ shown, q, res })); }
+    await p.evaluate(() => document.querySelector('#side [data-act=czQuit]').click()); await p.waitForTimeout(300);
+    ok(await p.evaluate(() => !__cz.globe.on && !__cz.st.quiz), 'クイズ を やめると ちきゅうぎ も とじる');
     await p.evaluate(() => document.querySelector('[data-act=czLook][data-arg=all]').click()); await p.waitForTimeout(300);
     await p.locator('#map path[data-id="NOR"]').dispatchEvent('click');
     ok(await p.evaluate(() => /ノルウェー/.test(document.querySelector('.info').textContent) && /フィヨルド/.test(document.querySelector('.info').textContent) && document.querySelectorAll('.info .goods svg').length === 2), 'くにを タップ → なまえと ゆうめいな もの（クイズに ない くにも）');

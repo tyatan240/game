@@ -75,7 +75,7 @@
     }
     function draw() {
       G.raf = 0; if (!G.on) return;
-      const S = prep(); size(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+      const S = prep(), t = performance.now(); size(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
       R = Math.min(W, H) * 0.44 * G.zoom; cx = W / 2; cy = H / 2;
       // うちゅう と ひかり の わ
       const sky = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.25); sky.addColorStop(0, 'rgba(140,200,255,.55)'); sky.addColorStop(1, 'rgba(140,200,255,0)');
@@ -98,7 +98,7 @@
           path.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) path.lineTo(pts[i][0], pts[i][1]); path.closePath();
         }
         if (!any) continue;
-        ctx.fillStyle = opt.color(s.id, s.c) || '#d8dce0'; ctx.fill(path); ctx.stroke(path);
+        ctx.fillStyle = opt.color(s.id, s.c, t) || '#d8dce0'; ctx.fill(path); ctx.stroke(path);
         G.paths.push([s, path]);
       }
       // かげ（まるく みえる ように）
@@ -106,7 +106,7 @@
       ctx.fillStyle = sh; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
       ctx.restore();
       // くに の なまえ（ひろげた とき。おおきい くに から、かさならない ように）
-      if (G.zoom >= 1.6) {
+      if (G.zoom >= 1.6 && (!opt.labels || opt.labels())) {   // クイズ の とき は ださない（こたえ が みえる）
         const fs = Math.max(11, Math.min(15, 10 + G.zoom)), boxes = [];
         ctx.font = `800 ${fs}px "M PLUS Rounded 1c",system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
         for (const [s] of G.paths.slice().sort((a, b) => b[0].size - a[0].size)) {
@@ -120,6 +120,8 @@
       }
     }
     const redraw = () => { if (G.on && !G.raf) G.raf = requestAnimationFrame(draw); };
+    // ひかる くに が ある あいだ は うごかしつづける（opt.live）
+    const tick = () => { if (G.on && opt.live && opt.live()) redraw(); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
     const clampPhi = () => { G.phi = Math.max(-80 * D2R, Math.min(80 * D2R, G.phi)); };
 
     /* ゆび：1ぽん で まわす（はなすと すこし すべる）、2ほん で ひろげる、うごかさず に はなすと タップ */
@@ -157,8 +159,13 @@
       const step = () => { const k = Math.min(1, (performance.now() - t0) / 600), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; G.lam = l0 + dl * e; G.phi = p0 + (tp - p0) * e; G.zoom = z0 + (z1 - z0) * e; clampPhi(); draw(); if (k < 1 && G.on) spin = requestAnimationFrame(step); };
       if (G.on) step(); else { G.lam = tl; G.phi = tp; G.zoom = z1; clampPhi(); }
     }
+    // ひらいた ちず の みえて いる はこ [x, y, w, h] → その まんなか を むく（せかい ぜんぶ の とき は まわさない）
+    function focusBox(b) {
+      if (!b) return; if (b[2] > 700) return focus(G.lam / D2R, G.phi / D2R, 1);
+      focus(unLon(b[0] + b[2] / 2), unLat(b[1] + b[3] / 2), Math.max(1, Math.min(4, 360 / b[2])));
+    }
     return {
-      get on() { return G.on; }, get state() { return G; },
+      get on() { return G.on; }, get state() { return G; }, focusBox,
       show() { G.on = true; cv.hidden = false; redraw(); },
       hide() { G.on = false; cv.hidden = true; cancelAnimationFrame(spin); },
       focus, redraw, unproj: (x, y) => unproj(x, y), proj: (l, p) => proj(l * D2R, p * D2R),

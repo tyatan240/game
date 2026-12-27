@@ -8,8 +8,20 @@
   const svg = $id('map'), side = $id('side');
   // ちきゅうぎ（globe.js）：せかい の「ちずを みる」で つかう
   let globe = null;
-  const gObj = () => globe || (globe = window.CzGlobe ? CzGlobe($id('globe'), { color: id => (feat.w && feat.w[id] && feat.w[id].el.style.fill) || '#d8dce0', name: id => WORLD_NAME[id] || '', onTap: id => infoPop(id) }) : null);
-  function gOff() { if (globe) globe.hide(); document.body.classList.remove('globe'); }
+  // いろ は ひらいた ちず の path の class（tg＝ひかる・hint・miss・dim・base）と いろ を そのまま つかう
+  const gMix = (a, b, k) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',')})`; };
+  const gColor = (id, c, t) => {
+    const f = feat.w && feat.w[id]; if (!f) return '#d8dce0'; const k = f.el.classList;
+    if (k.contains('tg')) return gMix('#ff6b9a', '#ffc4d8', (Math.sin(t / (k.contains('hint') ? 110 : 330)) + 1) / 2);
+    if (k.contains('miss')) return '#b8c0c8'; if (k.contains('dim')) return '#dfe6ec'; if (k.contains('base')) return '#f6f0e2';
+    return f.el.style.fill || '#d8dce0';
+  };
+  const gObj = () => globe || (globe = window.CzGlobe ? CzGlobe($id('globe'), { color: gColor, name: id => WORLD_NAME[id] || '', onTap: id => tapLand(id), labels: () => !st.quiz, live: () => !!st.quiz || !!svg.querySelector('path.tg') }) : null);
+  function gOff() { if (globe) globe.hide(); document.body.classList.remove('globe'); gBtn(); }
+  // ちきゅうぎ を つかう とき：せかい の「ちずを みる」と クイズ・テスト（すごろく・であう は ひらいた ちず）
+  const gWant = () => st.world === 'w' && st.globe && (st.look || st.quiz) && !st.trip && !st.meet;
+  function gSync() { const g = gWant() && gObj(); if (g) { g.show(); document.body.classList.add('globe'); g.redraw(); } else if (globe && globe.on) { globe.hide(); document.body.classList.remove('globe'); } gBtn(); }
+  function gBtn() { const b = $id('globeBtn'); if (!b) return; const can = st.world === 'w' && (st.look || st.quiz) && !st.trip && !st.meet && !!window.CzGlobe; b.hidden = !can; b.innerHTML = st.globe ? '🗺️<small>ひらいた ちず</small>' : '🌍<small>ちきゅうぎ</small>'; }
   const snd = f => { try { if (typeof f === 'function') f(); } catch (e) { } };
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
   const pick = (a, n) => shuffle(a).slice(0, n);
@@ -107,6 +119,7 @@
     };
     if (D) st.anim = requestAnimationFrame(step); else step(t0);
     st.target = to;
+    if (globe && globe.on && st.world === 'w' && !st.look) globe.focusBox(to);
   }
   // ラベル：いまの みえかたに あわせた おおきさ
   function label(id, text, cls = '') {
@@ -142,6 +155,7 @@
     navOn('study');
     st.quiz = null; st.q = null; st.look = null; gOff(); st.meet = null; st.trip = null; st.pickHome = false; svg.classList.add('pz'); $id('zoomBtns').hidden = false; $id('worldTabs').classList.remove('lock');
     for (const b of document.querySelectorAll('#worldTabs button')) b.classList.toggle('on', b.dataset.world === st.world);
+    gBtn();
     if (!feat[st.world] || svg.dataset.world !== st.world) { buildMap(st.world); svg.dataset.world = st.world; st.view = null; }
     paint(); clearLabels(); setView(fullBox(), !st.view);
     if (st.world === 'jp') {
@@ -207,8 +221,8 @@
   function lookW(g) {
     const c = CONT[g];
     setView(c ? pad(contBox(c), 6) : fullBox());
-    const gl = st.globe && gObj();
-    if (gl) { gl.show(); document.body.classList.add('globe'); gl.focus(c ? (c.lon[0] + c.lon[1]) / 2 : 135, c ? (c.lat[0] + c.lat[1]) / 2 : 25, c ? 1.5 : 1); gl.redraw(); } else gOff();
+    gSync(); const gl = globe && globe.on ? globe : null;
+    if (gl) gl.focus(c ? (c.lon[0] + c.lon[1]) / 2 : 135, c ? (c.lat[0] + c.lat[1]) / 2 : 25, c ? 1.5 : 1);
     for (const f of Object.values(feat.w)) { f.el.setAttribute('class', 'land'); f.el.style.fill = (CONT[f.o.c] || {}).col || '#d8dce0'; }
     lookLabels(st.target);
     svg.classList.add('pz'); $id('zoomBtns').hidden = false;
@@ -218,7 +232,6 @@
         <button class="wide${g === 'all' ? '' : ' off'}" data-act="czLook" data-arg="all">🌏 せかい ぜんぶ</button>
         ${CONTS.map(x => `<button class="${x.id === g ? 'on' : ''}" data-act="czLook" data-arg="${x.id}">${x.name}</button>`).join('')}
       </div>
-      <div class="menu"><button class="wide gtog" data-act="czGlobe">${gl ? '🗺️ ひらいた ちず で みる' : '🌍 ちきゅうぎ で みる'}</button></div>
       <p class="tip">${gl ? 'ゆび 1ぽんで くるくる まわる よ。ゆび 2ほんで ひろげると くにの なまえが でるよ' : 'ゆび 2ほんで ひろげると くにの なまえが でるよ（ゆび 1ぽんで うごかす）'}</p>
       <div class="legend">${CONTS.map(r => `<span><i style="background:${r.col}"></i>${r.name}</span>`).join('')}</div>`;
   }
@@ -282,6 +295,7 @@
     else if (q.t === 'cont') paint({ cont: q.id });
     else paint({ focus: q.pool || null });
     if (q.t === 'name' || q.t === 'goodpick' || q.t === 'flagpick') feat[st.world][q.id].el.setAttribute('class', 'land tg');   // えらぶ もんだいは ばしょも みせる
+    gSync(); if (globe && globe.on) globe.focusBox(qView(q));
     let text = '', art = '';
     if (q.t === 'region') text = 'ひかっている ところは なにちほう？';
     else if (q.t === 'cont') text = 'ひかっている たいりくは どこ？';
@@ -544,13 +558,15 @@
   svg.addEventListener('click', e => {
     if (st.moved) { st.moved = false; return; }   // うごかした あとは タップに しない
     const p = e.target.closest('path.land'); if (!p) return;
-    const id = p.dataset.id;
+    tapLand(p.dataset.id);
+  });
+  function tapLand(id) {
     if (st.q && (st.q.t === 'find' || st.q.t === 'flagfind' || st.q.t === 'goodfind') && !st.q.done) return answer(id, null);
     if (st.quiz) return;
     if (st.pickHome) return setHome(id);
     if (st.trip) return;
     infoPop(id);
-  });
+  }
   // え を タップ → せつめい（desc.js）
   const itemCell = (art, nm, size, place) => `<div class="itm" data-act="czItem" data-arg="${encodeURIComponent([art, nm, place || ''].join('|'))}">${artSVG(art, size)}<span>${nm}</span></div>`;
   function itemPop(arg) {
@@ -1156,7 +1172,7 @@
     close: () => closePop(),
     czStart: k => start(k),
     czLook: g => look(g),
-    czGlobe: () => { st.globe = !st.globe; if (st.globe && !gObj()) st.globe = false; look(st.look || 'all'); },
+    czGlobe: () => { snd(sTap); st.globe = !st.globe; if (st.globe && !gObj()) st.globe = false; if (st.look) return look(st.look); gSync(); if (globe && globe.on && st.q) globe.focusBox(qView(st.q)); },
     czAns: (k, b) => answer(k, b),
     czNext: () => next(),
     czQuit: () => { snd(sTap); const z = st.quiz; if (z && z.ct) return showPop(`<h3>テストを やめる？</h3><div>ここまでの こたえは きろく されないよ</div><div class="btns"><button class="big gray" data-act="close">つづける</button><button class="big" data-act="czCtQuit">やめる</button></div>`); if (z && z.onDone) { st.quiz = null; st.q = null; return z.onDone(false); } try { if (st.quiz && typeof LH !== 'undefined') LH.endSession(); } catch (e) { } if (z && z.step != null) return stepMenu(z.step); home(); },
