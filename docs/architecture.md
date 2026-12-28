@@ -1,5 +1,9 @@
 # 構成と仕組み
 
+## きせかえの がめん（index.html `dress()`）
+- うえに `キャラ・ふく｜おへや`、その したに ちいさい え（タップで おおきく＝`dressBig`）と なかまわけの ボタン（`dressCat`：キャラ・ふく・ぼうし・こもの／かぐ・かべ・ゆか・なかま（2ばんめ いこうの へや））。したの `.dlist` だけ スクロール
+- iPad（700px いじょう）は よこはばを ひろげ、よこむきは ひだりに え・みぎに アイテム
+
 ## 全体
 - 1つのホーム画面アプリ（`manifest.json` の scope は `/game/`）。トップ＝おうち、各部屋はフォルダ。
 - `index.html`・`sansu/`・`kokugo/` は `common/core.js`（classic script、グローバル定義）と `common/style.css` を読み込む。

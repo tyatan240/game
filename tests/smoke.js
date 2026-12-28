@@ -368,7 +368,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     const p = await page();
     await p.goto(B + 'index.html'); await p.waitForTimeout(500);
     await p.evaluate(() => { closePop(); S.settings.goalPts = 0; S.settings.goalAll = 0; S.owned.push('c_lily', 'c_sheep', 'o_heartdress', 'h_heartbow', 'o_moondress', 'a_wand'); save(); go('dress'); });
-    const wear = id => p.click(`[data-act=wear][data-arg=${id}]`);
+    const wear = async id => { await p.evaluate(i => ACT.dresscat(ITEM[i].cat), id); await p.click(`[data-act=wear][data-arg=${id}]`); };
     await wear('o_heartdress'); await wear('h_heartbow');           // モコ：ハートの ドレス＋リボン
     await wear('c_lily'); await wear('o_moondress'); await wear('a_wand'); // リリィ：おつきさまの ドレス＋ステッキ
     await wear('c_sheep');                                           // はじめての ひつじ：いまの ふくの まま
@@ -381,11 +381,23 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => S.equip.outfit === 'o_heartdress' && S.looks.c_lily.outfit === 'o_moondress'), 'とじても おぼえている');
     ok(await p.evaluate(() => thumb(ITEM.c_lily).includes(charSVG({ ...S.equip, ...S.looks.c_lily, char: 'c_lily' }, 'happy').slice(30, 200))), 'きせかえの キャラの えも その キャラの ふく');
     // キャラ・おへやの え は うごかず、アイテムだけ スクロール
-    const fx = await p.evaluate(async () => { closePop(); for (let i = 0; i < 30; i++) S.owned.push(...ITEMS.filter(x => ['outfit', 'hat', 'acc'].includes(x.cat)).map(x => x.id)); S.owned = [...new Set(S.owned)]; go('dress');
-      const l = document.querySelector('#view .dlist'); l.scrollTop = 600; const y0 = document.querySelector('#view .dpv').getBoundingClientRect().top;
+    const fx = await p.evaluate(async () => { closePop(); for (let i = 0; i < 30; i++) S.owned.push(...ITEMS.filter(x => ['outfit', 'hat', 'acc'].includes(x.cat)).map(x => x.id)); S.owned = [...new Set([...S.owned, ...ITEMS.filter(x => x.cat === 'hat').map(x => x.id)])]; dressCat.moko = 'hat'; go('dress');
+      const l = document.querySelector('#view .dlist'); l.scrollTop = 400; const y0 = document.querySelector('#view .dpv').getBoundingClientRect().top;
       ACT.wear(ITEMS.find(x => x.cat === 'hat' && x.id !== 'h_none').id); closePop(); const l2 = document.querySelector('#view .dlist'), pv = document.querySelector('#view .dpv').getBoundingClientRect();
       return { y0, y1: pv.top, vis: pv.bottom <= innerHeight, keep: l2.scrollTop, main: document.getElementById('view').scrollTop }; });
     ok(fx.y0 === fx.y1 && fx.vis && fx.keep > 300 && fx.main === 0, 'きせかえ：キャラの え は うえに こてい・えらんでも スクロールが もどらない ' + JSON.stringify(fx));
+    // おみせ：なかまわけの ボタンは スクロールしても きえない
+    { const r = await p.evaluate(() => { shopCat = 'special'; go('shop'); const m = document.getElementById('view'); m.scrollTop = 900; const b = [...document.querySelectorAll('.stick button')].map(x => x.getBoundingClientRect()), v = m.getBoundingClientRect();
+        const see = m.scrollTop > 500 && b.length === CATS.length && b.every(x => x.top >= v.top && x.bottom < v.top + 130 && x.left >= 0 && x.right <= innerWidth); const y = m.scrollTop; document.querySelector('.stick [data-arg=char]').click(); const top = m.scrollTop; go('dress'); return { see, y, top }; });
+      ok(r.see && r.top === 0, 'おみせ：ボタンが うえに のこる・きりかえると いちばん うえから ' + JSON.stringify(r)); }
+    // なかまわけ（キャラ・ふく・ぼうし・こもの／かぐ・かべ・ゆか）と、えの おおきさ
+    { const cats = async () => p.evaluate(() => [...new Set([...document.querySelectorAll('.dlist [data-act=wear]')].map(x => ITEM[x.dataset.arg].cat))].join());
+      const got = []; for (const c of ['char', 'outfit', 'hat', 'acc']) { await p.click(`[data-act=dresscat][data-arg=${c}]`); got.push(await cats()); }
+      const h = () => p.evaluate(() => [document.querySelector('.dlist').clientHeight / document.querySelector('#view').clientHeight, document.querySelector('.dpv').offsetHeight]);
+      const a = await h(); await p.click('[data-act=dressbig]'); const b = await h(); await p.click('[data-act=dressbig]');
+      await p.click('[data-act=dresstab][data-arg=room]'); for (const c of ['wall', 'floor']) { await p.click(`[data-act=dresscat][data-arg=${c}]`); got.push(await cats()); } const rm = await h(); await p.click('[data-act=dresstab][data-arg=moko]');
+      ok(got.join('|') === 'char|outfit|hat|acc|wall|floor', 'きせかえ・おへや：なかまごとに きりかえ ' + got.join('|'));
+      ok(a[0] > .55 && rm[0] > .55 && b[1] > a[1], 'えらぶ ところが ひろい（はんぶん いじょう）・えを タップで おおきく ' + [a, b, rm].join('/')); }
     // ふるい データ（looks なし）でも だいじょうぶ
     await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('moko-math-v1')); delete d.looks; d.t = Date.now() + 5000; localStorage.setItem('moko-math-v1', JSON.stringify(d)); });
     await p.reload(); await p.waitForTimeout(600);
@@ -2479,13 +2491,13 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.click('.rtabs button >> nth=1'); ok(await p.isVisible('.kindpick') && await p.locator('.kindpick button').count() === 4, 'あたらしい へや → しゅるいを えらぶ（おしろ いがい は 4しゅるい）');
     await p.click('[data-act=roomkind][data-arg="1|bed"]');
     ok(await p.evaluate(() => S.roomAt === 1 && S.baseRooms[0].kind === 'bed' && S.baseRooms[0].wall === 'w_night'), 'しんしつ が できる（はじめの かべ・ゆか）');
-    await p.evaluate(() => { ACT.go('dress'); dressTab = 'room'; render(); }); await p.click('[data-act=wear][data-arg=u_bed]'); await p.click('[data-act=wear][data-arg=w_castle]');
+    await p.evaluate(() => { ACT.go('dress'); dressTab = 'room'; render(); }); await p.click('[data-act=wear][data-arg=u_bed]'); await p.click('[data-act=dresscat][data-arg=wall]'); await p.click('[data-act=wear][data-arg=w_castle]');
     ok(await p.evaluate(() => S.baseRooms[0].furn.join() === 'u_bed' && S.baseRooms[0].wall === 'w_castle' && S.furn.join() === 'u_plant' && S.equip.wall === 'w_cream'), 'もようがえ は いま みている へや だけ（1ばんめ は そのまま）');
     // 第2段階：なかま・しゅるいの かぐ
-    await p.evaluate(() => { S.owned.push('c_cat', 'c_panda', 'u_fridge'); save(); render(); });
+    await p.evaluate(() => { S.owned.push('c_cat', 'c_panda', 'u_fridge'); save(); render(); }); await p.click('[data-act=dresscat][data-arg=guest]');
     await p.click('[data-act=guest][data-arg=c_cat]'); await p.click('[data-act=guest][data-arg=c_panda]');
     ok(await p.evaluate(() => S.baseRooms[0].guests.join() === 'c_cat,c_panda' && roomChars().length === 3), 'へやに あそびに きている なかま（2にん）');
-    await p.evaluate(() => { ACT.roomkind('1|kitchen'); ACT.go('dress'); dressTab = 'room'; render(); });
+    await p.evaluate(() => { ACT.roomkind('1|kitchen'); ACT.go('dress'); dressTab = 'room'; dressCat.room = 'furn'; render(); });
     ok(await p.evaluate(() => S.owned.includes('w_tile') && S.baseRooms[0].kind === 'kitchen' && S.baseRooms[0].furn.join() === 'u_bed'), 'しゅるいを キッチンに → タイルの かべを もらう（かぐ は そのまま）');
     ok(await p.evaluate(() => { const b = [...document.querySelectorAll('.dlist [data-act=wear]')].map(x => x.dataset.arg).filter(id => ITEM[id].cat === 'furn'); return b[0] === 'u_fridge'; }), 'キッチンの おすすめ（れいぞうこ）が さきに でる');
     const town0 = await p.evaluate(() => localStorage.getItem('moko-town-v1'));
@@ -3613,8 +3625,8 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       return { n, bad: bad.slice(0, 3) };
     });
     ok(r.n > 500 && !r.bad.length, `かんじに かわる ぶん ${r.n}・1〜2年の かんじ だけ・よみは もとの まま ` + r.bad.join('／'));
-    const cv = await p.evaluate(() => ['その ひから', 'ひを ともす', 'きに なる', 'きに のぼる', 'かぜを ひく', 'かぜが ふく', 'うちゅうへ いった', 'なんて いった', 'めが でて', 'なかなか', 'めがね', 'やって みて', 'ほんとに', '1がつ 3にち', 'えを かく', 'おなかが すいた', 'うみの なかで'].map(x => { const q = KJ.parts(x); return q ? q.map(y => typeof y === 'string' ? y : y[0]).join('') : x; }).join('|'));
-    ok(cv === 'その 日から|火を ともす|気に なる|木に のぼる|かぜを ひく|風が ふく|うちゅうへ 行った|なんて 言った|めが 出て|なかなか|めがね|やって みて|ほんとに|1月 3日|絵を かく|おなかが すいた|海の 中で', 'おなじ よみの ことばを わける（おなか は お中 に しない）' + cv);
+    const cv = await p.evaluate(() => ['その ひから', 'ひを ともす', 'きに なる', 'きに のぼる', 'かぜを ひく', 'かぜが ふく', 'うちゅうへ いった', 'なんて いった', 'めが でて', 'なかなか', 'めがね', 'やって みて', 'ほんとに', '1がつ 3にち', 'えを かく', 'おなかが すいた', 'うみの なかで', 'あう ひと、みんな'].map(x => { const q = KJ.parts(x); return q ? q.map(y => typeof y === 'string' ? y : y[0]).join('') : x; }).join('|'));
+    ok(cv === 'その 日から|火を ともす|気に なる|木に のぼる|かぜを ひく|風が ふく|うちゅうへ 行った|なんて 言った|めが 出て|なかなか|めがね|やって みて|ほんとに|1月 3日|絵を かく|おなかが すいた|海の 中で|会う 人、みんな', 'おなじ よみの ことばを わける（おなか は お中・ひと は 日と に しない）' + cv);
     // 1ねんせい＝2年の かんじ だけ ふりがな
     const open = () => p.evaluate(async () => { closePop(); shinbunOpen('2026-12-24'); await new Promise(r => setTimeout(r, 60)); const b = document.querySelector('.sb-paper'); return { t: b.textContent, rt: b.querySelectorAll('rt').length, r: [...b.querySelectorAll('ruby')].map(x => x.textContent).join(',') }; });
     let a = await open(); ok(/新しんぶん聞|新聞しんぶん/.test(a.t) && a.r.includes('光ひか') && a.r.includes('今日きょう') && !a.r.includes('気'), '1ねんせい：かんじ＋2年の かんじに ふりがな');
