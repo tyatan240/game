@@ -381,11 +381,19 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => S.equip.outfit === 'o_heartdress' && S.looks.c_lily.outfit === 'o_moondress'), 'とじても おぼえている');
     ok(await p.evaluate(() => thumb(ITEM.c_lily).includes(charSVG({ ...S.equip, ...S.looks.c_lily, char: 'c_lily' }, 'happy').slice(30, 200))), 'きせかえの キャラの えも その キャラの ふく');
     // キャラ・おへやの え は うごかず、アイテムだけ スクロール
-    const fx = await p.evaluate(async () => { closePop(); for (let i = 0; i < 30; i++) S.owned.push(...ITEMS.filter(x => ['outfit', 'hat', 'acc'].includes(x.cat)).map(x => x.id)); S.owned = [...new Set(S.owned)]; go('dress');
-      const l = document.querySelector('#view .dlist'); l.scrollTop = 600; const y0 = document.querySelector('#view .dpv').getBoundingClientRect().top;
+    const fx = await p.evaluate(async () => { closePop(); for (let i = 0; i < 30; i++) S.owned.push(...ITEMS.filter(x => ['outfit', 'hat', 'acc'].includes(x.cat)).map(x => x.id)); S.owned = [...new Set([...S.owned, ...ITEMS.filter(x => x.cat === 'hat').map(x => x.id)])]; dressCat.moko = 'hat'; go('dress');
+      const l = document.querySelector('#view .dlist'); l.scrollTop = 400; const y0 = document.querySelector('#view .dpv').getBoundingClientRect().top;
       ACT.wear(ITEMS.find(x => x.cat === 'hat' && x.id !== 'h_none').id); closePop(); const l2 = document.querySelector('#view .dlist'), pv = document.querySelector('#view .dpv').getBoundingClientRect();
       return { y0, y1: pv.top, vis: pv.bottom <= innerHeight, keep: l2.scrollTop, main: document.getElementById('view').scrollTop }; });
     ok(fx.y0 === fx.y1 && fx.vis && fx.keep > 300 && fx.main === 0, 'きせかえ：キャラの え は うえに こてい・えらんでも スクロールが もどらない ' + JSON.stringify(fx));
+    // なかまわけ（キャラ・ふく・ぼうし・こもの／かぐ・かべ・ゆか）と、えの おおきさ
+    { const cats = async () => p.evaluate(() => [...new Set([...document.querySelectorAll('.dlist [data-act=wear]')].map(x => ITEM[x.dataset.arg].cat))].join());
+      const got = []; for (const c of ['char', 'outfit', 'hat', 'acc']) { await p.click(`[data-act=dresscat][data-arg=${c}]`); got.push(await cats()); }
+      const h = () => p.evaluate(() => [document.querySelector('.dlist').clientHeight / document.querySelector('#view').clientHeight, document.querySelector('.dpv').offsetHeight]);
+      const a = await h(); await p.click('[data-act=dressbig]'); const b = await h(); await p.click('[data-act=dressbig]');
+      await p.click('[data-act=dresstab][data-arg=room]'); for (const c of ['wall', 'floor']) { await p.click(`[data-act=dresscat][data-arg=${c}]`); got.push(await cats()); } const rm = await h(); await p.click('[data-act=dresstab][data-arg=moko]');
+      ok(got.join('|') === 'char|outfit|hat|acc|wall|floor', 'きせかえ・おへや：なかまごとに きりかえ ' + got.join('|'));
+      ok(a[0] > .55 && rm[0] > .55 && b[1] > a[1], 'えらぶ ところが ひろい（はんぶん いじょう）・えを タップで おおきく ' + [a, b, rm].join('/')); }
     // ふるい データ（looks なし）でも だいじょうぶ
     await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('moko-math-v1')); delete d.looks; d.t = Date.now() + 5000; localStorage.setItem('moko-math-v1', JSON.stringify(d)); });
     await p.reload(); await p.waitForTimeout(600);
@@ -2479,13 +2487,13 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await p.click('.rtabs button >> nth=1'); ok(await p.isVisible('.kindpick') && await p.locator('.kindpick button').count() === 4, 'あたらしい へや → しゅるいを えらぶ（おしろ いがい は 4しゅるい）');
     await p.click('[data-act=roomkind][data-arg="1|bed"]');
     ok(await p.evaluate(() => S.roomAt === 1 && S.baseRooms[0].kind === 'bed' && S.baseRooms[0].wall === 'w_night'), 'しんしつ が できる（はじめの かべ・ゆか）');
-    await p.evaluate(() => { ACT.go('dress'); dressTab = 'room'; render(); }); await p.click('[data-act=wear][data-arg=u_bed]'); await p.click('[data-act=wear][data-arg=w_castle]');
+    await p.evaluate(() => { ACT.go('dress'); dressTab = 'room'; render(); }); await p.click('[data-act=wear][data-arg=u_bed]'); await p.click('[data-act=dresscat][data-arg=wall]'); await p.click('[data-act=wear][data-arg=w_castle]');
     ok(await p.evaluate(() => S.baseRooms[0].furn.join() === 'u_bed' && S.baseRooms[0].wall === 'w_castle' && S.furn.join() === 'u_plant' && S.equip.wall === 'w_cream'), 'もようがえ は いま みている へや だけ（1ばんめ は そのまま）');
     // 第2段階：なかま・しゅるいの かぐ
-    await p.evaluate(() => { S.owned.push('c_cat', 'c_panda', 'u_fridge'); save(); render(); });
+    await p.evaluate(() => { S.owned.push('c_cat', 'c_panda', 'u_fridge'); save(); render(); }); await p.click('[data-act=dresscat][data-arg=guest]');
     await p.click('[data-act=guest][data-arg=c_cat]'); await p.click('[data-act=guest][data-arg=c_panda]');
     ok(await p.evaluate(() => S.baseRooms[0].guests.join() === 'c_cat,c_panda' && roomChars().length === 3), 'へやに あそびに きている なかま（2にん）');
-    await p.evaluate(() => { ACT.roomkind('1|kitchen'); ACT.go('dress'); dressTab = 'room'; render(); });
+    await p.evaluate(() => { ACT.roomkind('1|kitchen'); ACT.go('dress'); dressTab = 'room'; dressCat.room = 'furn'; render(); });
     ok(await p.evaluate(() => S.owned.includes('w_tile') && S.baseRooms[0].kind === 'kitchen' && S.baseRooms[0].furn.join() === 'u_bed'), 'しゅるいを キッチンに → タイルの かべを もらう（かぐ は そのまま）');
     ok(await p.evaluate(() => { const b = [...document.querySelectorAll('.dlist [data-act=wear]')].map(x => x.dataset.arg).filter(id => ITEM[id].cat === 'furn'); return b[0] === 'u_fridge'; }), 'キッチンの おすすめ（れいぞうこ）が さきに でる');
     const town0 = await p.evaluate(() => localStorage.getItem('moko-town-v1'));

@@ -35,11 +35,33 @@ nav{grid-template-columns:repeat(5,1fr)}
 .streak .stamp svg{width:100%;max-width:40px}
 .streak .stamp.today span{color:#e0719a}
 .fixv{display:flex;flex-direction:column;overflow:hidden!important;padding-bottom:0!important}
-.fixv>.tabs{flex:none}
+.fixv>.tabs,.fixv>.rtabs{flex:none}.fixv>.tabs:first-child{display:grid;grid-template-columns:1fr 1fr;padding-bottom:4px;margin-bottom:6px}
+/* きせかえ：ちいさい え（タップで おおきく）と なかまわけの ボタンを よこに ならべて、えらぶ ところを ひろく */
+.dtop{flex:none;display:flex;gap:8px;margin-bottom:8px;align-items:stretch}
+.dtop .dpv{flex:0 0 38%;position:relative;margin:0;cursor:pointer;display:flex;align-items:center;justify-content:center;border:0;font:inherit}
+.dtop .room.dpv{flex-basis:54%}
+.dtop .zoom{position:absolute;right:6px;bottom:6px;background:#fff;border-radius:999px;padding:2px 7px;font-size:13px;box-shadow:0 2px 0 #ecd2d2}
+.dside{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.dcats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dcats button{border:0;border-radius:14px;min-height:50px;padding:4px 2px;font:inherit;font-weight:800;font-size:14px;line-height:1.2;background:#fff;color:#a88f8f;box-shadow:0 2px 0 #ecd2d2;cursor:pointer}
+.dcats button i{display:block;font-style:normal;font-size:18px}
+.dcats button.on{background:#ff8fb1;color:#fff;box-shadow:0 2px 0 #e0688f}
+.dside .dsub{border:0;border-radius:999px;padding:7px 6px;font:inherit;font-weight:800;font-size:13px;background:#f0eaff;color:#7a5fc0;cursor:pointer}
+.dtop.zoomed{flex-direction:column}.dtop.zoomed .dpv{flex:none}.dtop.zoomed .dcats{grid-template-columns:repeat(4,1fr)}
+.fixv .dlist .items{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}
+.fixv .dlist .item:not(.sel) .p{color:#b8a8a8}.dtop:not(.zoomed) .dcats button:last-child:nth-child(odd){grid-column:1/-1}
+.fixv .dlist .item svg{height:68px}.fixv .dlist .item .p{font-size:12px}
 .fixv .dpv{flex:none;margin-bottom:8px;padding:8px}
-.fixv .preview.dpv svg{max-height:min(30vh,240px)}
-.fixv .room.dpv svg{max-height:min(32vh,300px);width:auto;max-width:100%;margin:0 auto}
+.fixv .preview.dpv svg{max-height:min(20vh,170px)}.fixv .zoomed .preview.dpv svg{max-height:min(34vh,300px)}
+.fixv .room.dpv svg{max-height:min(24vh,220px);width:auto;max-width:100%;margin:0 auto}
 .fixv .dlist{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 12px;margin:0 -2px;border-top:3px dashed #ffd9e3}
+.fixv .dlist{padding-top:8px}.fixv .zoomed .room.dpv svg{max-height:min(38vh,360px)}
+@media (min-width:700px){#app:has(.fixv){max-width:760px}.fixv .dlist .items{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.fixv .dlist .item svg{height:84px}.dcats button{font-size:17px;min-height:64px}}
+@media (min-width:900px) and (orientation:landscape){#app:has(.fixv){max-width:1100px}
+ .fixv{display:grid!important;grid-template-columns:minmax(300px,36%) 1fr;grid-template-rows:auto auto auto 1fr;column-gap:12px}.fixv>*{grid-column:1;min-width:0}
+ .fixv .dlist{grid-column:2;grid-row:1/-1;border-top:0;border-left:3px dashed #ffd9e3;padding-left:10px}
+ .dtop,.dtop.zoomed{flex-direction:column}.dtop .dpv,.dtop .room.dpv{flex:none}.dtop .zoom{display:none}.dtop .dcats,.dtop.zoomed .dcats{grid-template-columns:1fr 1fr}
+ .fixv .dtop .preview.dpv svg,.fixv .dtop .room.dpv svg{max-height:38vh}}
 .room .rdoor{position:absolute;bottom:4%;width:9%;border:0;background:none;padding:0;cursor:pointer;filter:drop-shadow(0 2px 0 rgba(0,0,0,.12))}
 .room .rdoor svg{width:100%;border-radius:0}.room .rdoor.l{left:1.5%}.room .rdoor.r{right:1.5%}.room .rdoor:active{transform:translateY(2px)}
 .rkind{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:800;font-size:14px;color:#8a7a7a;margin:0 0 4px}
@@ -141,7 +163,7 @@ a.big{text-align:center;text-decoration:none}
 /* ---------- がめん ---------- */
 const VIEWS=['home','study','gacha','shop','dress','settings'];
 let view=VIEWS.includes(location.hash.slice(1))&&location.hash!=='#settings'?location.hash.slice(1):'home';
-let bubble='',homeMood='normal',shopCat='outfit',dressTab='moko',resetArm=false;
+let bubble='',homeMood='normal',shopCat='outfit',dressTab='moko',dressCat={moko:'char',room:'furn'},dressBig=false,resetArm=false;
 if(location.hash==='#dress-room'){view='dress';dressTab='room'}
 if(location.hash==='#p2lock'){history.replaceState(null,'',location.pathname);setTimeout(()=>ACT.p2room(),900)}
 function go(v){view=v;history.replaceState(null,'',v==='home'||v==='settings'?location.pathname:'#'+v);render();$('main').scrollTop=0}
@@ -153,7 +175,7 @@ function render(){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.arg===view));
  // タブの よこスクロールの いちを おぼえておく（えらぶたびに ひだりはしに もどらない ように）
  const keep=lastView===view?[...document.querySelectorAll('#view .tabs')].map(t=>t.scrollLeft):[];
- const dl=$('#view .dlist'),keepY=lastView===view&&dl&&dl.dataset.tab===dressTab?dl.scrollTop:0;lastView=view; // きせかえ：アイテムの スクロールいちを おぼえる
+ const dl=$('#view .dlist'),keepY=lastView===view&&dl&&dl.dataset.tab===dressTab+dressCat[dressTab]?dl.scrollTop:0;lastView=view; // きせかえ：アイテムの スクロールいちを おぼえる
  $('#view').classList.toggle('fixv',view==='dress'); // きせかえ：うえの キャラ・おへやは うごかさない
  $('#view').innerHTML={home,study,gacha,shop,dress,settings}[view]();
  {const d=$('#view .dlist');if(d&&keepY)d.scrollTop=keepY}
@@ -419,12 +441,15 @@ function guestSec(){if(!roomIdx())return '';const g=roomCur().guests||[],own=ITE
 function dress(){
  const rec=(ROOM_KINDS[(roomCur()||{}).kind]||{}).rec||[],rk=it=>{const k=rec.indexOf(it.id);return k<0?99:k};
  const sec=(cat,label)=>{const own=ITEMS.filter(i=>i.cat===cat&&S.owned.includes(i.id));if(cat==='furn'&&rec.length)own.sort((a,b)=>rk(a)-rk(b)); // その へやの おすすめ を さきに
-  return `<h2 style="font-size:15px">${label}</h2><div class="items">${own.map(it=>{const sel=cat==='furn'||cat==='wall'||cat==='floor'?roomHas(it.id):S.equip[cat]===it.id;
+  return `<h2 style="font-size:15px;margin:0 0 8px">${label}</h2><div class="items">${own.map(it=>{const sel=cat==='furn'||cat==='wall'||cat==='floor'?roomHas(it.id):S.equip[cat]===it.id;
    return `<button class="item ${sel?'sel':''}" data-act="wear" data-arg="${it.id}">${it.price===0&&['outfit','hat','acc'].includes(cat)?`<svg viewBox="0 0 100 100"><text x="50" y="62" text-anchor="middle" font-size="30" fill="#c9bcbc">なし</text></svg>`:thumb(it)}<div class="n">${it.name}</div>${cat==='furn'?`<div class="p">${sel?'おいてる':'しまってる'}</div>`:''}</button>`}).join('')||'<p class="muted">おみせで かってね</p>'}</div>`};
- let body;
- if(dressTab==='moko') body=`<div class="card preview dpv">${charSVG(S.equip,'happy','sway')}</div><div class="dlist" data-tab="${dressTab}"><button class="big sub kz-in" data-act="kzBook">📖 なかま ずかん</button>${sec('char','🐾 キャラ')}<p class="muted" style="text-align:left;margin-top:-4px">キャラごとに ふくを おぼえているよ。キャラを かえると その キャラの ふくに きがえるよ</p>${sec('outfit','👗 ふく')}${sec('hat','👒 ぼうし')}${sec('acc','🎈 こもの')}</div>`;
- else body=`<div class="card room dpv">${roomSVG(roomView(),'normal','sway',roomChars())}</div>${roomTabs()}${roomIdx()?`<div class="rkind">${roomName(roomIdx())} を もようがえ <button data-act="roomkindchg">しゅるいを かえる</button></div>`:''}<div class="dlist" data-tab="${dressTab}">${sec('wall','🧱 かべ')}${sec('floor','🟫 ゆか')}${S.owned.some(i=>ITEM[i].cat==='furn')?sec('furn','🪴 かぐ（タップで おく／しまう）'):'<h2 style="font-size:15px">🪴 かぐ</h2><p class="muted">おみせで かってね</p>'}${guestSec()}</div>`;
- return tabs([['moko','🐾 キャラ・ふく'],['room','🏠 おへや']],dressTab,'dresstab')+body}
+ const room=dressTab==='room',cats=room?[['furn','🪴','かぐ'],['wall','🧱','かべ'],['floor','🟫','ゆか'],...(roomIdx()?[['guest','🐾','なかま']]:[])]:[['char','🐾','キャラ'],['outfit','👗','ふく'],['hat','👒','ぼうし'],['acc','🎈','こもの']];
+ if(!cats.some(c=>c[0]===dressCat[dressTab]))dressCat[dressTab]=cats[0][0]; // 1ばんめの へやには「なかま」が ない
+ const cat=dressCat[dressTab],pv=room?roomSVG(roomView(),'normal','sway',roomChars()):charSVG(S.equip,'happy','sway');
+ const list=cat==='guest'?guestSec():cat==='char'?sec('char','🐾 キャラ')+'<p class="muted" style="text-align:left">キャラごとに ふくを おぼえているよ。キャラを かえると その キャラの ふくに きがえるよ</p>':sec(cat,{outfit:'👗 ふく',hat:'👒 ぼうし',acc:'🎈 こもの',wall:'🧱 かべ',floor:'🟫 ゆか',furn:'🪴 かぐ（タップで おく／しまう）'}[cat]);
+ return tabs([['moko','🐾 キャラ・ふく'],['room','🏠 おへや']],dressTab,'dresstab')+(room?roomTabs():'')+`<div class="dtop ${dressBig?'zoomed':''}"><div class="card ${room?'room':'preview'} dpv" data-act="dressbig">${pv}<span class="zoom">${dressBig?'🔍 ちいさく':'🔍'}</span></div>
+ <div class="dside"><div class="dcats">${cats.map(([k,i,n])=>`<button class="${k===cat?'on':''}" data-act="dresscat" data-arg="${k}"><i>${i}</i>${n}</button>`).join('')}</div>${room?(roomIdx()?'<button class="dsub" data-act="roomkindchg">しゅるいを かえる</button>':''):'<button class="dsub" data-act="kzBook">📖 なかま ずかん</button>'}</div></div>
+ <div class="dlist" data-tab="${dressTab+cat}">${list}</div>`}
 
 
 /* ---------- ほごしゃの せってい ---------- */
@@ -554,6 +579,8 @@ Object.assign(ACT,{
  sinfo:a=>{sTap();secretInfo(a)},
  shopcat:a=>{shopCat=a;sTap();render()},
  dresstab:a=>{dressTab=a;sTap();render()},
+ dresscat:a=>{dressCat[dressTab]=a;sTap();render()},
+ dressbig:()=>{dressBig=!dressBig;sTap();render()},
  buy:a=>{sTap();buy(a)},
  dobuy:a=>doBuy(a),
  wear:a=>wear(a),
@@ -583,7 +610,7 @@ Object.assign(ACT,{
  spin,
  gtg:()=>{S.settings.gachaOn=!S.settings.gachaOn;save();sTap();render()},
  pgtg:()=>{S.settings.pracGoal=!S.settings.pracGoal;save();sTap();render()},
- gwear:a=>{closePop();const it=ITEM[a];if(it.cat==='furn'||it.cat==='wall'||it.cat==='floor')roomSetItem(a,true);else equipItem(a);save();sTap();if(it.cat==='furn'||it.cat==='wall'||it.cat==='floor')go('home');else{dressTab='moko';go('dress')}},
+ gwear:a=>{closePop();const it=ITEM[a];if(it.cat==='furn'||it.cat==='wall'||it.cat==='floor')roomSetItem(a,true);else equipItem(a);save();sTap();if(it.cat==='furn'||it.cat==='wall'||it.cat==='floor')go('home');else{dressTab='moko';dressCat.moko=it.cat;go('dress')}},
  kanji:a=>{S.settings.kanji=a;save();sTap();render()},
  kspeed:a=>{S.settings.kiokuSpeed=Number(a);save();sTap();render()},
  tscale:a=>{S.settings.testScale=Number(a);save();sTap();render()},
