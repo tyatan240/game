@@ -405,16 +405,15 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 
-  console.log('8f. おみせの タブを えらんでも よこスクロールが もどらない');
+  console.log('8f. おみせの タブは よこスクロール なしで ぜんぶ みえる');
   {
     const p = await page();
     await p.goto(B + 'index.html'); await p.waitForTimeout(500);
     await p.evaluate(() => { closePop(); go('shop'); });
-    await p.evaluate(() => { document.querySelector('#view .tabs').scrollLeft = 9999; });
-    const x0 = await p.evaluate(() => document.querySelector('#view .tabs').scrollLeft);
+    // おみせの ボタンは よこスクロール なしで ぜんぶ みえる
+    const over = await p.evaluate(() => { const t = document.querySelector('#view .tabs'); return t.scrollWidth - t.clientWidth; });
     await p.click('#view .tabs [data-arg=furn]');
-    const x1 = await p.evaluate(() => document.querySelector('#view .tabs').scrollLeft);
-    ok(x0 > 50 && Math.abs(x1 - x0) < 10 && await p.evaluate(() => shopCat === 'furn'), `みぎの タブを えらんでも そのまま（${x0}→${x1}）`);
+    ok(over <= 1 && await p.evaluate(() => { const v = document.querySelector('#view').getBoundingClientRect(), b = document.querySelector('#view .tabs .on').getBoundingClientRect(); return shopCat === 'furn' && b.right <= v.right && b.left >= v.left; }), `みぎの タブも そのまま みえて えらべる（はみだし ${over}）`);
     await p.context().close();
   }
 
