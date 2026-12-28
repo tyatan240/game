@@ -1004,6 +1004,16 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await T(() => S.pet.goods.egg === 0 && S.owned.includes('u_egglamp') && S.furn.includes('u_egglamp')), 'たまごで おへやの かぐ（たまごの ランプ）');
     await p.goto(B + 'index.html'); await p.waitForTimeout(500);
     ok(await T(() => document.querySelector('.room svg') ? /M76 30 C90 30/.test(document.querySelector('.room svg').innerHTML) : /M76 30 C90 30/.test(roomSVG(S))), 'おへやに たまごの ランプが でる');
+    // そとに でるのは 5ひき まで（のこりは こや）
+    await T(() => { closePop(); S.pet.pets = [...Array(9)].map((_, i) => ({ id: 'q' + i, kind: ['cat', 'cow', 'bird'][i % 3], name: 'ペ' + i, food: 30, form: null, born: i, bornDay: '' })); S.pet.out = null; S.pet.home = null; save(); });
+    await p.goto(B + 'machi/index.html'); await p.waitForSelector('body[data-ready="1"]'); await p.waitForTimeout(300);
+    const out = () => T(() => __town.ranchPets().map(r => r.id).sort().join());
+    await T(() => { closePop(); ACT.tranch(); }); ok(await out() === 'q4,q5,q6,q7,q8' && /5\/5/.test(await p.textContent('#ov')) && /おやすみ 4ひき/.test(await p.textContent('#ov')), 'ぼくじょう：そとは 5ひき・のこりは こや ' + await out());
+    await p.click('#ov [data-act=rout][data-arg=q0]'); ok(await T(() => S.pet.out === null) && /いっぱいだよ/.test(await p.textContent('#ov')), 'いっぱいの ときは おしえる');
+    await p.click('#ov [data-act=rout][data-arg=q4]'); await p.click('#ov [data-act=rout][data-arg=q0]'); await p.waitForTimeout(300);
+    ok(await out() === 'q0,q5,q6,q7,q8' && await T(() => S.pet.pets.length === 9), 'いれかえられる（ペットは へらない） ' + await out());
+    await p.click('#ov [data-act=petOpen][data-arg=q4]'); ok(await p.isVisible('#ov [data-act=petPat]'), 'こやの ペットも なでられる');
+    await p.reload(); await p.waitForSelector('body[data-ready="1"]'); await p.waitForTimeout(300); ok(await out() === 'q0,q5,q6,q7,q8', 'えらんだ ペットを おぼえている');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / '));
     await ctx.close();
   }

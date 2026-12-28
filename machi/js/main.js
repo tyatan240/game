@@ -84,7 +84,7 @@ function draw(time) {
   }
   for (const p of people.visible()) items.push({ y: p.y + .99, p });
   // ぼくじょうの ペット（ぼくじょうの すぐ あとに えがく。さくの なかの まえ・うしろは y の じゅん）
-  { const ro = ranchOf(); if (ro && typeof S !== 'undefined' && S.pet) { const bottom = ro.y + sizeOf(ro)[1]; for (const pt of S.pet.pets) { const r = rpets.get(pt.id); if (r) items.push({ y: bottom + (r.y - ro.y) / 100, rp: pt, r }); } } }
+  { const ro = ranchOf(); if (ro && typeof S !== 'undefined' && S.pet) { const bottom = ro.y + sizeOf(ro)[1]; for (const pt of ranchOut()) { const r = rpets.get(pt.id); if (r) items.push({ y: bottom + (r.y - ro.y) / 100, rp: pt, r }); } } }
   items.sort((a, b) => a.y - b.y);
   for (const it of items) {
     if (it.o) {
@@ -304,9 +304,9 @@ function goodImage(id) {
 const ranchBox = o => { const [w, h] = sizeOf(o); return { x0: o.x + .7, x1: o.x + w - .7, y0: o.y + 1.6, y1: o.y + h - .5 }; };
 function updRanch(dt) {
   const o = ranchOf(); if (!o || typeof S === 'undefined' || !S.pet) return;
-  const b = ranchBox(o), ids = new Set(S.pet.pets.map(p => p.id)), rnd = (a, c) => a + Math.random() * (c - a);
+  const b = ranchBox(o), outs = ranchOut(), ids = new Set(outs.map(p => p.id)), rnd = (a, c) => a + Math.random() * (c - a);
   for (const id of [...rpets.keys()]) if (!ids.has(id)) rpets.delete(id);
-  for (const pt of S.pet.pets) {
+  for (const pt of outs) {
     let r = rpets.get(pt.id);
     if (!r || r.ox !== o.x || r.oy !== o.y) { r = { x: rnd(b.x0, b.x1), y: rnd(b.y0, b.y1), wait: Math.random() * 2, face: 1, ox: o.x, oy: o.y, bob: 0 }; r.tx = r.x; r.ty = r.y; rpets.set(pt.id, r); }
     if (r.wait > 0) { r.wait -= dt; continue; }
@@ -332,7 +332,7 @@ function drawRanchPet(pt, r, t) {
 function ranchPetAt(wx, wy) {
   if (typeof S === 'undefined' || !S.pet) return null;
   let best = null, bd = .7;
-  for (const pt of S.pet.pets) { const r = rpets.get(pt.id); if (!r) continue; const d = Math.hypot(r.x - wx, (r.y - .45) - wy); if (d < bd) { bd = d; best = pt; } }
+  for (const pt of ranchOut()) { const r = rpets.get(pt.id); if (!r) continue; const d = Math.hypot(r.x - wx, (r.y - .45) - wy); if (d < bd) { bd = d; best = pt; } }
   return best;
 }
 // こやを タップ：ペットの いちらん（タップで カード）・とれた もの・こうかん
@@ -354,8 +354,9 @@ const RANCH_TRADE = [
   { id: 'u_egglamp', good: 'egg', n: 4 },
 ];
 const tradeOwned = r => r.part ? town.unlockedParts.includes(r.id) : S.owned.includes(r.id);
-function openRanch(tab) {
+function openRanch(tab, full) {
   const p = S.pet, gd = p.goods || { milk: 0, wool: 0, egg: 0 };
+  const outs = ranchOut(), rest = p.pets.filter(x => !outs.includes(x)).reverse(), many = p.pets.length > RANCH_MAX || Array.isArray(p.out);
   const farm = p.pets.some(pt => (PET_KINDS[pt.kind] || {}).farm);
   const goods = `<div class="rgoods">${Object.entries(RANCH_GOODS).map(([k, G]) => `<button class="rgood" data-act="petSay" data-arg="${G.en}">${goodSVG(k, 40)}<b>${gd[k] || 0}</b><small>${G.en} 🔊</small></button>`).join('')}</div>`;
   if (tab === 'trade') {
@@ -364,8 +365,10 @@ function openRanch(tab) {
         return `<button class="item ${own ? 'own' : ''}" data-act="rtrade" data-arg="${r.id}" ${own || (gd[r.good] || 0) < r.n ? 'disabled' : ''}>${img}<div class="n">${name}<small>${r.part ? '（まち）' : '（おへや）'}</small></div><div class="p">${own ? '✔ もってる' : `${G.icon}${G.name} ×${r.n}`}</div></button>`; }).join('')}</div></div>
       <div class="btns"><button class="big gray" data-act="tranch">もどる</button></div>`);
   }
+  const cell = pt => { const out = outs.includes(pt); return `<div class="rcell"><button data-act="petOpen" data-arg="${pt.id}">${petSVG(pt, 70)}<b>${petEsc(pt.name)}</b><small>${stageOf(pt).name}・♥${loveOf(pt.id)}${goodState(pt) === 'ready' ? `・${RANCH_GOODS[PET_KINDS[pt.kind].good].icon}` : ''}${homePet() === pt && p.home ? '・おへや' : ''}</small></button>${many ? `<button class="rout ${out ? '' : 'in'}" data-act="rout" data-arg="${pt.id}">${out ? '🏠 こやへ' : '🌿 そとへ'}</button>` : ''}</div>`; };
   showPop(`<h3>🐾 ぼくじょう</h3>${p.pets.length ? `<p class="muted" style="margin:0 0 6px">おうちで そだてた ペットが くらしているよ。タップで なでたり ごはんを あげたり できるよ</p>
-    <div class="pet-dex">${p.pets.map(pt => `<button data-act="petOpen" data-arg="${pt.id}">${petSVG(pt, 70)}<b>${petEsc(pt.name)}</b><small>${stageOf(pt).name}・♥${loveOf(pt.id)}${goodState(pt) === 'ready' ? `・${RANCH_GOODS[PET_KINDS[pt.kind].good].icon}` : ''}${homePet() === pt && p.home ? '・おへや' : ''}</small></button>`).join('')}</div>`
+    ${many ? `<h4 class="rh ${full ? 'full' : ''}">🌿 そとに いる こ ${outs.length}/${RANCH_MAX}${full ? '<br><small>いっぱいだよ。さきに だれかを こやに いれてね</small>' : ''}</h4>` : ''}<div class="pet-dex">${outs.map(cell).join('')}</div>
+    ${rest.length ? `<h4 class="rh">🏠 こやで おやすみ ${rest.length}ひき</h4><div class="pet-dex">${rest.map(cell).join('')}</div>` : ''}`
     : `<p>まだ ペットが いないよ。<br>おうちの たまごを あたためて かえすと、ここで くらすよ！</p>`}
     <div class="muted" style="margin-top:6px">🍙 ごはん ${p.stock}こ（もんだいを とくと もらえるよ）</div>
     <div style="margin-top:8px;font-weight:800">とれた もの</div>${goods}
@@ -382,7 +385,7 @@ function ranchTrade(id) {
   showPop(`${r.part ? `<img class="bigprev" alt="" src="${iconURL(r.id)}">` : `<div style="width:130px;margin:0 auto">${thumb(ITEM[r.id])}</div>`}<h3>${name}を もらったよ！</h3><div>${r.part ? '「つくる」で まちに おけるよ' : 'おうちの「きせかえ」の かぐで おけるよ'}</div>
     <div class="btns"><button class="big" data-act="tranch" data-arg="trade">もどる</button></div>`);
 }
-Object.assign(ACT, { tranch: a => openRanch(a), rtrade: id => ranchTrade(id) });
+Object.assign(ACT, { tranch: a => openRanch(a), rout: id => { const ok = ranchToggle(id), sc = () => document.querySelector('#ov .pop'), y = (sc() || {}).scrollTop || 0; beep(ok ? 660 : 300, .06); openRanch('', !ok); if (sc()) sc().style.animation = 'none'; if (ok && sc()) sc().scrollTop = y; }, rtrade: id => ranchTrade(id) });
 
 let activeQuestsCache = [];
 function mark(p, t, time) {
