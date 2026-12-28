@@ -35,15 +35,15 @@ nav{grid-template-columns:repeat(5,1fr)}
 .streak .stamp svg{width:100%;max-width:40px}
 .streak .stamp.today span{color:#e0719a}
 .fixv{display:flex;flex-direction:column;overflow:hidden!important;padding-bottom:0!important}
-.fixv>.tabs,.fixv>.rtabs{flex:none}.fixv>.tabs:first-child{display:grid;grid-template-columns:1fr 1fr;padding-bottom:4px;margin-bottom:6px}
-/* おみせ：なかまわけの ボタンは スクロールしても うえに のこる・ぜんぶ みえる ように ならべる */
-.stick{position:sticky;top:-12px;z-index:5;background:#fff8f3;margin:0 -12px 8px;padding:8px 12px 6px;box-shadow:0 3px 0 #ffe6ec}
-.stick .tabs{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible;margin:0;padding:0}
-.stick .tabs button{padding:8px 0;font-size:clamp(11px,3.2vw,14px);white-space:nowrap;letter-spacing:-.03em}
+.dleft,.shtop{flex:none;min-width:0}.dleft>.tabs{display:grid;grid-template-columns:1fr 1fr;padding-bottom:4px;margin-bottom:6px}
+/* おみせ：もじと なかまわけの ボタンは うごかさない（したの .dlist だけ スクロール） */
+.shtop h2{margin:0 0 8px}
+.shtop .tabs{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible;margin:0 0 8px;padding:0}
+.shtop .tabs button{padding:8px 0;font-size:clamp(11px,3.2vw,14px);white-space:nowrap;letter-spacing:-.03em}
 /* きせかえ：ちいさい え（タップで おおきく）と なかまわけの ボタンを よこに ならべて、えらぶ ところを ひろく */
 .dtop{flex:none;display:flex;gap:8px;margin-bottom:8px;align-items:stretch}
-.dtop .dpv{flex:0 0 38%;position:relative;margin:0;cursor:pointer;display:flex;align-items:center;justify-content:center;border:0;font:inherit}
-.dtop .room.dpv{flex-basis:54%}
+.dtop .dpv{flex:0 0 38%;position:relative;margin:0;cursor:pointer;border:0;font:inherit}
+.dtop.isroom .dpv{flex-basis:54%}
 .dtop .zoom{position:absolute;right:6px;bottom:6px;background:#fff;border-radius:999px;padding:2px 7px;font-size:13px;box-shadow:0 2px 0 #ecd2d2}
 .dside{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;justify-content:center}
 .dcats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -51,21 +51,24 @@ nav{grid-template-columns:repeat(5,1fr)}
 .dcats button i{display:block;font-style:normal;font-size:18px}
 .dcats button.on{background:#ff8fb1;color:#fff;box-shadow:0 2px 0 #e0688f}
 .dside .dsub{border:0;border-radius:999px;padding:7px 6px;font:inherit;font-weight:800;font-size:13px;background:#f0eaff;color:#7a5fc0;cursor:pointer}
-.dtop.zoomed{flex-direction:column}.dtop.zoomed .dpv{flex:none}.dtop.zoomed .dcats{grid-template-columns:repeat(4,1fr)}
-.fixv .dlist .items{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}
-.fixv .dlist .item:not(.sel) .p{color:#b8a8a8}.dtop:not(.zoomed) .dcats button:last-child:nth-child(odd){grid-column:1/-1}
-.fixv .dlist .item svg{height:68px}.fixv .dlist .item .p{font-size:12px}
-.fixv .dpv{flex:none;margin-bottom:8px;padding:8px}
-.fixv .preview.dpv svg{max-height:min(20vh,170px)}.fixv .zoomed .preview.dpv svg{max-height:min(34vh,300px)}
-.fixv .room.dpv svg{max-height:min(24vh,220px);width:auto;max-width:100%;margin:0 auto}
+.dtop.zoomed{flex-direction:column}.dtop.zoomed .dpv,.dtop.isroom.zoomed .dpv{flex:none}.dtop.zoomed .dcats{grid-template-columns:repeat(4,1fr)}
+.dressv .dlist .items{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}
+.dressv .dlist .item:not(.sel) .p{color:#b8a8a8}.dtop:not(.zoomed) .dcats button:last-child:nth-child(odd){grid-column:1/-1}
+.dressv .dlist .item svg{height:68px}.dressv .dlist .item .p{font-size:12px}
+.dtop .dpv{padding:8px}
+/* えの おおきさ は たかさ（--ph）から よこはばを きめる。Safari は width:auto の svg が 0 に なって みえない */
+.dtop{--ph:min(20vh,170px)}.dtop.isroom{--ph:min(24vh,220px)}.dtop.zoomed{--ph:min(34vh,300px)}.dtop.isroom.zoomed{--ph:min(38vh,360px)}
+.dtop .dpv svg{display:block;height:auto;max-height:none;margin:0 auto}
+.dtop .preview.dpv svg{width:min(100%,calc(var(--ph)*.8333));aspect-ratio:200/240}
+.dtop .room.dpv svg{width:min(100%,calc(var(--ph)*1.2));aspect-ratio:360/300}
 .fixv .dlist{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 12px;margin:0 -2px;border-top:3px dashed #ffd9e3}
-.fixv .dlist{padding-top:8px}.fixv .zoomed .room.dpv svg{max-height:min(38vh,360px)}
-@media (min-width:700px){#app:has(.fixv){max-width:760px}.fixv .dlist .items{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.fixv .dlist .item svg{height:84px}.dcats button{font-size:17px;min-height:64px}}
-@media (min-width:900px) and (orientation:landscape){#app:has(.fixv){max-width:1100px}
- .fixv{display:grid!important;grid-template-columns:minmax(300px,36%) 1fr;grid-template-rows:auto auto auto 1fr;column-gap:12px}.fixv>*{grid-column:1;min-width:0}
- .fixv .dlist{grid-column:2;grid-row:1/-1;border-top:0;border-left:3px dashed #ffd9e3;padding-left:10px}
- .dtop,.dtop.zoomed{flex-direction:column}.dtop .dpv,.dtop .room.dpv{flex:none}.dtop .zoom{display:none}.dtop .dcats,.dtop.zoomed .dcats{grid-template-columns:1fr 1fr}
- .fixv .dtop .preview.dpv svg,.fixv .dtop .room.dpv svg{max-height:38vh}}
+.fixv .dlist{padding-top:8px}
+@media (min-width:700px){#app:has(.dressv){max-width:760px}.dressv .dlist .items{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.dressv .dlist .item svg{height:84px}.dcats button{font-size:17px;min-height:64px}}
+@media (min-width:900px) and (orientation:landscape){#app:has(.dressv){max-width:1100px}
+ .dressv{flex-direction:row;gap:12px}.dressv .dleft{width:36%;overflow-y:auto}
+ .dressv .dlist{border-top:0;border-left:3px dashed #ffd9e3;padding-left:10px}
+ .dtop,.dtop.zoomed{flex-direction:column}.dtop .dpv,.dtop.isroom .dpv{flex:none}.dtop .zoom{display:none}.dtop .dcats,.dtop.zoomed .dcats{grid-template-columns:1fr 1fr}
+ .dtop,.dtop.isroom,.dtop.zoomed,.dtop.isroom.zoomed{--ph:36vh}}
 .room .rdoor{position:absolute;bottom:4%;width:9%;border:0;background:none;padding:0;cursor:pointer;filter:drop-shadow(0 2px 0 rgba(0,0,0,.12))}
 .room .rdoor svg{width:100%;border-radius:0}.room .rdoor.l{left:1.5%}.room .rdoor.r{right:1.5%}.room .rdoor:active{transform:translateY(2px)}
 .rkind{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:800;font-size:14px;color:#8a7a7a;margin:0 0 4px}
@@ -179,8 +182,8 @@ function render(){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.arg===view));
  // タブの よこスクロールの いちを おぼえておく（えらぶたびに ひだりはしに もどらない ように）
  const keep=lastView===view?[...document.querySelectorAll('#view .tabs')].map(t=>t.scrollLeft):[];
- const dl=$('#view .dlist'),keepY=lastView===view&&dl&&dl.dataset.tab===dressTab+dressCat[dressTab]?dl.scrollTop:0;lastView=view; // きせかえ：アイテムの スクロールいちを おぼえる
- $('#view').classList.toggle('fixv',view==='dress'); // きせかえ：うえの キャラ・おへやは うごかさない
+ const dl=$('#view .dlist'),keepY=lastView===view&&dl&&dl.dataset.tab===(view==='shop'?shopCat:dressTab+dressCat[dressTab])?dl.scrollTop:0;lastView=view; // きせかえ：アイテムの スクロールいちを おぼえる
+ $('#view').classList.toggle('fixv',view==='dress'||view==='shop');$('#view').classList.toggle('dressv',view==='dress'); // きせかえ：うえの キャラ・おへやは うごかさない（おみせの ボタンも）
  $('#view').innerHTML={home,study,gacha,shop,dress,settings}[view]();
  {const d=$('#view .dlist');if(d&&keepY)d.scrollTop=keepY}
  document.querySelectorAll('#view .tabs').forEach((t,i)=>{if(keep[i]!==undefined)t.scrollLeft=keep[i];
@@ -402,14 +405,14 @@ function shop(){
  const card=it=>{const own=S.owned.includes(it.id);return `<button class="item ${own?'own':''} ${it.dream?'dream':it.special?'sp':''}" data-act="buy" data-arg="${it.id}">${thumb(it)}<div class="n">${it.name}</div><div class="p">${own?'✔ もってる':'⭐'+it.price}</div></button>`};
  const n=passCount(),sec=shopCat==='special'||shopCat==='char'?SECRETS.filter(i=>shopCat==='special'||i.cat==='char'):[];
  const dreams=shopCat==='special'?ITEMS.filter(i=>i.dream).sort((a,b)=>a.price-b.price):[];
- return `<h2>おみせ</h2><div class="stick">${tabs(CATS,shopCat,'shopcat')}</div>
+ return `<div class="shtop"><h2>おみせ</h2>${tabs(CATS,shopCat,'shopcat')}</div><div class="dlist" data-tab="${shopCat}">
  ${dreams.length?`<h2 class="dreamh">🌈 <span class="gt">ゆめの ごほうび</span> <small>⭐1000〜</small></h2><div class="items">${dreams.map(card).join('')}</div>
  <h2 class="sech">🔒 ひみつの なかま <small>🏆テストに ごうかく すると あえる（いま ${n}かい）</small></h2><div class="items">${sec.map(it=>{const own=S.owned.includes(it.id);return own?`<button class="item own secret" data-act="buy" data-arg="${it.id}">${thumb(it)}<div class="n">${it.name}</div><div class="p">✔ もってる</div></button>`:secretCard(it)}).join('')}</div>
  <h2 style="font-size:15px;margin-top:16px">✨ スペシャル</h2>`:''}
  ${shopCat==='special'?`<p class="muted">✨ とっても とくべつな アイテム。おべんきょうを がんばって ためよう！</p>${expandCard()}`:''}${(shopCat==='furn'||shopCat==='wall'||shopCat==='floor')&&!castleShop()&&ITEMS.some(i=>i.castle&&i.cat===shopCat&&!S.owned.includes(i.id))?'<p class="muted">👑 まちの おしろの おうちに だれかが すむと、おしろの アイテムが ならぶよ</p>':''}${shopCat==='char'?'<p class="muted">🐾 あたらしい なかまを むかえよう！ ふくも そのまま きられるよ</p>':''}<div class="items">
  ${list.map(card).join('')}
  </div>${shopCat==='char'&&sec.length?`<h2 class="sech">🔒 ひみつの なかま <small>🏆テストに ごうかく すると あえる（いま ${n}かい）</small></h2><div class="items">${sec.map(it=>S.owned.includes(it.id)?card(it):secretCard(it)).join('')}</div>`:''}${tl.length?`<h2 style="font-size:15px;margin-top:16px">🏆 テストで もらえる アイテム</h2><div class="items">
- ${tl.map(it=>{const own=S.owned.includes(it.id);return `<button class="item ${own?'own':'lock'}" data-act="${own?'buy':'tinfo'}" data-arg="${own?it.id:it.test}">${thumb(it)}<div class="n">${it.name}</div><div class="p">${own?'✔ もってる':'🏆 テストで ゲット'}</div></button>`}).join('')}</div>`:''}`}
+ ${tl.map(it=>{const own=S.owned.includes(it.id);return `<button class="item ${own?'own':'lock'}" data-act="${own?'buy':'tinfo'}" data-arg="${own?it.id:it.test}">${thumb(it)}<div class="n">${it.name}</div><div class="p">${own?'✔ もってる':'🏆 テストで ゲット'}</div></button>`}).join('')}</div>`:''}</div>`}
 // モコの おうちを ひろげる（3へやめ ⭐1500・4へやめ ⭐3000）。まちの いえ は いえの しゅるいで きまる
 const expandPrice=()=>S.baseRoomMax<3?1500:S.baseRoomMax<4?3000:0;
 function expandCard(){const p=expandPrice();return `<div class="items"><button class="item sp ${p?'':'own'}" data-act="${p?'expand':'go'}" data-arg="home"><svg viewBox="0 0 100 100"><path d="M14 50 L50 18 L86 50 Z" fill="#ff8fb1" stroke="#c84a7a" stroke-width="4" stroke-linejoin="round"/><rect x="22" y="48" width="56" height="40" fill="#fff4e0" stroke="#c8a27a" stroke-width="4"/><rect x="30" y="58" width="14" height="14" fill="#bfe6ff"/><rect x="56" y="58" width="14" height="14" fill="#bfe6ff"/><path d="M76 22 v20 M66 32 h20" stroke="#4ab070" stroke-width="7" stroke-linecap="round"/></svg><div class="n">おうちを ひろげる（${S.baseRoomMax}へや）</div><div class="p">${p?'⭐'+p:'✔ 4へや'}</div></button></div>`}
@@ -451,8 +454,8 @@ function dress(){
  if(!cats.some(c=>c[0]===dressCat[dressTab]))dressCat[dressTab]=cats[0][0]; // 1ばんめの へやには「なかま」が ない
  const cat=dressCat[dressTab],pv=room?roomSVG(roomView(),'normal','sway',roomChars()):charSVG(S.equip,'happy','sway');
  const list=cat==='guest'?guestSec():cat==='char'?sec('char','🐾 キャラ')+'<p class="muted" style="text-align:left">キャラごとに ふくを おぼえているよ。キャラを かえると その キャラの ふくに きがえるよ</p>':sec(cat,{outfit:'👗 ふく',hat:'👒 ぼうし',acc:'🎈 こもの',wall:'🧱 かべ',floor:'🟫 ゆか',furn:'🪴 かぐ（タップで おく／しまう）'}[cat]);
- return tabs([['moko','🐾 キャラ・ふく'],['room','🏠 おへや']],dressTab,'dresstab')+(room?roomTabs():'')+`<div class="dtop ${dressBig?'zoomed':''}"><div class="card ${room?'room':'preview'} dpv" data-act="dressbig">${pv}<span class="zoom">${dressBig?'🔍 ちいさく':'🔍'}</span></div>
- <div class="dside"><div class="dcats">${cats.map(([k,i,n])=>`<button class="${k===cat?'on':''}" data-act="dresscat" data-arg="${k}"><i>${i}</i>${n}</button>`).join('')}</div>${room?(roomIdx()?'<button class="dsub" data-act="roomkindchg">しゅるいを かえる</button>':''):'<button class="dsub" data-act="kzBook">📖 なかま ずかん</button>'}</div></div>
+ return '<div class="dleft">'+tabs([['moko','🐾 キャラ・ふく'],['room','🏠 おへや']],dressTab,'dresstab')+(room?roomTabs():'')+`<div class="dtop ${room?'isroom':''} ${dressBig?'zoomed':''}"><div class="card ${room?'room':'preview'} dpv" data-act="dressbig">${pv}<span class="zoom">${dressBig?'🔍 ちいさく':'🔍'}</span></div>
+ <div class="dside"><div class="dcats">${cats.map(([k,i,n])=>`<button class="${k===cat?'on':''}" data-act="dresscat" data-arg="${k}"><i>${i}</i>${n}</button>`).join('')}</div>${room?(roomIdx()?'<button class="dsub" data-act="roomkindchg">しゅるいを かえる</button>':''):'<button class="dsub" data-act="kzBook">📖 なかま ずかん</button>'}</div></div></div>
  <div class="dlist" data-tab="${dressTab+cat}">${list}</div>`}
 
 
@@ -581,7 +584,7 @@ Object.assign(ACT,{
  go:a=>{sTap();go(a)},
  tinfo:a=>{sTap();testInfo(a)},
  sinfo:a=>{sTap();secretInfo(a)},
- shopcat:a=>{shopCat=a;sTap();render();$('main').scrollTop=0},
+ shopcat:a=>{shopCat=a;sTap();render()},
  dresstab:a=>{dressTab=a;sTap();render()},
  dresscat:a=>{dressCat[dressTab]=a;sTap();render()},
  dressbig:()=>{dressBig=!dressBig;sTap();render()},
