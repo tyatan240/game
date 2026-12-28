@@ -140,7 +140,8 @@
     }
     const redraw = () => { if (G.on && !G.raf) G.raf = requestAnimationFrame(draw); };
     // ひかる くに が ある あいだ は うごかしつづける（opt.live）
-    const tick = () => { if (G.on && opt.live && opt.live()) redraw(); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+    const tick = () => { if (G.on && opt.live && opt.live()) redraw(); };
+    if (window.PW) PW.loop(tick, { fps: 5, rest: 2 }); else { const go = () => { tick(); requestAnimationFrame(go); }; requestAnimationFrame(go); } // でんち：common/power.js
     const clampPhi = () => { G.phi = Math.max(-80 * D2R, Math.min(80 * D2R, G.phi)); };
 
     /* ゆび：1ぽん で まわす（はなすと すこし すべる）、2ほん で ひろげる、うごかさず に はなすと タップ */

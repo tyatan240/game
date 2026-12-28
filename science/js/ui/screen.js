@@ -1,5 +1,6 @@
 /* じっけん がめん（きょうつう）：つくえ（Canvas）・どうぐ の いちらん・そうさ・じっけん の すすめかた。
    ぶつり は labs/○○ の シミュレーション、ここ は え と そうさ だけ。 */
+import '../../../common/power.js';
 import { SCI, saveSci, giveStars, Learn, say, sfx, points } from '../core/state.js';
 import { SCENE, CHOICE, CHECK, ICON, HOW } from './pics.js';
 import { makeSession } from '../core/session.js';
@@ -30,11 +31,11 @@ export function openScreen(o, nav) {
   saveSci();
   X.rt = sim.realtime;
   render();
-  X.raf = requestAnimationFrame(loop);
+  X.stop = PW.loop(loop, { touch: 60, get rest() { return X && X.sim.realtime && X.running ? 0 : 10; } }); // でんち（common/power.js）。じっけんが うごいて いる ときは おそく しない
   if (kind === 'exp') introExp(); else if (kind === 'mis') introMission(); else msg(o.msg || 'すきな どうぐ を えらんで、じゆう に じっけん しよう！', true, o.msg ? null : howPic());
   window.__sci.X = X;
 }
-export function closeScreen() { if (!X) return; cancelAnimationFrame(X.raf); try { X.ro && X.ro.disconnect(); } catch (e) { } Learn.finish(X.finished); X = null; }
+export function closeScreen() { if (!X) return; X.stop && X.stop(); try { X.ro && X.ro.disconnect(); } catch (e) { } Learn.finish(X.finished); X = null; }
 
 /* ---------- がめん の かたち ---------- */
 function render() {
@@ -90,7 +91,6 @@ function loop(t) {
     X.tick = (X.tick || 0) + dt;
     if (X.tick > 0.25) { X.tick = 0; slowTick(); }
   } catch (e) { console.error(e); try { X.sim.reset(); } catch (e2) { } }   // けいさん の エラー で がめん を とめない
-  X.raf = requestAnimationFrame(loop);
 }
 function slowTick() {
   if (!X) return;

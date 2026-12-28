@@ -3653,6 +3653,19 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await ctx.close();
   }
 
+  console.log('53. しょうでんりょく（common/power.js）');
+  {
+    const p = await page(); await p.addInitScript(() => { const c = CanvasRenderingContext2D.prototype, f = c.setTransform; window.__f = 0; c.setTransform = function (...a) { if (this.canvas.id === 'cv') window.__f++; return f.apply(this, a); }; });
+    const fps = async () => { await p.waitForTimeout(250); const a = await p.evaluate(() => [__f, performance.now()]); await p.waitForTimeout(1500); const b = await p.evaluate(() => [__f, performance.now()]); return (b[0] - a[0]) / (b[1] - a[1]) * 1000; };
+    await p.goto(B + 'machi/index.html'); await p.waitForSelector('body[data-ready="1"]'); await p.evaluate(() => closePop());
+    const a = await fps(); await p.evaluate(() => showPop('a')); const b = await fps(); await p.evaluate(() => { closePop(); PW.test(30001); }); const c = await fps(); await p.mouse.click(5, 300); await p.evaluate(() => closePop()); const d = await fps();
+    ok(a > 14 && a < 36, 'まち：ふだんは 1びょうに 30かい まで ' + a.toFixed(1)); ok(b > 1 && b < 6, 'まどの うしろは 4かい くらい ' + b.toFixed(1)); ok(c > 4 && c < 12, 'さわらないと 10かい くらい ' + c.toFixed(1)); ok(d > c && d < 36, 'さわると もどる ' + d.toFixed(1));
+    await p.goto(B + 'index.html'); await p.waitForTimeout(500);
+    const run = () => p.evaluate(() => getComputedStyle(document.querySelector('.room .sway')).animationPlayState);
+    await p.evaluate(() => { petShown = true; closePop(); go('home'); }); const s = [await run()]; await p.evaluate(() => showPop('a')); s.push(await run()); await p.evaluate(() => { closePop(); PW.test(30001); }); s.push(await run()); await p.mouse.move(9, 9); s.push(await run()); const pop = await p.isVisible('#ov .pop');
+    ok(!pop && s.join() === 'running,paused,paused,running', 'おへや：まどの うしろ・さわらない とき は ゆらゆらを やすむ ' + s.join()); ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
   await browser.close(); server.close();
   console.log(failed ? `\n${failed}こ しっぱい` : '\nぜんぶ OK');
   process.exit(failed ? 1 : 0);

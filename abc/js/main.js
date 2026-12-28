@@ -1,4 +1,5 @@
 // ABCぼうけん：ゲームの すすみかた（ループ・えがく・イベント）
+import '../../common/power.js';
 import { TS, groundTile, drawWater, drawBridge, drawPlank, treeSprite, bushSprite, rockSprite, fenceSprite, houseSprite, drawSign, drawChest, drawCritter, starPath,
   appleTreeSprite, wellSprite, drawHive, drawGate, drawVines, drawFlowerbed, drawBee, WORD_ART, wordArt } from './engine/art.js';
 import { drawLetterGate, drawCastle, drawSunstone, drawMound, drawShed, drawKeyboard, drawBasketStand, drawBowl, drawBigTree, drawPaint,
@@ -367,7 +368,6 @@ function frame(now) {
   tx = Math.max(0, Math.min(W() * TS - viewW, tx)); ty = Math.max(0, Math.min(H() * TS - viewH, ty));
   cam.x += (tx - cam.x) * (mode === 'title' ? 1 : Math.min(1, dt * 8)); cam.y += (ty - cam.y) * (mode === 'title' ? 1 : Math.min(1, dt * 8));
   draw(t);
-  requestAnimationFrame(frame);
 }
 
 function persist() {
@@ -970,7 +970,7 @@ async function openMenu() {
 
 setAudioSettings(S.settings);
 toTitle();
-requestAnimationFrame(frame);
+PW.loop(frame); // でんち：1びょうに 30かい・さわらないと へらす（common/power.js）
 
 // うごきの かくにん よう（テストで つかう）
 window.__abc = { get S() { return S; }, get hero() { return hero; }, get mode() { return mode; }, set S(v) { S = v; }, talk, facing: () => facing(hero, S), objective: () => objective(S), SPELLS,
