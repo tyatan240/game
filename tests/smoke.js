@@ -368,7 +368,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     const p = await page();
     await p.goto(B + 'index.html'); await p.waitForTimeout(500);
     await p.evaluate(() => { closePop(); S.settings.goalPts = 0; S.settings.goalAll = 0; S.owned.push('c_lily', 'c_sheep', 'o_heartdress', 'h_heartbow', 'o_moondress', 'a_wand'); save(); go('dress'); });
-    const wear = id => p.click(`[data-act=wear][data-arg=${id}]`);
+    const wear = async id => { await p.evaluate(i => ACT.dresscat(ITEM[i].cat), id); await p.click(`[data-act=wear][data-arg=${id}]`); };
     await wear('o_heartdress'); await wear('h_heartbow');           // モコ：ハートの ドレス＋リボン
     await wear('c_lily'); await wear('o_moondress'); await wear('a_wand'); // リリィ：おつきさまの ドレス＋ステッキ
     await wear('c_sheep');                                           // はじめての ひつじ：いまの ふくの まま
@@ -386,6 +386,10 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       ACT.wear(ITEMS.find(x => x.cat === 'hat' && x.id !== 'h_none').id); closePop(); const l2 = document.querySelector('#view .dlist'), pv = document.querySelector('#view .dpv').getBoundingClientRect();
       return { y0, y1: pv.top, vis: pv.bottom <= innerHeight, keep: l2.scrollTop, main: document.getElementById('view').scrollTop }; });
     ok(fx.y0 === fx.y1 && fx.vis && fx.keep > 300 && fx.main === 0, 'きせかえ：キャラの え は うえに こてい・えらんでも スクロールが もどらない ' + JSON.stringify(fx));
+    // おみせ：なかまわけの ボタンは スクロールしても きえない
+    { const r = await p.evaluate(() => { shopCat = 'special'; go('shop'); const m = document.getElementById('view'); m.scrollTop = 900; const b = [...document.querySelectorAll('.stick button')].map(x => x.getBoundingClientRect()), v = m.getBoundingClientRect();
+        const see = m.scrollTop > 500 && b.length === CATS.length && b.every(x => x.top >= v.top && x.bottom < v.top + 130 && x.left >= 0 && x.right <= innerWidth); const y = m.scrollTop; document.querySelector('.stick [data-arg=char]').click(); const top = m.scrollTop; go('dress'); return { see, y, top }; });
+      ok(r.see && r.top === 0, 'おみせ：ボタンが うえに のこる・きりかえると いちばん うえから ' + JSON.stringify(r)); }
     // なかまわけ（キャラ・ふく・ぼうし・こもの／かぐ・かべ・ゆか）と、えの おおきさ
     { const cats = async () => p.evaluate(() => [...new Set([...document.querySelectorAll('.dlist [data-act=wear]')].map(x => ITEM[x.dataset.arg].cat))].join());
       const got = []; for (const c of ['char', 'outfit', 'hat', 'acc']) { await p.click(`[data-act=dresscat][data-arg=${c}]`); got.push(await cats()); }

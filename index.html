@@ -36,6 +36,10 @@ nav{grid-template-columns:repeat(5,1fr)}
 .streak .stamp.today span{color:#e0719a}
 .fixv{display:flex;flex-direction:column;overflow:hidden!important;padding-bottom:0!important}
 .fixv>.tabs,.fixv>.rtabs{flex:none}.fixv>.tabs:first-child{display:grid;grid-template-columns:1fr 1fr;padding-bottom:4px;margin-bottom:6px}
+/* おみせ：なかまわけの ボタンは スクロールしても うえに のこる・ぜんぶ みえる ように ならべる */
+.stick{position:sticky;top:-12px;z-index:5;background:#fff8f3;margin:0 -12px 8px;padding:8px 12px 6px;box-shadow:0 3px 0 #ffe6ec}
+.stick .tabs{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible;margin:0;padding:0}
+.stick .tabs button{padding:8px 0;font-size:clamp(11px,3.2vw,14px);white-space:nowrap;letter-spacing:-.03em}
 /* きせかえ：ちいさい え（タップで おおきく）と なかまわけの ボタンを よこに ならべて、えらぶ ところを ひろく */
 .dtop{flex:none;display:flex;gap:8px;margin-bottom:8px;align-items:stretch}
 .dtop .dpv{flex:0 0 38%;position:relative;margin:0;cursor:pointer;display:flex;align-items:center;justify-content:center;border:0;font:inherit}
@@ -398,7 +402,7 @@ function shop(){
  const card=it=>{const own=S.owned.includes(it.id);return `<button class="item ${own?'own':''} ${it.dream?'dream':it.special?'sp':''}" data-act="buy" data-arg="${it.id}">${thumb(it)}<div class="n">${it.name}</div><div class="p">${own?'✔ もってる':'⭐'+it.price}</div></button>`};
  const n=passCount(),sec=shopCat==='special'||shopCat==='char'?SECRETS.filter(i=>shopCat==='special'||i.cat==='char'):[];
  const dreams=shopCat==='special'?ITEMS.filter(i=>i.dream).sort((a,b)=>a.price-b.price):[];
- return `<h2>おみせ</h2>${tabs(CATS,shopCat,'shopcat')}
+ return `<h2>おみせ</h2><div class="stick">${tabs(CATS,shopCat,'shopcat')}</div>
  ${dreams.length?`<h2 class="dreamh">🌈 <span class="gt">ゆめの ごほうび</span> <small>⭐1000〜</small></h2><div class="items">${dreams.map(card).join('')}</div>
  <h2 class="sech">🔒 ひみつの なかま <small>🏆テストに ごうかく すると あえる（いま ${n}かい）</small></h2><div class="items">${sec.map(it=>{const own=S.owned.includes(it.id);return own?`<button class="item own secret" data-act="buy" data-arg="${it.id}">${thumb(it)}<div class="n">${it.name}</div><div class="p">✔ もってる</div></button>`:secretCard(it)}).join('')}</div>
  <h2 style="font-size:15px;margin-top:16px">✨ スペシャル</h2>`:''}
@@ -577,7 +581,7 @@ Object.assign(ACT,{
  go:a=>{sTap();go(a)},
  tinfo:a=>{sTap();testInfo(a)},
  sinfo:a=>{sTap();secretInfo(a)},
- shopcat:a=>{shopCat=a;sTap();render()},
+ shopcat:a=>{shopCat=a;sTap();render();$('main').scrollTop=0},
  dresstab:a=>{dressTab=a;sTap();render()},
  dresscat:a=>{dressCat[dressTab]=a;sTap();render()},
  dressbig:()=>{dressBig=!dressBig;sTap();render()},
