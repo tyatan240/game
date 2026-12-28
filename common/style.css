@@ -74,6 +74,8 @@ h2{font-size:18px;margin:4px 0 10px;color:#c8577f}
 @keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-18px)}70%{transform:translateY(0)}85%{transform:translateY(-6px)}}
 .hop,.sway{transform-box:fill-box;transform-origin:center bottom}
 .sway{animation:sway 3s ease-in-out infinite}
+/* しばらく さわらない とき・まどの うしろは ゆらゆらを やすむ（common/power.js の pw-rest） */
+.pw-rest :is(.sway,.pet-in,.mini.on,.bk-card.new,.hm-env-big,.gprev.sr,.kz-ready),body:has(#ov:not(.hide)) main :is(.sway,.pet-in,.mini.on,.bk-card.new,.kz-ready){animation-play-state:paused!important}
 @keyframes sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
 .stars{font-size:28px;letter-spacing:4px}
 .trow{display:flex;gap:10px;align-items:center;width:100%;border:0;background:#fff7f2;border-radius:16px;padding:8px;margin-top:8px;font:inherit;color:#5a4646;text-align:left}

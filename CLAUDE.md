@@ -29,6 +29,7 @@ common/pet.js   モコの ペット（たまご → そだてる。index.html �
 common/book.js  まいにち 1ページの えほん（もくひょう 1つで 1ページ・ほんだな・よみあげ。index.html で使う）
 common/kizuna.js モコの キズナの しくみ（ふたりの なかよし度・プロフィールの カード・キズナトーク。データと がめんは kizuna/（chars.js・talks.js・letters.js・requests.js・myst.js・view.js・photo.js・style.css）。index.html と machi/・chizu/ で使う。docs/kizuna-spec.md）
 common/shinbun.js まいにち しんぶん（きょうは なんの日＋モコ ニュース・はんこ・しんぶんの たな。きじと え は shinbun/（days.js・news.js・art.js）。docs/shinbun-spec.md）
+common/power.js しょうでんりょく（うごく がめんの えがきなおしを へらす PW.loop・さわらないと おやすみ。docs/architecture.md）
 common/kanji.js よみもの（しんぶん・てがみ・キズナ・えほん・はなまる）を 1・2年の漢字で見せる（データは ひらがなの まま。index.html と machi/・chizu/ で使う。docs/kanji-spec.md）
 common/style.css 共通の見た目
 sw.js           Service Worker（全部屋のオフライン用）。sansu/sw.js・program/sw.js は旧版の片付け専用

@@ -1,5 +1,6 @@
 // モコの まち：がめん・そうさ・つくる・まちの おみせ・じゅうにん
 // core.js（クラシック）の S・save()・charSVG・ITEM・showPop・ACT を つかう（ほし と キャラ は おうちと きょうつう）
+import '../../common/power.js';
 import { CATS, PARTS, PART, SHOP_PARTS, LOOK, FAV, FAV_NAME } from './data/parts.js';
 import { W, H, loadTown, saveTown, groundAt, sizeOf, occupancy, canPlace, canPaint, hasPart, History, inMap, openArea, CUSTOM_SIZES } from './town/town.js';
 import { QUESTS, QUEST } from './data/quests.js';
@@ -483,7 +484,6 @@ function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   people.update(dt); updRanch(dt);
   draw(now);
-  requestAnimationFrame(frame);
 }
 
 /* ---------- タップした ところ ---------- */
@@ -1028,7 +1028,8 @@ async function start() {
   if (!Array.isArray(town.knownChars)) town.knownChars = mine;
   else { const nw = mine.filter(c => !town.knownChars.includes(c)); if (nw.length) { town.knownChars.push(...nw); setTimeout(() => toast(`あたらしい なかまが ふえたよ！ ${ITEM[nw[0]].name}${nw.length > 1 ? ` ほか ${nw.length - 1}にん` : ''}`), 600); } }
   saveTown(town);
-  requestAnimationFrame(t => { last = t; frame(t); });
+  // でんち：ふだん 30・ゆびで うごかす とき 60・まどが ひらいて いる ときは 4（common/power.js）
+  last = performance.now(); PW.loop(frame, { touch: 60, slow: () => !$id('ov').classList.contains('hide') });
   // テスト・あとの フェーズ よう
   window.__town = { kzMarks: () => { kzMkT = 0; return kzMarks(); }, kzMeets, get town() { return town; }, residentNames, cam, ui, people, hist, toScreen, toWorld, setMode, chooseTool, tapBuild, tapView, placePending, buy, toggleResident, saveNow, objectAt, levelInfo, checkLevel, openInside, buyLand, landInfo, setInside, changed, activeQuests, claimQuest, openLooks, hwState, hwCheck, openHomework, ranchPets: () => [...rpets].map(([id, r]) => ({ id, x: r.x, y: r.y })), scenery: () => { refreshHome(); return { id: SCN.id, n: SCN.items.length, name: SCN.name, land: landKind() }; } };
   document.body.dataset.ready = '1';

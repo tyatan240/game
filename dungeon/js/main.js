@@ -1,5 +1,6 @@
 // モコの イングリッシュダンジョン：がめん・そうさ・チュートリアル・ずかん・⭐
 // core.js（S・save・charSVG・showPop・ACT）を つかう。きまりは game.js、えは art.js、ほぞんは save.js
+import '../../common/power.js';
 import { WORD, WORDS, CATS, MAX_FLOOR, STARS, BOSS_FLOORS, TEST_FLOORS, zoneOf, BAGS, GROUPS, bagOf, FAMS } from './data.js';
 import { isTreasure, openSecret, failSecret, unstackBoxes } from './game.js';
 import { makeQuiz } from './quiz.js';
@@ -148,7 +149,6 @@ function draw(now) {
   }
   if (fx.some(f => f.kind === 'hurt' && now - f.t0 < 200)) { g.fillStyle = 'rgba(255,60,80,.18)'; g.fillRect(0, 0, vw, vh); }
 }
-function loop(now) { draw(now); requestAnimationFrame(loop); }
 // まほうの えんしゅつ（さきに みせる）：まえはん モコから とんでいく、うしろはん あたった ところで はじける
 const SPELL_MS = 950, FX_ART = { fire: 'dg_fire', ice: 'dg_ice', thunder: 'dg_thunder', wind: 'dg_wind', water: 'water', heal: 'dg_heal', light: 'dg_light' };
 function drawSpell(f, now, t, ox, oy) {
@@ -916,7 +916,7 @@ function setupInput() {
   setTimeout(() => giveCape(false), 800); // まえに クリアした ひとにも マントを わたす
   initTreasure({ D: () => D, speak, stars, toast, sfx, save: () => saveDg(D), onRevealDone: () => { if (run) hud(); } });
   makeHero(); toTitle();
-  requestAnimationFrame(loop);
+  PW.loop(draw); // でんち：1びょうに 30かい・さわらないと へらす（common/power.js）
   document.body.dataset.ready = '1';
 })();
 
