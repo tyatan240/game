@@ -60,6 +60,15 @@ const nextStage = pt => PET_STAGES.find(s => s.food > pt.food) || null;
 // なかよし ハート（なでると 1日1かい ＋1。へらない）と、おへやに いる ペット（ぼくじょう：docs/ranch-spec.md）
 const loveOf = id => ((P().love || {})[id] || {}).n || 0;
 const homePet = () => { const p = P(); return p.pets.find(x => x.id === p.home) || p.pets[p.pets.length - 1] || null; };
+// ぼくじょうの そとに でる ペット（RANCH_MAX びき まで。のこりは こやで おやすみ）。out が null ＝ えらんで いない → あたらしい じゅん
+const RANCH_MAX = 5;
+const ranchOut = () => { const p = P(); return Array.isArray(p.out) ? p.pets.filter(x => p.out.includes(x.id)).slice(0, RANCH_MAX) : p.pets.slice(-RANCH_MAX); };
+// そとに だす ／ こやに いれる。いっぱいの ときは false
+function ranchToggle(id) {
+  const p = P(), ids = ranchOut().map(x => x.id); if (!p.pets.some(x => x.id === id)) return false;
+  if (ids.includes(id)) p.out = ids.filter(x => x !== id); else { if (ids.length >= RANCH_MAX) return false; p.out = [...ids, id]; }
+  save(); return true;
+}
 const LOVE_STEPS = [{ n: 5, text: 'かわいい リボンを つけて もらったよ！' }, { n: 10, text: 'まちの ぼくじょうに はたが たったよ！' }, { n: 20, text: 'とくべつな あいさつを おぼえたよ！' }];
 // まちに ぼくじょうが あるか（まちの データを よむ だけ）
 const hasRanch = () => { try { const t = JSON.parse(localStorage.getItem(PKEY('moko-town-v1')) || 'null'); return !!(t && Array.isArray(t.objects) && t.objects.some(o => o.type === 'ranch')); } catch (e) { return false; } };
@@ -208,7 +217,7 @@ function petHatchGo() {
   const p = P(), egg = p.eggs.shift(); if (!egg) return;
   const pt = { id: 'p' + Date.now().toString(36), kind: egg.kind, name: egg.name || '', food: 0, form: null, born: Date.now(), bornDay: petDay() };
   if (egg.kind === 'draw') { pt.art = egg.art; pt.size = egg.size || 'm'; }
-  p.pets.push(pt); save();
+  p.pets.push(pt); if (Array.isArray(p.out) && ranchOut().length < RANCH_MAX) p.out = [...ranchOut().map(x => x.id), pt.id]; save(); // ぼくじょうに あきが あれば そとへ
   if (typeof sBuy === 'function') sBuy();
   petNamePop(pt.id);
 }
@@ -294,7 +303,7 @@ function petPat(id) {
 }
 function petDex() {
   const p = P();
-  showPop(`<div class="pet-pop"><h3>ペット ずかん</h3><p class="muted" style="margin:0 0 6px">${hasRanch() ? 'みんな まちの ぼくじょうで くらしているよ' : 'まちに「ぼくじょう」を たてると、みんなで くらせるよ（まちの おみせ）'}</p><div class="pet-dex">${p.pets.map(pt => `<button data-act="petOpen" data-arg="${pt.id}">${petSVG(pt, 70)}<b>${petEsc(pt.name)}</b><small>${stageOf(pt).name}</small></button>`).join('')}${p.eggs.map(e => `<button data-act="petEgg">${eggSVG(e, 60)}<b>たまご</b><small>${e.warm || 0} / ${EGG_DAYS}</small></button>`).join('')}</div>
+  showPop(`<div class="pet-pop"><h3>ペット ずかん</h3><p class="muted" style="margin:0 0 6px">${hasRanch() ? `みんな まちの ぼくじょうで くらしているよ（そとに でるのは ${RANCH_MAX}ひき まで。こやを タップして えらべるよ）` : 'まちに「ぼくじょう」を たてると、みんなで くらせるよ（まちの おみせ）'}</p><div class="pet-dex">${p.pets.map(pt => `<button data-act="petOpen" data-arg="${pt.id}">${petSVG(pt, 70)}<b>${petEsc(pt.name)}</b><small>${stageOf(pt).name}</small></button>`).join('')}${p.eggs.map(e => `<button data-act="petEgg">${eggSVG(e, 60)}<b>たまご</b><small>${e.warm || 0} / ${EGG_DAYS}</small></button>`).join('')}</div>
     <div class="btns"><button class="big gray" data-act="petClose">とじる</button></div></div>`);
 }
 
