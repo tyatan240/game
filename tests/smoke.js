@@ -386,16 +386,19 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       ACT.wear(ITEMS.find(x => x.cat === 'hat' && x.id !== 'h_none').id); closePop(); const l2 = document.querySelector('#view .dlist'), pv = document.querySelector('#view .dpv').getBoundingClientRect();
       return { y0, y1: pv.top, vis: pv.bottom <= innerHeight, keep: l2.scrollTop, main: document.getElementById('view').scrollTop }; });
     ok(fx.y0 === fx.y1 && fx.vis && fx.keep > 300 && fx.main === 0, 'きせかえ：キャラの え は うえに こてい・えらんでも スクロールが もどらない ' + JSON.stringify(fx));
-    // おみせ：なかまわけの ボタンは スクロールしても きえない
-    { const r = await p.evaluate(() => { shopCat = 'special'; go('shop'); const m = document.getElementById('view'); m.scrollTop = 900; const b = [...document.querySelectorAll('.stick button')].map(x => x.getBoundingClientRect()), v = m.getBoundingClientRect();
-        const see = m.scrollTop > 500 && b.length === CATS.length && b.every(x => x.top >= v.top && x.bottom < v.top + 130 && x.left >= 0 && x.right <= innerWidth); const y = m.scrollTop; document.querySelector('.stick [data-arg=char]').click(); const top = m.scrollTop; go('dress'); return { see, y, top }; });
-      ok(r.see && r.top === 0, 'おみせ：ボタンが うえに のこる・きりかえると いちばん うえから ' + JSON.stringify(r)); }
+    // おみせ：もじと ボタンは うごかない（したの アイテム だけ スクロール）
+    { const r = await p.evaluate(() => { shopCat = 'special'; go('shop'); const pos = () => [...document.querySelectorAll('.shtop h2, .shtop button')].map(x => Math.round(x.getBoundingClientRect().top)).join(), v = document.getElementById('view'), l = document.querySelector('.dlist'), a = pos(); l.scrollTop = 900; v.scrollTop = 900;
+        const y = l.scrollTop, same = a === pos() && v.scrollTop === 0, n = document.querySelectorAll('.shtop button').length === CATS.length; document.querySelector('.shtop [data-arg=char]').click(); const top = document.querySelector('.dlist').scrollTop; go('dress'); return { same, n, y, top }; });
+      ok(r.same && r.n && r.y > 500 && r.top === 0, 'おみせ：もじと ボタンは かんぜんに こてい・きりかえると いちばん うえから ' + JSON.stringify(r)); }
     // なかまわけ（キャラ・ふく・ぼうし・こもの／かぐ・かべ・ゆか）と、えの おおきさ
     { const cats = async () => p.evaluate(() => [...new Set([...document.querySelectorAll('.dlist [data-act=wear]')].map(x => ITEM[x.dataset.arg].cat))].join());
       const got = []; for (const c of ['char', 'outfit', 'hat', 'acc']) { await p.click(`[data-act=dresscat][data-arg=${c}]`); got.push(await cats()); }
       const h = () => p.evaluate(() => [document.querySelector('.dlist').clientHeight / document.querySelector('#view').clientHeight, document.querySelector('.dpv').offsetHeight]);
       const a = await h(); await p.click('[data-act=dressbig]'); const b = await h(); await p.click('[data-act=dressbig]');
       await p.click('[data-act=dresstab][data-arg=room]'); for (const c of ['wall', 'floor']) { await p.click(`[data-act=dresscat][data-arg=${c}]`); got.push(await cats()); } const rm = await h(); await p.click('[data-act=dresstab][data-arg=moko]');
+      // Safari は width:auto の svg が 0 に なる → えの よこはばを きめて おく（よこむきも）
+      const vp = p.viewportSize(), sz = []; for (const [w, hh] of [[390, 844], [820, 1180], [1180, 820]]) { await p.setViewportSize({ width: w, height: hh }); sz.push(await p.evaluate(() => { dressTab = 'room'; render(); const e = document.querySelector('.dpv svg'), r = e.getBoundingClientRect(), v = document.querySelector('#view').getBoundingClientRect(); const ok = r.width > 120 && r.height > 100 && document.querySelector('.dcats button').offsetWidth > 60 && r.bottom <= v.bottom && [...document.styleSheets].every(s => { try { return ![...s.cssRules].some(c => c.selectorText && /dpv svg/.test(c.selectorText) && c.style.width === 'auto'); } catch (e) { return true; } }); dressTab = 'moko'; render(); return ok; })); } await p.setViewportSize(vp);
+      ok(sz.every(Boolean), 'おへやの えが みえる（スマホ・iPad たて・よこ） ' + sz);
       ok(got.join('|') === 'char|outfit|hat|acc|wall|floor', 'きせかえ・おへや：なかまごとに きりかえ ' + got.join('|'));
       ok(a[0] > .55 && rm[0] > .55 && b[1] > a[1], 'えらぶ ところが ひろい（はんぶん いじょう）・えを タップで おおきく ' + [a, b, rm].join('/')); }
     // ふるい データ（looks なし）でも だいじょうぶ
