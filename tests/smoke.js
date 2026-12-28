@@ -3625,8 +3625,8 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       return { n, bad: bad.slice(0, 3) };
     });
     ok(r.n > 500 && !r.bad.length, `かんじに かわる ぶん ${r.n}・1〜2年の かんじ だけ・よみは もとの まま ` + r.bad.join('／'));
-    const cv = await p.evaluate(() => ['その ひから', 'ひを ともす', 'きに なる', 'きに のぼる', 'かぜを ひく', 'かぜが ふく', 'うちゅうへ いった', 'なんて いった', 'めが でて', 'なかなか', 'めがね', 'やって みて', 'ほんとに', '1がつ 3にち', 'えを かく', 'おなかが すいた', 'うみの なかで'].map(x => { const q = KJ.parts(x); return q ? q.map(y => typeof y === 'string' ? y : y[0]).join('') : x; }).join('|'));
-    ok(cv === 'その 日から|火を ともす|気に なる|木に のぼる|かぜを ひく|風が ふく|うちゅうへ 行った|なんて 言った|めが 出て|なかなか|めがね|やって みて|ほんとに|1月 3日|絵を かく|おなかが すいた|海の 中で', 'おなじ よみの ことばを わける（おなか は お中 に しない）' + cv);
+    const cv = await p.evaluate(() => ['その ひから', 'ひを ともす', 'きに なる', 'きに のぼる', 'かぜを ひく', 'かぜが ふく', 'うちゅうへ いった', 'なんて いった', 'めが でて', 'なかなか', 'めがね', 'やって みて', 'ほんとに', '1がつ 3にち', 'えを かく', 'おなかが すいた', 'うみの なかで', 'あう ひと、みんな'].map(x => { const q = KJ.parts(x); return q ? q.map(y => typeof y === 'string' ? y : y[0]).join('') : x; }).join('|'));
+    ok(cv === 'その 日から|火を ともす|気に なる|木に のぼる|かぜを ひく|風が ふく|うちゅうへ 行った|なんて 言った|めが 出て|なかなか|めがね|やって みて|ほんとに|1月 3日|絵を かく|おなかが すいた|海の 中で|会う 人、みんな', 'おなじ よみの ことばを わける（おなか は お中・ひと は 日と に しない）' + cv);
     // 1ねんせい＝2年の かんじ だけ ふりがな
     const open = () => p.evaluate(async () => { closePop(); shinbunOpen('2026-12-24'); await new Promise(r => setTimeout(r, 60)); const b = document.querySelector('.sb-paper'); return { t: b.textContent, rt: b.querySelectorAll('rt').length, r: [...b.querySelectorAll('ruby')].map(x => x.textContent).join(',') }; });
     let a = await open(); ok(/新しんぶん聞|新聞しんぶん/.test(a.t) && a.r.includes('光ひか') && a.r.includes('今日きょう') && !a.r.includes('気'), '1ねんせい：かんじ＋2年の かんじに ふりがな');
