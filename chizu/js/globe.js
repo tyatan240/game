@@ -36,7 +36,7 @@
   window.CzGlobe = function (cv, opt) {
     const ctx = cv.getContext('2d');
     const ZMAX = () => G.mode === 'jp' ? 16 : 10;
-    const G = { mode: 'w', on: false, lam: -135 * D2R, phi: 25 * D2R, zoom: 1, vx: 0, paths: [], raf: 0, anim: null };
+    const G = { mode: 'w', on: false, lam: -135 * D2R, phi: 25 * D2R, zoom: 1, paths: [], raf: 0, anim: null };
     let W = 0, H = 0, dpr = 1, R = 0, cx = 0, cy = 0;
     const size = () => {
       const r = cv.parentElement.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -145,16 +145,34 @@
     const clampPhi = () => { G.phi = Math.max(-80 * D2R, Math.min(80 * D2R, G.phi)); };
 
     /* ゆび：1ぽん で まわす（はなすと すこし すべる）、2ほん で ひろげる、うごかさず に はなすと タップ */
-    const ptrs = new Map(); let g = null, moved = false, spin = 0;
-    const start = () => { const a = [...ptrs.values()]; g = { a: a.map(p => [p.x, p.y]), lam: G.lam, phi: G.phi, zoom: G.zoom, d: a.length > 1 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0, t: performance.now() }; };
+    const ptrs = new Map(); let g = null, moved = false, spin = 0; const SLIDE = 325;   // すべり の ながさ（ms。iPad の スクロール と おなじ くらい）
+    // つかんだ ばしょ が ゆび の した に ついて くる ように まわす：がめん の (x0,y0) に ある ばしょ を (x1,y1) へ
+    const EDGE = 0.9;   // ふち の ちかく・そと は すこし の ゆび で おおきく まわる ので、ゆび の うごいた ぶん だけ まわす
+    function dragBy(x0, y0, x1, y1) {
+      const a = unproj(x0, y0), X = (x1 - cx) / R, Y = (cy - y1) / R, r = Math.hypot(X, Y), p0 = G.phi, l0 = G.lam;
+      if (a && r < EDGE && Math.hypot(x0 - cx, y0 - cy) < EDGE * R) {
+        const z = Math.sqrt(1 - r * r), A = Math.hypot(Y, z), q = Math.sin(a[1]) / A;
+        if (Math.abs(q) <= 1) {
+          const d = Math.atan2(Y, z), s = Math.asin(q), c = [s - d, Math.PI - s - d].map(v => Math.atan2(Math.sin(v), Math.cos(v)));
+          G.phi = Math.abs(c[0] - p0) <= Math.abs(c[1] - p0) ? c[0] : c[1]; clampPhi();
+          const l = a[0] - Math.atan2(X, z * Math.cos(G.phi) - Y * Math.sin(G.phi)), dl = Math.atan2(Math.sin(l - l0), Math.cos(l - l0));
+          const lim = Math.hypot(x1 - x0, y1 - y0) / R * 6 + 1e-6;   // きょく の まわり で くるっと まわりすぎない
+          if (Math.abs(dl) <= lim && Math.abs(G.phi - p0) <= lim) { G.lam = l0 + dl; return; }
+        }
+      }
+      G.lam = l0 - (x1 - x0) / R / Math.max(0.35, Math.cos(p0)); G.phi = p0 + (y1 - y0) / R; clampPhi();
+    }
+    let hist = [];   // さいきん の むき [じかん, lam, phi]（はなした とき の はやさ を だす）
+    const note = () => { const t = performance.now(); hist.push([t, G.lam, G.phi]); while (hist.length > 2 && t - hist[0][0] > 100) hist.shift(); };
+    const start = () => { const a = [...ptrs.values()]; hist = []; g = { a: a.map(p => [p.x, p.y]), zoom: G.zoom, d: a.length > 1 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0 }; };
     cv.addEventListener('pointerdown', e => { if (!G.on) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) { } cancelAnimationFrame(spin); G.anim = null; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size === 1) moved = false; start(); });
     cv.addEventListener('pointermove', e => {
       if (!ptrs.has(e.pointerId) || !g) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); const a = [...ptrs.values()];
       if (a.length > 1) { const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); if (g.d) G.zoom = Math.max(0.8, Math.min(ZMAX(), g.zoom * d / g.d)); moved = true; }
       else {
-        const dx = a[0].x - g.a[0][0], dy = a[0].y - g.a[0][1]; if (!moved && Math.hypot(dx, dy) < 8) return; moved = true;
-        const k = 1 / (R || 1), now = performance.now(), nl = g.lam - dx * k, np = g.phi + dy * k;
-        G.vx = (nl - G.lam) / Math.max(8, now - (g.t2 || g.t)); g.t2 = now; G.lam = nl; G.phi = np; clampPhi();
+        const [px, py] = g.a[0]; if (!moved && Math.hypot(a[0].x - px, a[0].y - py) < 8) return;
+        if (!moved) { moved = true; g.a[0] = [a[0].x, a[0].y]; note(); return; }   // うごきはじめ に とばない
+        const b = cv.getBoundingClientRect(); dragBy(px - b.left, py - b.top, a[0].x - b.left, a[0].y - b.top); g.a[0] = [a[0].x, a[0].y]; note();
       }
       redraw();
     });
@@ -163,9 +181,16 @@
       if (ptrs.size) { start(); return; }
       g = null;
       if (!moved) { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; for (let i = G.paths.length - 1; i >= 0; i--) if (ctx.isPointInPath(G.paths[i][1], x * dpr, y * dpr)) return opt.onTap(G.paths[i][0].id); return; }
-      // すべる
-      let v = G.vx * 16; const go = () => { if (Math.abs(v) < 0.0005 || !G.on) return; G.lam += v; v *= 0.93; draw(); spin = requestAnimationFrame(go); };
-      if (Math.abs(v) > 0.002) spin = requestAnimationFrame(go);
+      // すべる：はなす まえ の はやさ・むき（よこ も たて も）の まま、だんだん ゆっくり。とめて から はなすと すべらない
+      const n = performance.now(), h = hist.filter(q => n - q[0] < 100), a = h[0], b = h[h.length - 1]; hist = [];
+      if (e.type === 'pointercancel' || h.length < 2 || n - b[0] > 50 || b[0] - a[0] < 5) return;
+      const cap = v => Math.max(-0.01, Math.min(0.01, v)); let vl = cap((b[1] - a[1]) / (b[0] - a[0])), vp = cap((b[2] - a[2]) / (b[0] - a[0])), t0 = n;
+      const go = () => {
+        if (!G.on) return; const t = performance.now(), dt = Math.min(100, t - t0), k = Math.exp(-dt / SLIDE); t0 = t;
+        G.lam += vl * SLIDE * (1 - k); G.phi += vp * SLIDE * (1 - k); clampPhi(); vl *= k; vp *= k; draw();
+        if (Math.hypot(vl, vp) * R > 0.012) spin = requestAnimationFrame(go);   // 1びょう に 12ドット より おそく なったら とまる
+      };
+      spin = requestAnimationFrame(go);
     };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
     cv.addEventListener('wheel', e => { if (!G.on) return; e.preventDefault(); G.zoom = Math.max(0.8, Math.min(ZMAX(), G.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); redraw(); }, { passive: false });
