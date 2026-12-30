@@ -212,7 +212,7 @@
           <button class="wide" data-act="czStart" data-arg="cont">🌏 たいりくを おぼえよう <small>6もん</small></button>
           <div class="lvsel" role="group" aria-label="むずかしさ"><button class="${hd ? '' : 'on'}" data-act="czWlv" data-arg="easy">🌱 かんたん<small>おもな ${COUNTRIES.length}かこく</small></button><button class="${hd ? 'on' : ''}" data-act="czWlv" data-arg="hard">🔥 むずかしい<small>せかい ぜんぶ</small></button></div>
           <button data-act="czStart" data-arg="country">📍 くにの なまえ<small>10もん</small></button>
-          <button data-act="czStart" data-arg="flag">🚩 こっき クイズ<small>${hd ? 'おもな くに だけ・' : ''}10もん</small></button>
+          <button data-act="czStart" data-arg="flag">🚩 こっき クイズ<small>10もん</small></button>
           <button data-act="czStart" data-arg="wgoods">🍕 めいぶつ クイズ<small>10もん</small></button>
           <button data-act="czStart" data-arg="wall">🌈 ぜんぶ まぜて<small>10もん</small></button>
         </div>
@@ -269,7 +269,8 @@
     const used = new Set(), one = l => { const id = pick(l.filter(x => !used.has(x)), 1)[0]; used.add(id); return id; };
     return Array.from({ length: 10 }, (_, i) => {
       const t = kind === 'wall' ? types[Math.random() * types.length | 0] : types[i % types.length];
-      const pool = { name: land, find: big, wgood: all, flag: COUNTRIES.map(c => c.id) }[t], id = one(pool), q = { t, id, lvl: 2 };
+      const pool = { name: land, find: big, wgood: all, flag: all.filter(x => FLAG[x]) }[t], id = one(pool), q = { t, id, lvl: 2 };
+      if (t === 'flag') { q.choices = prefChoices(id, pool.filter(x => !flagSim(x, id))); return q; }   // そっくりな はた（モナコと インドネシア など）は いっしょに ださない
       if (t !== 'wgood') { q.choices = prefChoices(id, pool); return q; }
       // なまえで こたえが わかる もの（「カメルーンさん」など）は さける。おなじ ものが ある くには せんたくしに ださない
       const l = placeItems(id), c3 = nameOf(id).slice(0, 3), ok = l.filter(x => !x[1].includes(c3)), it = pick(ok.length ? ok : l, 1)[0];
@@ -294,7 +295,7 @@
       for (const c of shuffle(CONTS)) qs.push({ t: 'cont', id: c.id, choices: shuffle([c.id, ...pick(CONTS.filter(x => x.id !== c.id).map(x => x.id), 2)]) });
     } else {
       const ids = COUNTRIES.map(c => c.id), types = { country: ['name', 'find'], flag: ['flag'], wgoods: ['wgood'], wall: ['name', 'flag', 'wgood', 'find'] }[kind];
-      if (hardW() && kind !== 'flag') return { kind, qs: hardQs(kind, types), i: 0, first: 0, got: [], seen: [], hard: true };   // こっきの えは おもな くに だけ
+      if (hardW()) return { kind, qs: hardQs(kind, types), i: 0, first: 0, got: [], seen: [], hard: true };
       pick(ids, 10).forEach((id, i) => qs.push({ t: kind === 'wall' ? types[Math.random() * 4 | 0] : types[i % types.length], id, choices: prefChoices(id, ids) }));
     }
     return { kind, qs, i: 0, first: 0, got: [], seen: [] };
