@@ -1144,6 +1144,14 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       ok(!few.length, 'なまえの でる くには ぜんぶ ゆうめいな もの 2つ いじょう' + few.join()); }
     ok(await p.evaluate(() => [...MAP_WORLD.list, ...MAP_EXTRA].every(o => !WORLD_CONT2[o.id] || WORLD_CONT2[o.id] === o.c)), 'たした くにの たいりくが ちずと おなじ');
     ok(await p.evaluate(() => { const it = id => [...COUNTRIES.filter(c => c.id === id).map(c => [c.art, c.good]), ...(WORLD_INFO[id] || [])]; for (let n = 0; n < 40; n++) for (const lv of [1, 2]) for (const q of __cz.makeCTW('wgoods', lv)) for (const k of q.choices) if (k !== q.id && it(k).some(a => it(q.id).some(b => a[1] === b[1] || a[0] === b[0]))) return false; return true; }), 'めいぶつテスト：おなじ ものが ある くにを いっしょに ださない');
+    // かんたん（おもな 23かこく）／むずかしい（せかい ぜんぶ）
+    await p.click('[data-act=czQuit]'); ok(await p.evaluate(() => { const C = new Set(COUNTRIES.map(c => c.id)); for (let n = 0; n < 20; n++) for (const k of ['country', 'wgoods', 'wall', 'flag']) if (!__cz.makeQuiz(k).qs.every(q => C.has(q.id) && q.choices.every(x => C.has(x)))) return false; return true; }), 'かんたん：おもな 23かこく だけ');
+    await p.click('[data-act=czWlv][data-arg=hard]');
+    { const r = await p.evaluate(() => { const C = new Set(COUNTRIES.map(c => c.id)), seen = new Set(); let bad = 0; for (let n = 0; n < 80; n++) for (const k of ['country', 'wgoods', 'wall', 'flag']) for (const q of __cz.makeQuiz(k).qs) { if (q.t === 'wgood') seen.add(q.id); if (new Set(q.choices).size !== 3 || !q.choices.includes(q.id) || q.choices.includes('ATA') || (q.t === 'flag' && !C.has(q.id)) || ((q.t === 'name' || q.t === 'find') && !__cz.feat.w[q.id]) || (q.t === 'wgood' && (!ART[q.good.art] || q.choices.some(x => x !== q.id && __cz.sameItem(x, q.id))))) bad++; } return { bad, n: seen.size, all: __cz.hardIds().length }; });
+      ok(!r.bad && r.all >= 200 && r.n > 150, `むずかしい：せかいの くに ぜんぶ から（${r.n} / ${r.all}）`); }
+    for (const k of ['country', 'wgoods', 'wall']) { await p.click(`[data-act=czStart][data-arg=${k}]`); for (let i = 0; i < 12 && await p.evaluate(() => !!__cz.st.quiz); i++) { await p.evaluate(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); } await p.click('[data-act=czMenu]'); }
+    ok(await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('moko-chizu-v1')); return v.wlv === 'hard' && Object.keys(v.w).some(id => !COUNTRIES.some(c => c.id === id)); }), 'むずかしい：さいごまで とける・えらんだ ことを おぼえて いる');
+    await p.click('[data-act=czWlv][data-arg=easy]'); await p.click('[data-act=czLook][data-arg=all]'); await p.waitForTimeout(300);
     // ちきゅうぎ：きりかえ → まわす → くにを タップ → ひらいた ちず に もどる
     await p.click('[data-act=czGlobe]'); await p.waitForTimeout(800);
     { const g0 = await p.evaluate(() => ({ on: __cz.globe.on, vis: !document.getElementById('globe').hidden, lam: __cz.globe.state.lam }));
