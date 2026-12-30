@@ -542,7 +542,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
     const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
     await p.goto(B + 'index.html'); await p.waitForTimeout(1600);
-    await p.evaluate(() => { closePop(); S.points = 150; S.settings.goalPts = 0; S.settings.goalAll = 0; S.owned.push('c_hamster', 'c_cat', 'u_bed', 'w_dots'); save(); render(); });
+    await p.evaluate(() => { closePop(); petShown = true; S.points = 150; S.settings.goalPts = 0; S.settings.goalAll = 0; S.owned.push('c_hamster', 'c_cat', 'u_bed', 'w_dots'); save(); render(); });
     const owned0 = await p.evaluate(() => [...S.owned].sort().join());
     ok(await p.isVisible('.room .todoor'), 'おへやに「まちへ」の ドア');
     await p.click('.room .todoor'); await p.waitForSelector('body[data-ready="1"]', { timeout: 10000 });
