@@ -1149,6 +1149,20 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
       await p.evaluate(() => __cz.globe.focus(10, 51, 2)); await p.waitForTimeout(800); await p.mouse.click(r.x, r.y); await p.waitForTimeout(300);
       const nm = await p.evaluate(() => (document.querySelector('#ov:not(.hide) .nm') || {}).textContent || ''); await p.evaluate(() => closePop());
       ok(g0.on && g0.vis && lam1 !== g0.lam && nm === 'ドイツ', 'ちきゅうぎ：ゆびで まわる・くにを タップ で なまえ（ドイツ） ' + JSON.stringify({ g0, lam1, nm })); }
+    { // つかんだ ばしょ が ゆび に ついて くる・はなすと その むき に すべる・とめて はなすと すべらない
+      const res = []; const box = await p.evaluate(() => { const b = document.getElementById('globe').getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height, r: Math.min(b.width, b.height) * .44 }; });
+      const cx = box.x + box.w / 2, cy = box.y + box.h / 2, st = () => p.evaluate(() => [__cz.globe.state.lam, __cz.globe.state.phi]);
+      for (const [la, z, fx, fy, tx, ty] of [[0, 1, -.3, 0, .4, 0], [45, 1, .2, .3, -.4, .1], [-50, 1, .1, -.4, .5, -.1], [35, 3, -.2, -.2, .5, .4]]) {
+        await p.evaluate(([la, z]) => __cz.globe.focus(100, la, z), [la, z]); await p.waitForTimeout(750);
+        const x0 = cx + fx * box.r, y0 = cy + fy * box.r, x1 = cx + tx * box.r, y1 = cy + ty * box.r; await p.mouse.move(x0, y0); await p.mouse.down(); await p.mouse.move(x0 + 9, y0); await p.waitForTimeout(40);
+        const q = await p.evaluate(([x, y]) => __cz.globe.unproj(x, y), [x0 + 9 - box.x, y0 - box.y]); await p.mouse.move(x1, y1, { steps: 12 }); await p.waitForTimeout(150);
+        const e = await p.evaluate(([q]) => __cz.globe.proj(q[0] * 180 / Math.PI, q[1] * 180 / Math.PI), [q]); res.push(Math.round(Math.hypot(e[0] + box.x - x1, e[1] + box.y - y1) * 10) / 10);
+        const a = await st(); await p.mouse.up(); await p.waitForTimeout(200); const b = await st(); if (a.join() !== b.join()) res.push('すべった');
+      }
+      ok(res.length === 4 && res.every(d => d < 2), 'ちきゅうぎ：つかんだ ばしょ が ゆび に ついて くる・とめて はなすと すべらない（ずれ px） ' + res);
+      await p.evaluate(() => __cz.globe.focus(100, 0, 1)); await p.waitForTimeout(750); await p.mouse.move(cx - 60, cy - 40); await p.mouse.down(); await p.mouse.move(cx + 40, cy + 30, { steps: 8 }); await p.mouse.up();
+      const s = [await st()]; for (let i = 0; i < 3; i++) { await p.waitForTimeout(i ? 900 : 200); s.push(await st()); }
+      ok(s[1][0] < s[0][0] && s[1][1] > s[0][1] && s[2][0] <= s[1][0] && Math.abs(s[3][0] - s[2][0]) < .05, 'ちきゅうぎ：はなすと ななめ にも すべって とまる ' + s.map(x => x.map(v => v.toFixed(2))).join(' / ')); }
     { await p.evaluate(() => __cz.globe.focus(20, -75, 1)); await p.waitForTimeout(800); const ata = await p.evaluate(() => __cz.globe.state.paths.some(x => x[0].id === 'ATA'));
       await p.evaluate(() => __cz.globe.focus(103.82, 1.35, 9)); await p.waitForTimeout(800);
       const r = await p.evaluate(() => { const b = document.getElementById('globe').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
