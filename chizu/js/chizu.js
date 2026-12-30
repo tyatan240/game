@@ -428,6 +428,8 @@
     return qs;
   }
   // せかい：ばしょ（wplace）・こっき（wflag）・めいぶつ（wgoods）
+  // おなじ ゆうめいな ものが ある くには いっしょに えらばせない（こたえが 2つに なる）
+  const sameItem = (a, b) => placeItems(a).some(x => placeItems(b).some(y => x[0] === y[0] || x[1] === y[1]));
   function makeCTW(tid, lv) {
     const n = TLV[lv].n, ids = COUNTRIES.map(c => c.id), qs = [];
     pick(ids, n).forEach((id, i) => {
@@ -435,8 +437,8 @@
       const t = tid === 'wplace' ? (lv === 0 ? 'name' : lv === 1 ? (i % 2 ? 'find' : 'name') : 'find')
         : tid === 'wflag' ? (lv === 0 ? 'flag' : lv === 1 ? (i % 2 ? 'flagpick' : 'flag') : (i % 2 ? 'flagpick' : 'flagfind'))
         : (lv === 0 ? 'wgood' : lv === 1 ? (i % 2 ? 'goodpick' : 'good') : (i % 2 ? 'goodpick' : 'goodfind'));
-      const q = { t, id, full: !['name', 'flagpick', 'goodpick'].includes(t), choices: shuffle([id, ...pick(ids.filter(x => x !== id), nc - 1)]) };
-      if (t === 'good' || t === 'goodfind') { const it = pick(placeItems(id), 1)[0]; q.good = { art: it[0], name: it[1], q: `「${it[1]}」で ゆうめいな くには？` }; }
+      const q = { t, id, full: !['name', 'flagpick', 'goodpick'].includes(t), choices: shuffle([id, ...pick(ids.filter(x => x !== id && (tid !== 'wgoods' || !sameItem(x, id))), nc - 1)]) };
+      if (t === 'good' || t === 'goodfind') { const l = placeItems(id), only = t === 'goodfind' ? l.filter(x => !Object.keys(WORLD_INFO).some(k => k !== id && placeItems(k).some(y => y[1] === x[1]))) : l, it = pick(only.length ? only : l, 1)[0]; q.good = { art: it[0], name: it[1], q: `「${it[1]}」で ゆうめいな くには？` }; }
       if (t === 'goodpick') { q.items = {}; for (const k of q.choices) q.items[k] = k === id ? pick(placeItems(k), 1)[0] : placeItems(k)[0]; }
       qs.push(q);
     });

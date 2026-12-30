@@ -1140,6 +1140,10 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     const nEu = await p.locator('#labels text').count(); await p.click('#zoomBtns [data-z=in]'); const nEu2 = await p.locator('#labels text').count();
     ok(nFull > 3 && nEu > nFull && nEu2 >= nEu && await p.evaluate(() => [...document.querySelectorAll('#labels text')].some(t => t.textContent === 'ドイツ')), `せかいの ちずを みる：かくだいすると くにの なまえが ふえる（${nFull}→${nEu}→${nEu2}）`);
     ok(await p.evaluate(() => Object.values(WORLD_INFO).flat().every(a => ART[a[0]]) && Object.keys(WORLD_INFO).length >= 50), 'ゆうめいな ものの え（50かこく いじょう）');
+    { const few = await p.evaluate(() => { const C = new Set(COUNTRIES.map(c => c.id)); return [...MAP_WORLD.list, ...MAP_EXTRA].filter(o => WORLD_NAME[o.id] && new Set([...(WORLD_INFO[o.id] || []), ...(C.has(o.id) ? [COUNTRIES.find(c => c.id === o.id)].map(c => [c.art, c.good]) : [])].map(a => a[1])).size < 2).map(o => o.id); });
+      ok(!few.length, 'なまえの でる くには ぜんぶ ゆうめいな もの 2つ いじょう' + few.join()); }
+    ok(await p.evaluate(() => [...MAP_WORLD.list, ...MAP_EXTRA].every(o => !WORLD_CONT2[o.id] || WORLD_CONT2[o.id] === o.c)), 'たした くにの たいりくが ちずと おなじ');
+    ok(await p.evaluate(() => { const it = id => [...COUNTRIES.filter(c => c.id === id).map(c => [c.art, c.good]), ...(WORLD_INFO[id] || [])]; for (let n = 0; n < 40; n++) for (const lv of [1, 2]) for (const q of __cz.makeCTW('wgoods', lv)) for (const k of q.choices) if (k !== q.id && it(k).some(a => it(q.id).some(b => a[1] === b[1] || a[0] === b[0]))) return false; return true; }), 'めいぶつテスト：おなじ ものが ある くにを いっしょに ださない');
     // ちきゅうぎ：きりかえ → まわす → くにを タップ → ひらいた ちず に もどる
     await p.click('[data-act=czGlobe]'); await p.waitForTimeout(800);
     { const g0 = await p.evaluate(() => ({ on: __cz.globe.on, vis: !document.getElementById('globe').hidden, lam: __cz.globe.state.lam }));
