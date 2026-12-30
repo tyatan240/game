@@ -1111,12 +1111,15 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => __cz.P.steps.j1 && __cz.P.steps.j1.passed && __cz.P.stamps.includes('j1')), 'けんの テスト ごうかく → スタンプ');
     await p.click('.pop [data-act=czLearn]'); await p.click('[data-act=czMenu]');
     await p.click('[data-act=czLook][data-arg=all]'); await p.waitForTimeout(100);
-    ok(await p.locator('#labels text').count() === 47, 'ちずを みる：47の なまえ（クイズ なしで）');
+    const nJ = await p.evaluate(() => { const b = [...document.querySelectorAll('#labels text')].map(t => t.getBoundingClientRect()); return { n: b.length, hit: b.some((x, i) => b.some((y, j) => j > i && x.left + 3 < y.right && y.left + 3 < x.right && x.top + 5 < y.bottom && y.top + 5 < x.bottom)) }; });
+    ok(nJ.n >= 15 && !nJ.hit, `ちずを みる：けんの なまえ（クイズ なしで・かさならない） ${nJ.n}`);
     { await p.waitForTimeout(600); const w0 = await p.evaluate(() => __cz.st.view[3]); await p.click('#zoomBtns [data-z=in]'); const w1 = await p.evaluate(() => __cz.st.view[3]);
       const bx = await p.locator('#map').boundingBox(); await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.wheel(0, -200); await p.waitForTimeout(100);
       const w2 = await p.evaluate(() => __cz.st.view[3]);
-      ok(w1 < w0 * .8 && w2 < w1 && await p.locator('#labels text').count() === 47, 'ちずを みる：＋ボタン・ホイールで かくだい（なまえも のこる）'); }
-    await p.click('[data-act=czLook][data-arg=g4]'); ok(await p.evaluate(() => [...document.querySelectorAll('#labels text')].some(t => t.textContent === 'おおさかふ')), 'ちほうで おおきく みる');
+      ok(w1 < w0 * .8 && w2 < w1 && await p.locator('#labels text').count() > nJ.n, 'ちずを みる：＋ボタン・ホイールで かくだい（なまえが ふえる）'); }
+    { const miss = []; for (const g of ['g1', 'g2', 'g3', 'g5', 'g6', 'g4']) { await p.click(`[data-act=czLook][data-arg=${g}]`); miss.push(...await p.evaluate(g => { const l = new Set([...document.querySelectorAll('#labels text')].map(t => t.dataset.id)); return JP_GROUPS.find(x => x.id === g).prefs.filter(i => !l.has(i)); }, g)); }
+      ok(!miss.length, 'ちほうで みると けんの なまえが ぜんぶ でる ' + miss); }
+    ok(await p.evaluate(() => [...document.querySelectorAll('#labels text')].some(t => t.textContent === 'おおさかふ')), 'ちほうで おおきく みる');
     ok(await p.evaluate(() => PREFS.every(x => (PREF_INFO[x.id] || []).length && PREF_INFO[x.id].every(a => ART[a[0]]))), 'ぜんぶの けんに めいぶつ・ばしょの え');
     await p.locator('#map path[data-id="JP-34"]').dispatchEvent('click');
     ok(await p.evaluate(() => document.querySelectorAll('.info .goods svg').length >= 4 && /げんばく ドーム/.test(document.querySelector('.info').textContent) && /いつくしま/.test(document.querySelector('.info').textContent)), 'けんを タップ → めいぶつ・ゆうめいな ばしょ');
@@ -2702,6 +2705,14 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => !/🏆/.test([...document.querySelectorAll('[data-act=czStart]')].map(b => b.textContent).join(''))), 'まえの クイズには 🏆 を つけない');
     await p.click('#cnav [data-arg=tests]'); await p.waitForTimeout(100);
     ok(await p.evaluate(() => document.querySelector('#cnav [data-arg=tests]').classList.contains('on') && !!document.querySelector('#cnav a[href="../index.html"]')), 'したの タブ（べんきょう・テスト・おうち）で テストへ');
+    await p.evaluate(() => document.querySelector('#worldTabs [data-world=jp]').click()); await p.click('#cnav [data-arg=study]'); await p.waitForTimeout(100);
+    { const n = () => p.evaluate(() => ({ n: document.querySelectorAll('#labels text').length, look: __cz.st.look, w: __cz.st.world, g: !!(__cz.globe && __cz.globe.on), tab: document.querySelector('#cnav .on').dataset.arg }));
+      const a = await n(); await p.click('#zoomBtns [data-z=in]'); await p.waitForTimeout(150); const a2 = await n();
+      await p.click('#cnav [data-arg=look]'); await p.waitForTimeout(200); const b = await n(); await p.click('#worldTabs [data-world=w]'); await p.waitForTimeout(300); const c = await n();
+      await p.click('#cnav [data-arg=study]'); await p.waitForTimeout(200); const d = await n(); await p.click('[data-act=czStart][data-arg=country]'); await p.waitForTimeout(400); const e = await n();
+      await p.click('[data-act=czQuit]'); await p.click('[data-act=czLearn]'); await p.waitForTimeout(400); const f = await n(); await p.click('#cnav [data-arg=study]');
+      ok(a.n >= 15 && a2.n > a.n && d.n > 3 && !e.n && !f.n, 'メニューの ちず にも なまえ（クイズ・おぼえよう では きえる） ' + [a.n, a2.n, d.n, e.n, f.n]);
+      ok(b.look === 'all' && b.n === a.n && !b.g && b.tab === 'look' && c.look === 'all' && c.w === 'w' && c.g && !d.g && !e.g && d.tab === 'study', 'したの タブ「ちずを みる」：にほん → せかいは ちきゅうぎ・クイズは ひらいた ちず の まま ' + JSON.stringify([b, c, d, e])); }
     await p.click('#cnav [data-arg=study]'); await p.waitForTimeout(100);
     ok(await p.evaluate(() => !!document.querySelector('[data-act=czTests]') && document.querySelector('#cnav [data-arg=study]').classList.contains('on')), 'べんきょう タブで メニューに もどる');
     await p.click('[data-act=czTests]'); await p.waitForTimeout(100);
