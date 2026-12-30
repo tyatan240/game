@@ -238,7 +238,7 @@ function homePickPop(tab) {
     <div class="hlist">${body}</div><p class="muted">まちの そとの けしきが かわるよ</p><div class="btns"><button class="big gray" data-act="close">やめる</button></div>`);
 }
 // くにの たいりく（ちずの へやの ちずデータ MAP_WORLD は よまない ので、ゆうめいな もの が ある くにだけ かく）
-const WORLD_CONT = { MNG: 'as', NPL: 'as', TUR: 'as', IRN: 'as', ARE: 'as', KHM: 'as', MYS: 'as', IDN: 'as', VNM: 'as', TWN: 'as', LKA: 'as', ESP: 'eu', CHE: 'eu', AUT: 'eu', GRC: 'eu', NOR: 'eu', DNK: 'eu', BEL: 'eu', UKR: 'eu', ISL: 'eu', IRL: 'eu', TZA: 'af', MDG: 'af', GHA: 'af', ETH: 'af', ZAF: 'af', ARG: 'sa', CHL: 'sa' };
+const WORLD_CONT = { MNG: 'as', NPL: 'as', TUR: 'as', IRN: 'as', ARE: 'as', KHM: 'as', MYS: 'as', IDN: 'as', VNM: 'as', TWN: 'as', LKA: 'as', ESP: 'eu', CHE: 'eu', AUT: 'eu', GRC: 'eu', NOR: 'eu', DNK: 'eu', BEL: 'eu', UKR: 'eu', ISL: 'eu', IRL: 'eu', TZA: 'af', MDG: 'af', GHA: 'af', ETH: 'af', ZAF: 'af', ARG: 'sa', CHL: 'sa', ...(window.WORLD_CONT2 || {}) };
 const chizuDB = () => new Promise((ok, ng) => { try { const q = indexedDB.open('moko-chizu', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => ok(q.result); q.onerror = () => ng(q.error); } catch (e) { ng(e); } });
 async function setHomeTown(id) {
   if (!canLive(id)) return;
