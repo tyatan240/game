@@ -90,6 +90,7 @@ localStorage と IndexedDB（`moko-dungeon`/`kv`）。形は `dungeon/README.md`
 `{ fruit:{lv,best,plays,run}, grid:{…}, pair:{lv,best,plays,run,kinds:['same'|'num'|'kana'|'en'|'add']}, day:{d,pts} }`。`defKioku()`／`merge()` で 補う（しらない こうもくは のこす）。`lv`＝いま・`best`＝さいこう（1〜10）、`run`＝つづいた せいかい（＋）・まちがい（−）、`day`＝その日に もらった ⭐。設定は `settings.kiokuSpeed`（1.5／1／0.8）・`settings.kanji`（よみものの かんじ：auto／kana／ruby／plain）・`kiokuDaily`（1日の ⭐の じょうげん。30、0 は なし）
 
 ## こどもごとに あそぶ（2026-12。docs/kids-profiles-spec.md）
+- `moko-kid-use`（localStorage だけ）：`{t: さいごに さわった じかん(ms), ask?: 1}`。30ぷん いじょう あいたら おうちで「だれが あそぶ？」を きく しるし。きえても こまらない（docs/kids-profiles-spec.md §15）。2026-12 追加。
 - `moko-profiles-v1`（localStorage ＋ IndexedDB `moko-house`/`kv`）：`{v, t, cur, list:[{id:'p1'|'p2', name, grade:'nencho'|'g1'|'g2', color, at}]}`。ない ＝ 1人（いままでと おなじ）。
 - 1人目（p1）は いままでの キー の まま。2人目（p2）は ぜんぶの キー の うしろ に `@p2`（`moko-math-v1@p2`、IndexedDB `moko-house`/`kv` の `moko-math-v1@p2`、学習履歴 の データベース `moko-learning-history@p2` など）。キー は core.js の `PKEY()` で つくる。
 

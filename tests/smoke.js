@@ -2930,6 +2930,38 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 
+  console.log('26b. 30ぷん いじょう あいたら「だれが あそぶ？」（docs/kids-profiles-spec.md §15）');
+  {
+    const roots = require('child_process').execSync('git ls-files "*index.html"', { cwd: ROOT }).toString().trim().split('\n');
+    ok(roots.length > 10 && roots.every(f => /common\/kiduse\.js/.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))), 'ぜんぶの へやで つかった じかんを のこす');
+    const p = await page({ width: 1180, height: 820 }), ago = m => p.evaluate(m => localStorage.setItem('moko-kid-use', JSON.stringify({ t: Date.now() - m * 60000 })), m), has = () => p.locator('#kidask').count();
+    const wake = () => p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))), flag = () => p.evaluate(() => KIDUSE.ask);
+    await p.goto(B + 'index.html'); await p.waitForTimeout(500); await ago(60); await p.reload(); await p.waitForTimeout(300);
+    ok(!(await has()) && !(await flag()), '1人の ときは きかない');
+    await p.evaluate(() => { localStorage.setItem('moko-profiles-v1', JSON.stringify({ v: 1, t: 1, cur: 'p2', list: [{ id: 'p1', name: 'はな', grade: 'g1', color: '#ff8fb1' }, { id: 'p2', name: 'さくら', grade: 'nencho', color: '#8fc8ff' }] })); });
+    await ago(10); await p.reload(); await p.waitForTimeout(300); const short = await has();
+    await ago(31); await p.reload(); await p.waitForSelector('#kidask'); await p.waitForTimeout(4500);
+    const a = await p.evaluate(() => ({ n: document.querySelectorAll('#kidask [data-act=kidpicked]').length, first: document.querySelector('#kidask button').dataset.arg, tag: document.querySelector('#kidask button i').textContent, quiet: document.querySelector('#ov').classList.contains('hide') }));
+    ok(!short && a.n === 2 && a.first === 'p2' && /つづき/.test(a.tag) && a.quiet, '10ぷん では でない・31ぷん で でる（まえの こ が さき・ほかの おしらせは まだ） ' + JSON.stringify([short, a]));
+    await p.click('#kidask [data-arg=p2]'); await p.waitForTimeout(2000);
+    ok(!(await has()) && !(await flag()) && await p.evaluate(() => PCUR === 'p2' && !document.querySelector('#ov').classList.contains('hide')), 'まえの こ → そのまま つづく・おしらせ が でる');
+    // うらに まわって もどった とき・ちがう こ を えらぶ
+    await ago(5); await wake(); const w5 = await has(); await ago(45); await wake(); await p.waitForTimeout(600); const w45 = await has();
+    await p.click('#kidask [data-arg=p1]'); await p.waitForTimeout(1200);
+    ok(!w5 && w45 === 1 && !(await has()) && await p.evaluate(() => PCUR === 'p1'), 'ひらいた まま もどった とき も 30ぷん で・ちがう こ に きりかえ（もう きかない）');
+    // へやの とちゅうでは きかない → おうちに もどったら きく
+    for (const u of ['sansu/index.html', 'abc/index.html']) {
+      await p.goto(B + u); await p.waitForTimeout(700); await ago(40); await wake(); const inRoom = await has(), f = await flag();
+      await p.goto(B + 'index.html'); await p.waitForSelector('#kidask', { timeout: 3000 }).catch(() => { }); const back = await has(); await p.waitForTimeout(500); if (back) await p.click('#kidask [data-arg=p1]');
+      await p.goto(B + u); await p.waitForTimeout(300); await p.goto(B + 'index.html'); await p.waitForTimeout(400);
+      ok(!inRoom && f && back === 1 && !(await has()), `${u}：とちゅうでは きかない → おうちで きく・すぐ もどった だけ では きかない`);
+    }
+    // あそんで いる あいだ（さわって いる）は のびる
+    await p.goto(B + 'abc/index.html'); await p.waitForTimeout(500); await ago(29); await p.evaluate(() => KIDUSE.touch(true)); await p.goto(B + 'index.html'); await p.waitForTimeout(400);
+    ok(!(await has()), 'ながく あそんで もどって も きかない');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
   console.log('27. はじめての おべんきょう（ねんちょう・★1〜★3・めいろ ゆびで たどる。docs/kids-profiles-spec.md §7・§9）');
   {
     const ctx = await browser.newContext({ viewport: { width: 820, height: 1100 } });
