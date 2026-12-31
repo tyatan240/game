@@ -920,7 +920,7 @@
       <div class="kz-two">${[a, b].map(c => `<div class="czp">${kzPic(c)}<b>${KZ_CH[c].n}</b></div>`).join('<span class="kz-and">と</span>')}</div>
       <button class="sayb wide2" data-act="kzWith" data-arg="${a}|${b}">🤝 ふたりを かえる</button>
       ${ts.can ? `<div class="menu">${row(a)}${row(b)}<button class="wide" data-act="czKzGo">✈️ どこかへ りょこう <small>ルーレットで きめる</small></button></div>
-      <p class="tip">${ts.free ? 'きょう 1かいめ は そのまま いけるよ' : `🎫 りょこうけん を 1まい つかうよ（いま ${ts.t}まい）`}　${left ? `かつと なかよし ＋${KZ_PTS.trip}・まけても ＋${KZ_LOSE_PTS}` : 'この ふたり の なかよし度 は きょうは もう もらったよ'}</p>`
+      <p class="tip">🎫 りょこうけん を 1まい つかうよ（いま ${ts.t}まい）　${left ? `かつと なかよし ＋${KZ_PTS.trip}・まけても ＋${KZ_LOSE_PTS}` : 'この ふたり の なかよし度 は きょうは もう もらったよ'}</p>`
         : `<p class="tip"><b>${ts.why === 'day' ? '✈️ なかまとの りょこうは きょうは 2かい いったよ。また あした！' : `🎫 りょこうけん が ないよ。<br>✏️ なかまと いっしょに しゅくだい を すると 1まい もらえるよ`}</b></p><p class="tip">ひとりで いく りょこう・ひっこし は 「もどる」から できるよ</p>`}`;
   }
   window.kzTripOpen = kzTripMenu;

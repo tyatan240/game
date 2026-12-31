@@ -821,13 +821,15 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await T(() => kzN('mob_tanuki', 'mob_frog') === 5 && S.kizuna.open.mob_tanuki.tre === 1) && /ぶたいだ/.test(await p.textContent('#ov')), 'きを うえる → かなう・ふたりの ことば');
     await T(() => { closePop(); }); await p.click('#bQuests').catch(() => T(() => ACT.tquests())); ok(await p.isVisible('#ov [data-act=kzReq]'), '「おねがい」から ふたりの おねがいへ');
     // りょこう
-    await T(() => { closePop(); kzWith('mob_pig', 'mob_chick'); }); await p.click('#ov [data-act=kzTrip]'); await p.waitForFunction(() => /chizu/.test(location.pathname) && window.__cz); await p.waitForSelector('[data-act=czKzGo]');
+    await T(() => { S.kizuna.tkt = { t: 0, day: '', n: 0 }; closePop(); kzWith('mob_pig', 'mob_chick'); });
+    ok(await T(() => !kzTripState().can && !kzTripUse() && S.kizuna.tkt.n === 0) && !(await p.locator('#ov [data-act=kzTrip]').count()) && /りょこうけん を もらおう/.test(await p.textContent('#ov')), 'なかまとの りょこうは きょう 1かいめ でも りょこうけん が いる');
+    await T(() => { S.kizuna.tkt.t = 1; save(); kzWith('mob_pig', 'mob_chick'); }); await p.click('#ov [data-act=kzTrip]'); await p.waitForFunction(() => /chizu/.test(location.pathname) && window.__cz); await p.waitForSelector('[data-act=czKzGo]');
     ok(await p.locator('[data-act=czKzGo]').count() === 3 && /ヒント：さつまいも/.test(await p.textContent('#side')), 'ちずの へや：ふたりの ふるさと（ヒント）と どこか');
     ok(await T(() => KZ_CHARS.filter(c => c.home && c.home.at).every(c => { const b = __cz.newBoard('trip', c.home.at); return b.N >= 10 && __cz.destPool().includes(c.home.at); })), 'ふるさとは ぜんぶ すごろくで いける');
     const race = async win => { for (let k = 0; k < 90 && !(await p.isVisible('.pop')); k++) { if (await T(() => !!__cz.st.quiz)) { await T(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); continue; } await T(win => { const t = __cz.st.trip; if (!t || t.busy) return; if (win) { t.roboRest = 9; t.me = Math.max(t.me, t.N - 1); } else { t.meRest = 1; t.robo = t.N - 1; } const b = document.getElementById('rollBtn'); if (b && !b.disabled) __cz.roll(); }, win); await p.waitForTimeout(150); } };
     await p.click('[data-act=czKzGo][data-arg=JP-46]'); await p.click('[data-act=czBoard]'); await p.waitForTimeout(150);
     ok(await T(() => __cz.st.trip.with.join() === 'mob_pig,mob_chick' && JSON.parse(localStorage.getItem('moko-chizu-v1')).trip.with.length === 2) && /ブブと ピヨ/.test(await p.textContent('.race')), 'すごろくの コマに ふたり（とちゅうで やめても のこる）');
-    await race(false); ok(await T(() => kzN('mob_pig', 'mob_chick') === 1 && !(S.kizuna.open.mob_pig || {}).home && S.kizuna.tkt.n === 1) && /さきを こされた/.test(await p.textContent('.pop')), 'まけ：＋1・ふるさとは まだ（きょう 1かいめ は けん なし）');
+    await race(false); ok(await T(() => kzN('mob_pig', 'mob_chick') === 1 && !(S.kizuna.open.mob_pig || {}).home && S.kizuna.tkt.n === 1 && S.kizuna.tkt.t === 0) && /さきを こされた/.test(await p.textContent('.pop')), 'まけ：＋1・ふるさとは まだ（1かいめ から けん を 1まい つかう）');
     await T(() => { S.kizuna.tkt.t = 0; }); await p.click('.pop [data-act=czBoard]'); await p.waitForTimeout(150);
     ok(await T(() => !__cz.st.trip && S.kizuna.tkt.n === 1) && /りょこうけん が ないよ/.test(await p.textContent('#side')), '2かいめ は りょこうけん が ないと いけない（しゅくだい で もらえる）');
     await T(() => { S.kizuna.tkt.t = 1; ACT.czBoard('trip|JP-46'); }); await p.waitForTimeout(150); ok(await T(() => !!__cz.st.trip && S.kizuna.tkt.t === 0 && S.kizuna.tkt.n === 2), 'りょこうけん を 1まい つかって 2かいめ');
@@ -917,7 +919,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await T(() => { const r = __town.people.list.find(q => q.id === 'mob_robo'); r.x = 21; r.y = 19; r.state = 'idle'; r.wait = 9; for (const q of __town.people.list) if (q !== r) { q.x = 2; q.y = 2; } __town.kzMarks().length = 0; __town.tapView(21.5, 19.4); return /ド・ロボー/.test(document.querySelector('#ov').textContent); }), 'ド・ロボーを タップで おはなし');
     // まちの ハート・管理者モード
     ok(await T(() => { closePop(); delete S.kizuna.talks['myst-6']; const a = __town.kzMarks().some(m => m.t.id === 'myst-6' && m.open), n = Object.keys(S.kizuna.talks).length; __town.kzMarks(); S.settings.admin = true; delete S.kizuna.talks['myst-5']; for (const c of KZ_CHARS) delete S.kizuna.open[c.id].dream; kzTalkOpen('myst-6'); const o = !!kzT; while (kzT) kzT.q[kzT.i].ask ? kzAsk(0) : kzNext(); S.settings.admin = false; return a && o && !kzSeen('myst-6'); }), 'なぞの つづきの ハート・管理者モードで みても きろくしない');
-    await p.goto(B + 'chizu/index.html#kz=c_moko|mob_pig'); await p.waitForSelector('[data-act=czKzGo]'); ok(await p.locator('[data-act=czKzGo][data-arg=JP-31]').count() === 1, 'ちずの へや：モコの ふるさとへ');
+    await T(() => { S.kizuna.tkt = { t: 1, day: '', n: 0 }; save(); }); await p.waitForTimeout(300); await p.goto(B + 'chizu/index.html#kz=c_moko|mob_pig'); await p.waitForSelector('[data-act=czKzGo]'); ok(await p.locator('[data-act=czKzGo][data-arg=JP-31]').count() === 1, 'ちずの へや：モコの ふるさとへ');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
   }
 
