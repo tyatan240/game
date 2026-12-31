@@ -151,7 +151,8 @@
     t.textContent = text; t.dataset.id = id; $id('labels').appendChild(t); return t;
   }
   const later = (f, ms) => { const t = setTimeout(() => { st.lblT = st.lblT.filter(x => x !== t); f(); }, ms); st.lblT.push(t); };   // あとから だす ラベル（がめんを かえたら けす）
-  const clearLabels = () => { for (const t of st.lblT) clearTimeout(t); st.lblT = []; $id('labels').innerHTML = ''; };
+  const clearLabels = () => { for (const t of st.lblT) clearTimeout(t); st.lblT = []; st.lab = false; cancelAnimationFrame(lblRaf); $id('labels').innerHTML = ''; };
+  let lblRaf = 0;
   const nameOf = id => (st.world === 'jp' ? PREF[id] : ctry(id))?.name;
   const filled = id => (P[W[st.world].fillKey][id] || 0) > 0;
   const colOf = id => st.world === 'jp' ? REGION[PREF[id].region].col : (CONT[(ctry(id) || {}).cont] || {}).col;
@@ -174,6 +175,7 @@
   const navOn = v => { for (const b of document.querySelectorAll('#cnav button')) b.classList.toggle('on', b.dataset.arg === v); };
   function home() {
     navOn('study');
+    if (st.gPrev != null) { st.globe = st.gPrev; st.gPrev = null; }   // 「ちずを みる」タブで だした ちきゅうぎ は クイズに もちこさない
     st.quiz = null; st.q = null; st.look = null; gOff(); st.meet = null; st.trip = null; st.pickHome = false; svg.classList.add('pz'); $id('zoomBtns').hidden = false; $id('worldTabs').classList.remove('lock');
     for (const b of document.querySelectorAll('#worldTabs button')) b.classList.toggle('on', b.dataset.world === st.world);
     gBtn();
@@ -218,18 +220,20 @@
         </div>
         <p class="tip">くにを タップすると なまえと ゆうめいな ものが みられるよ</p>`;
     }
+    lookLabels(st.target); st.lab = true;   // メニューの ちず にも なまえ（パネルが できて ちずの おおきさが きまって から）
   }
 
   /* ---------- ちずを みる（なまえ つき・クイズなし）---------- */
+  // したの タブ「ちずを みる」：にほん は ひらいた ちず、せかい は ちきゅうぎ で
+  function openLook() { home(); st.gPrev = !!st.globe; st.globe = st.world === 'w' && !!gObj(); look('all'); }
   const shortName = id => PREF[id].name.replace(/(けん|ふ|と)$/, '');
   function look(g) {
-    snd(sTap); st.look = g;
+    snd(sTap); st.look = g; navOn('look');
     if (st.world === 'w') return lookW(g);
     const grp = JP_GROUPS.find(x => x.id === g);
     setView(grp ? minSize(pad(jpBox(grp.prefs), 22), 150) : fullBox());
     gSync(); if (globe && globe.on) globe.focusBox(st.target);
     for (const [id, f] of Object.entries(feat.jp)) { f.el.setAttribute('class', 'land'); f.el.style.fill = REGION[PREF[id].region].col; }
-    lookLabels(st.target);
     svg.classList.add('pz'); $id('zoomBtns').hidden = false;
     side.innerHTML = `<div class="qhead"><span>📖 ちずを みる</span><button data-act="czQuit">もどる</button></div>
       <p class="tip" style="margin:0 0 8px">けんを タップすると めいぶつや<br>ゆうめいな ばしょが みられるよ</p>
@@ -239,6 +243,7 @@
       </div>
       <p class="tip">ゆび 2ほんで ひろげると おおきく なるよ（ゆび 1ぽんで うごかす）</p>
       <div class="legend">${REGIONS.map(r => `<span><i style="background:${r.col}"></i>${r.name}</span>`).join('')}</div>`;
+    lookLabels(st.target);
   }
   // せかい：たいりくの いろ。かくだいすると くにの なまえ
   function lookW(g) {
@@ -247,7 +252,6 @@
     gSync(); const gl = globe && globe.on ? globe : null;
     if (gl) gl.focus(c ? (c.lon[0] + c.lon[1]) / 2 : 135, c ? (c.lat[0] + c.lat[1]) / 2 : 25, c ? 1.5 : 1);
     for (const f of Object.values(feat.w)) { f.el.setAttribute('class', 'land'); f.el.style.fill = (CONT[f.o.c] || {}).col || '#d8dce0'; }
-    lookLabels(st.target);
     svg.classList.add('pz'); $id('zoomBtns').hidden = false;
     side.innerHTML = `<div class="qhead"><span>📖 せかいの ちずを みる</span><button data-act="czQuit">もどる</button></div>
       <p class="tip" style="margin:0 0 8px">くにを タップすると なまえと<br>ゆうめいな ものが みられるよ</p>
@@ -255,8 +259,9 @@
         <button class="wide${g === 'all' ? '' : ' off'}" data-act="czLook" data-arg="all">🌏 せかい ぜんぶ</button>
         ${CONTS.map(x => `<button class="${x.id === g ? 'on' : ''}" data-act="czLook" data-arg="${x.id}">${x.name}</button>`).join('')}
       </div>
-      <p class="tip">${gl ? 'ゆび 1ぽんで くるくる まわる よ。ゆび 2ほんで ひろげると くにの なまえが でるよ' : 'ゆび 2ほんで ひろげると くにの なまえが でるよ（ゆび 1ぽんで うごかす）'}</p>
+      <p class="tip">${gl ? 'ゆび 1ぽんで くるくる まわる よ。ゆび 2ほんで ひろげると くにの なまえが ふえるよ' : 'ゆび 2ほんで ひろげると くにの なまえが ふえるよ（ゆび 1ぽんで うごかす）'}</p>
       <div class="legend">${CONTS.map(r => `<span><i style="background:${r.col}"></i>${r.name}</span>`).join('')}</div>`;
+    lookLabels(st.target);
   }
 
   /* ---------- もんだいを つくる ---------- */
@@ -555,9 +560,26 @@
       }
       return;
     }
-    for (const p of PREFS) { const t = label(p.id, full || p.id === 'JP-01' ? p.name : shortName(p.id)); t.setAttribute('font-size', fs.toFixed(2)); t.style.strokeWidth = (fs / 5).toFixed(2) + 'px'; }
+    // おおきい けん から おく。かさなって よめない なまえは ださない（かくだいすると でる）
+    const area = p => { const b = feat.jp[p.id].o.box; return b[2] * b[3]; }, ord = PREFS.slice().sort((a, b) => area(b) - area(a)), h = fs * 1.02;
+    const lay = long => {
+      const put = [], out = [];
+      for (const p of ord) {
+        const o = feat.jp[p.id].o, nm = long || p.id === 'JP-01' ? p.name : shortName(p.id), w = nm.length * fs * .96;
+        for (const [dx, dy] of full ? [[0, 0], [0, -.9], [0, .9], [-1.6, 0], [1.6, 0]] : [[0, 0]]) {   // ちほうを みる とき は すこし ずらして でも だす
+          const x = o.lx + dx * fs, y = o.ly + dy * fs, q = [x - w / 2, y - h / 2, w, h];
+          if (put.some(z => q[0] < z[0] + z[2] && z[0] < q[0] + q[2] && q[1] < z[1] + z[3] && z[1] < q[1] + q[3])) continue;
+          put.push(q); out.push([p.id, nm, x, y]); break;
+        }
+      }
+      return out;
+    };
+    let L = lay(full);
+    const inV = l => new Set(l.map(e => e[0])), miss = l => { const d = inV(l); return ord.filter(p => { const o = feat.jp[p.id].o; return !d.has(p.id) && o.lx > v[0] && o.lx < v[0] + v[2] && o.ly > v[1] && o.ly < v[1] + v[3]; }).length; };
+    if (full && miss(L)) { const l2 = lay(false); if (miss(l2) < miss(L)) L = l2; }   // 「やまがたけん」が はいらない とき は みんな みじかい なまえ
+    for (const [id, nm, x, y] of L) { const t = label(id, nm); t.setAttribute('x', x.toFixed(1)); t.setAttribute('y', y.toFixed(1)); t.setAttribute('font-size', fs.toFixed(2)); t.style.strokeWidth = (fs / 5).toFixed(2) + 'px'; }
   }
-  const ptrs = new Map(); let gest = null, lblRaf = 0;
+  const ptrs = new Map(); let gest = null;
   function applyView(v) {
     const fb = fitBox(fullBox()); let [x, y, w, h] = v;
     const nw = Math.min(fb[2] * 1.15, Math.max(fb[2] * .06, w));   // ちいさすぎ・おおきすぎ に しない
@@ -565,7 +587,7 @@
     const cx = Math.min(fb[0] + fb[2], Math.max(fb[0], x + w / 2)), cy = Math.min(fb[1] + fb[3], Math.max(fb[1], y + h / 2));
     st.view = st.target = [cx - w / 2, cy - h / 2, w, h]; cancelAnimationFrame(st.anim);
     svg.setAttribute('viewBox', st.view.map(n => n.toFixed(1)).join(' '));
-    if (st.look) { cancelAnimationFrame(lblRaf); lblRaf = requestAnimationFrame(() => lookLabels(st.view)); }
+    if (st.look || st.lab) { cancelAnimationFrame(lblRaf); lblRaf = requestAnimationFrame(() => { const l = st.lab; lookLabels(st.view); st.lab = l; }); }
   }
   function gestStart() {
     const r = svg.getBoundingClientRect(), v = fitBox(st.view), pts = [...ptrs.values()];
@@ -898,7 +920,7 @@
       <div class="kz-two">${[a, b].map(c => `<div class="czp">${kzPic(c)}<b>${KZ_CH[c].n}</b></div>`).join('<span class="kz-and">と</span>')}</div>
       <button class="sayb wide2" data-act="kzWith" data-arg="${a}|${b}">🤝 ふたりを かえる</button>
       ${ts.can ? `<div class="menu">${row(a)}${row(b)}<button class="wide" data-act="czKzGo">✈️ どこかへ りょこう <small>ルーレットで きめる</small></button></div>
-      <p class="tip">${ts.free ? 'きょう 1かいめ は そのまま いけるよ' : `🎫 りょこうけん を 1まい つかうよ（いま ${ts.t}まい）`}　${left ? `かつと なかよし ＋${KZ_PTS.trip}・まけても ＋${KZ_LOSE_PTS}` : 'この ふたり の なかよし度 は きょうは もう もらったよ'}</p>`
+      <p class="tip">🎫 りょこうけん を 1まい つかうよ（いま ${ts.t}まい）　${left ? `かつと なかよし ＋${KZ_PTS.trip}・まけても ＋${KZ_LOSE_PTS}` : 'この ふたり の なかよし度 は きょうは もう もらったよ'}</p>`
         : `<p class="tip"><b>${ts.why === 'day' ? '✈️ なかまとの りょこうは きょうは 2かい いったよ。また あした！' : `🎫 りょこうけん が ないよ。<br>✏️ なかまと いっしょに しゅくだい を すると 1まい もらえるよ`}</b></p><p class="tip">ひとりで いく りょこう・ひっこし は 「もどる」から できるよ</p>`}`;
   }
   window.kzTripOpen = kzTripMenu;
@@ -1222,7 +1244,7 @@
     czLook: g => look(g),
     czGlobe: () => {
       if (!st.look && !st.quiz) { st.globe = !!gObj(); return look('all'); }   // メニュー から：「ちずを みる」を ちきゅうぎ で
-      snd(sTap); st.globe = !st.globe; if (st.globe && !gObj()) st.globe = false; if (st.look) return look(st.look); gSync(); if (globe && globe.on && st.q) globe.focusBox(qView(st.q));
+      snd(sTap); st.gPrev = null; st.globe = !st.globe; if (st.globe && !gObj()) st.globe = false; if (st.look) return look(st.look); gSync(); if (globe && globe.on && st.q) globe.focusBox(qView(st.q));
     },
     czAns: (k, b) => answer(k, b),
     czNext: () => next(),
@@ -1234,7 +1256,7 @@
       closePop(); if (st.trip && st.trip.busy) return;
       if (st.trip) { P.trip = st.trip; saveP(); }
       try { if (st.quiz && typeof LH !== 'undefined') LH.endSession(); } catch (e) { }
-      if (v === 'tests') testMenu(); else { snd(sTap); home(); }
+      if (v === 'tests') testMenu(); else if (v === 'look') openLook(); else { snd(sTap); home(); }
     },
     czCtQuit: () => { closePop(); ctStop(); testMenu(); },
     ctready: a => { const [key, p] = String(a).split('|'); ctReadyPop(key, p === 'p'); },
@@ -1263,9 +1285,9 @@
   });
   $id('worldTabs').addEventListener('click', e => {
     const b = e.target.closest('[data-world]'); if (!b || st.quiz || b.dataset.world === st.world) return;
-    snd(sTap); st.world = b.dataset.world; home();
+    snd(sTap); const lk = st.look; st.world = b.dataset.world; lk ? openLook() : home();
   });
-  window.addEventListener('resize', () => { if (st.target) setView(st.target, true); if (st.look) lookLabels(st.view); });
+  window.addEventListener('resize', () => { if (st.target) setView(st.target, true); const l = st.lab; if (st.look || l) { lookLabels(st.view); st.lab = l; } });
 
   if (/[?&#]w(orld)?=w\b/.test(location.href)) st.world = 'w';
   if (typeof S !== 'undefined' && $id('pts')) $id('pts').textContent = S.points;

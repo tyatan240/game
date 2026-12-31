@@ -3,7 +3,7 @@ html,body{margin:0;height:100%;background:#eef7ff;-webkit-user-select:none;user-
 body{display:flex;flex-direction:column}
 #cz{display:flex;flex-direction:column;flex:1;min-height:0;padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 8px) 8px calc(env(safe-area-inset-left) + 8px);box-sizing:border-box}
 /* したの タブ（さんすう・こくごと おなじ） */
-nav.cnav{flex:none;grid-template-columns:repeat(3,1fr);border-top-color:#c4dcf0}
+nav.cnav{flex:none;grid-template-columns:repeat(4,1fr);border-top-color:#c4dcf0}
 nav.cnav a{text-decoration:none;padding:8px 0 10px;font-weight:800;font-size:12px;color:#b89a9a;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav.cnav a span{font-size:24px}
 nav.cnav button.on{color:#3a7ac8}

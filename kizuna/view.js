@@ -90,9 +90,9 @@ function kzWithDraw() {
   const nw = !nwN ? `<div class="kz-do off"><i>📰</i><b>しんぶん</b><small>また あした！</small></div>` : `<button class="kz-do ${kzW.news ? 'hot' : ''}" data-act="kzNews"><i>📰</i><b>しんぶん <em>＋${KZ_PTS.news}</em></b><small>${read ? 'きょうの ぶんを ふたりで よむ' : 'きょうの しんぶんを よみに いく'}</small></button>`;
   const cw = kzCanWrite(), tp = kzLeft(a, b, 'trip');
   const ts = kzTripState(), tkt = `🎫 ${ts.t}まい`;
-  // なかまとの りょこう：1日 2かい まで（2かいめ は りょこうけん。しゅくだい で もらえる）
+  // なかまとの りょこう：1日 2かい まで（1かい に りょこうけん 1まい。しゅくだい で もらえる）
   const trip = !ts.can ? `<div class="kz-do off"><i>✈️</i><b>りょこう</b><small>${ts.why === 'day' ? 'きょうは 2かい いったよ。また あした！' : `✏️ しゅくだい で りょこうけん を もらおう（${tkt}）`}</small></div>`
-    : `<button class="kz-do" data-act="kzTrip" data-arg="${a}|${b}"><i>✈️</i><b>りょこう${tp ? ` <em>＋${KZ_PTS.trip}</em>` : ''}</b><small>${ts.free ? 'きょう 1かいめ は そのまま いけるよ' : `りょこうけん を 1まい つかう（${tkt}）`}</small></button>`;
+    : `<button class="kz-do" data-act="kzTrip" data-arg="${a}|${b}"><i>✈️</i><b>りょこう${tp ? ` <em>＋${KZ_PTS.trip}</em>` : ''}</b><small>りょこうけん を 1まい つかう（${tkt}）</small></button>`;
   const let_ = cw ? `<button class="kz-do" data-act="kzLetter" data-arg="${a}|${b}"><i>✉️</i><b>てがみ <em>＋${KZ_PTS.letter}</em></b><small>へんじは あした とどくよ</small></button>` : '<div class="kz-do off"><i>✉️</i><b>てがみ</b><small>また あした！</small></div>';
   showPop(`${kzTabs('with')}${kzMailBtn()}<div class="kz-two">${slotBtn('a')}<span class="kz-and">と</span>${slotBtn('b')}</div>${kzMeter(n)}
     <div class="kz-pick">${kzMine().map(id => `<button class="${id === a || id === b ? 'on' : ''}" data-act="kzPick" data-arg="${id}">${kzPic(id)}<b>${KZ_CH[id].n}</b></button>`).join('')}</div>

@@ -821,13 +821,15 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await T(() => kzN('mob_tanuki', 'mob_frog') === 5 && S.kizuna.open.mob_tanuki.tre === 1) && /ぶたいだ/.test(await p.textContent('#ov')), 'きを うえる → かなう・ふたりの ことば');
     await T(() => { closePop(); }); await p.click('#bQuests').catch(() => T(() => ACT.tquests())); ok(await p.isVisible('#ov [data-act=kzReq]'), '「おねがい」から ふたりの おねがいへ');
     // りょこう
-    await T(() => { closePop(); kzWith('mob_pig', 'mob_chick'); }); await p.click('#ov [data-act=kzTrip]'); await p.waitForFunction(() => /chizu/.test(location.pathname) && window.__cz); await p.waitForSelector('[data-act=czKzGo]');
+    await T(() => { S.kizuna.tkt = { t: 0, day: '', n: 0 }; closePop(); kzWith('mob_pig', 'mob_chick'); });
+    ok(await T(() => !kzTripState().can && !kzTripUse() && S.kizuna.tkt.n === 0) && !(await p.locator('#ov [data-act=kzTrip]').count()) && /りょこうけん を もらおう/.test(await p.textContent('#ov')), 'なかまとの りょこうは きょう 1かいめ でも りょこうけん が いる');
+    await T(() => { S.kizuna.tkt.t = 1; save(); kzWith('mob_pig', 'mob_chick'); }); await p.click('#ov [data-act=kzTrip]'); await p.waitForFunction(() => /chizu/.test(location.pathname) && window.__cz); await p.waitForSelector('[data-act=czKzGo]');
     ok(await p.locator('[data-act=czKzGo]').count() === 3 && /ヒント：さつまいも/.test(await p.textContent('#side')), 'ちずの へや：ふたりの ふるさと（ヒント）と どこか');
     ok(await T(() => KZ_CHARS.filter(c => c.home && c.home.at).every(c => { const b = __cz.newBoard('trip', c.home.at); return b.N >= 10 && __cz.destPool().includes(c.home.at); })), 'ふるさとは ぜんぶ すごろくで いける');
     const race = async win => { for (let k = 0; k < 90 && !(await p.isVisible('.pop')); k++) { if (await T(() => !!__cz.st.quiz)) { await T(() => __cz.answer(__cz.st.q.id)); await p.click('[data-act=czNext]'); continue; } await T(win => { const t = __cz.st.trip; if (!t || t.busy) return; if (win) { t.roboRest = 9; t.me = Math.max(t.me, t.N - 1); } else { t.meRest = 1; t.robo = t.N - 1; } const b = document.getElementById('rollBtn'); if (b && !b.disabled) __cz.roll(); }, win); await p.waitForTimeout(150); } };
     await p.click('[data-act=czKzGo][data-arg=JP-46]'); await p.click('[data-act=czBoard]'); await p.waitForTimeout(150);
     ok(await T(() => __cz.st.trip.with.join() === 'mob_pig,mob_chick' && JSON.parse(localStorage.getItem('moko-chizu-v1')).trip.with.length === 2) && /ブブと ピヨ/.test(await p.textContent('.race')), 'すごろくの コマに ふたり（とちゅうで やめても のこる）');
-    await race(false); ok(await T(() => kzN('mob_pig', 'mob_chick') === 1 && !(S.kizuna.open.mob_pig || {}).home && S.kizuna.tkt.n === 1) && /さきを こされた/.test(await p.textContent('.pop')), 'まけ：＋1・ふるさとは まだ（きょう 1かいめ は けん なし）');
+    await race(false); ok(await T(() => kzN('mob_pig', 'mob_chick') === 1 && !(S.kizuna.open.mob_pig || {}).home && S.kizuna.tkt.n === 1 && S.kizuna.tkt.t === 0) && /さきを こされた/.test(await p.textContent('.pop')), 'まけ：＋1・ふるさとは まだ（1かいめ から けん を 1まい つかう）');
     await T(() => { S.kizuna.tkt.t = 0; }); await p.click('.pop [data-act=czBoard]'); await p.waitForTimeout(150);
     ok(await T(() => !__cz.st.trip && S.kizuna.tkt.n === 1) && /りょこうけん が ないよ/.test(await p.textContent('#side')), '2かいめ は りょこうけん が ないと いけない（しゅくだい で もらえる）');
     await T(() => { S.kizuna.tkt.t = 1; ACT.czBoard('trip|JP-46'); }); await p.waitForTimeout(150); ok(await T(() => !!__cz.st.trip && S.kizuna.tkt.t === 0 && S.kizuna.tkt.n === 2), 'りょこうけん を 1まい つかって 2かいめ');
@@ -917,7 +919,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await T(() => { const r = __town.people.list.find(q => q.id === 'mob_robo'); r.x = 21; r.y = 19; r.state = 'idle'; r.wait = 9; for (const q of __town.people.list) if (q !== r) { q.x = 2; q.y = 2; } __town.kzMarks().length = 0; __town.tapView(21.5, 19.4); return /ド・ロボー/.test(document.querySelector('#ov').textContent); }), 'ド・ロボーを タップで おはなし');
     // まちの ハート・管理者モード
     ok(await T(() => { closePop(); delete S.kizuna.talks['myst-6']; const a = __town.kzMarks().some(m => m.t.id === 'myst-6' && m.open), n = Object.keys(S.kizuna.talks).length; __town.kzMarks(); S.settings.admin = true; delete S.kizuna.talks['myst-5']; for (const c of KZ_CHARS) delete S.kizuna.open[c.id].dream; kzTalkOpen('myst-6'); const o = !!kzT; while (kzT) kzT.q[kzT.i].ask ? kzAsk(0) : kzNext(); S.settings.admin = false; return a && o && !kzSeen('myst-6'); }), 'なぞの つづきの ハート・管理者モードで みても きろくしない');
-    await p.goto(B + 'chizu/index.html#kz=c_moko|mob_pig'); await p.waitForSelector('[data-act=czKzGo]'); ok(await p.locator('[data-act=czKzGo][data-arg=JP-31]').count() === 1, 'ちずの へや：モコの ふるさとへ');
+    await T(() => { S.kizuna.tkt = { t: 1, day: '', n: 0 }; save(); }); await p.waitForTimeout(300); await p.goto(B + 'chizu/index.html#kz=c_moko|mob_pig'); await p.waitForSelector('[data-act=czKzGo]'); ok(await p.locator('[data-act=czKzGo][data-arg=JP-31]').count() === 1, 'ちずの へや：モコの ふるさとへ');
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await ctx.close();
   }
 
@@ -1111,12 +1113,16 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => __cz.P.steps.j1 && __cz.P.steps.j1.passed && __cz.P.stamps.includes('j1')), 'けんの テスト ごうかく → スタンプ');
     await p.click('.pop [data-act=czLearn]'); await p.click('[data-act=czMenu]');
     await p.click('[data-act=czLook][data-arg=all]'); await p.waitForTimeout(100);
-    ok(await p.locator('#labels text').count() === 47, 'ちずを みる：47の なまえ（クイズ なしで）');
+    await p.waitForTimeout(600);   // ちずの うごきが とまって から
+    const nJ = await p.evaluate(() => { const b = [...document.querySelectorAll('#labels text')].map(t => t.getBoundingClientRect()); return { n: b.length, hit: b.some((x, i) => b.some((y, j) => j > i && x.left + 3 < y.right && y.left + 3 < x.right && x.top + x.height * .3 < y.bottom && y.top + y.height * .3 < x.bottom)) }; });
+    ok(nJ.n >= 15 && !nJ.hit, `ちずを みる：けんの なまえ（クイズ なしで・かさならない） ${nJ.n}`);
     { await p.waitForTimeout(600); const w0 = await p.evaluate(() => __cz.st.view[3]); await p.click('#zoomBtns [data-z=in]'); const w1 = await p.evaluate(() => __cz.st.view[3]);
       const bx = await p.locator('#map').boundingBox(); await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.wheel(0, -200); await p.waitForTimeout(100);
       const w2 = await p.evaluate(() => __cz.st.view[3]);
-      ok(w1 < w0 * .8 && w2 < w1 && await p.locator('#labels text').count() === 47, 'ちずを みる：＋ボタン・ホイールで かくだい（なまえも のこる）'); }
-    await p.click('[data-act=czLook][data-arg=g4]'); ok(await p.evaluate(() => [...document.querySelectorAll('#labels text')].some(t => t.textContent === 'おおさかふ')), 'ちほうで おおきく みる');
+      ok(w1 < w0 * .8 && w2 < w1 && await p.locator('#labels text').count() > nJ.n, 'ちずを みる：＋ボタン・ホイールで かくだい（なまえが ふえる）'); }
+    { const miss = []; for (const g of ['g1', 'g2', 'g3', 'g5', 'g6', 'g4']) { await p.click(`[data-act=czLook][data-arg=${g}]`); miss.push(...await p.evaluate(g => { const l = new Set([...document.querySelectorAll('#labels text')].map(t => t.dataset.id)); return JP_GROUPS.find(x => x.id === g).prefs.filter(i => !l.has(i)); }, g)); }
+      ok(!miss.length, 'ちほうで みると けんの なまえが ぜんぶ でる ' + miss); }
+    ok(await p.evaluate(() => [...document.querySelectorAll('#labels text')].some(t => t.textContent === 'おおさかふ')), 'ちほうで おおきく みる');
     ok(await p.evaluate(() => PREFS.every(x => (PREF_INFO[x.id] || []).length && PREF_INFO[x.id].every(a => ART[a[0]]))), 'ぜんぶの けんに めいぶつ・ばしょの え');
     await p.locator('#map path[data-id="JP-34"]').dispatchEvent('click');
     ok(await p.evaluate(() => document.querySelectorAll('.info .goods svg').length >= 4 && /げんばく ドーム/.test(document.querySelector('.info').textContent) && /いつくしま/.test(document.querySelector('.info').textContent)), 'けんを タップ → めいぶつ・ゆうめいな ばしょ');
@@ -2260,6 +2266,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     const p = await page({ width: 390, height: 844 });
     await p.goto(B + 'index.html'); await p.waitForTimeout(400);
     await p.evaluate(() => { closePop(); S.pet.started = true; save(); render(); });
+    await p.evaluate(() => { window.__news = SB_NEWS.splice(0); render(); });   // ほんものの ニュースが のる 日 でも おなじ けっかに（ニュースの かくにんの あとで もどす）
     ok(await p.evaluate(() => !!document.querySelector('.minirow .sb-mini.on') && /NEW/.test(document.querySelector('.sb-mini').textContent)), 'おうちに しんぶんの アイコン（きょうの 分が まだ → NEW）');
     // データ：12がつ は まいにち きじ・ぜんぶの え の ぶひん が ある・ひらがな（かんじ なし）
     const data = await p.evaluate(() => {
@@ -2292,7 +2299,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     const q = await p.evaluate(() => { const pts = S.points; S.shinbun.start = '2026-12-01'; shinbunOpen('2026-12-21'); const ttl = document.querySelector('#ov .sb-ttl').textContent; shinbunAns(1); const miss = /もういちど/.test(document.querySelector('#ov .sb-qr').textContent); shinbunAns(0); const ok2 = /せいかい/.test(document.querySelector('#ov .sb-qr').textContent); sbReady(sbCur); ACT.sbStamp(); return { ttl, miss, ok2, pts: S.points - pts, read: !!S.shinbun.read['2026-12-21'] }; });
     ok(q.ttl === 'かいぶんの ひ' && q.miss && q.ok2 && q.pts === 0 && q.read, 'まえの 日 も よめる・クイズ（まちがえても もういちど）・まえの 日 は はんこ だけ ' + JSON.stringify(q));
     // ニュース：でた日 から 3日 のる・たなの ニュース いちらん
-    const nw = await p.evaluate(() => { const t = sbToday(), real = SB_NEWS.splice(0); /* ほんものの ニュースの 日づけに さゆう されない ように、テスト用 だけで 3日を たしかめて から もどす */ SB_NEWS.push({ id: 'ntest', date: sbAdd(t, -2), title: 'テスト ニュース', t: ['テストの ニュース だよ。'], art: { bg: 'sky', parts: [['star', 160, 80, 1]] } }); const o = { today: sbArticles(t)[0].kind === 'news', gone: !sbArticles(sbAdd(t, 1)).some(a => a.kind === 'news') }; SB_NEWS.unshift(...real); render(); o.badge = /!/.test(document.querySelector('.sb-mini').textContent); shinbunShelf(); o.list = /テスト ニュース/.test(document.getElementById('ov').textContent); o.cal = document.querySelectorAll('#ov .sb-c.read').length >= 2; return o; });
+    const nw = await p.evaluate(() => { const t = sbToday(), real = [...(window.__news || []), ...SB_NEWS.splice(0)]; /* ほんものの ニュースの 日づけに さゆう されない ように、テスト用 だけで 3日を たしかめて から もどす */ SB_NEWS.push({ id: 'ntest', date: sbAdd(t, -2), title: 'テスト ニュース', t: ['テストの ニュース だよ。'], art: { bg: 'sky', parts: [['star', 160, 80, 1]] } }); const o = { today: sbArticles(t)[0].kind === 'news', gone: !sbArticles(sbAdd(t, 1)).some(a => a.kind === 'news') }; render(); o.badge = /!/.test(document.querySelector('.sb-mini').textContent); SB_NEWS.unshift(...real); render(); shinbunShelf(); o.list = /テスト ニュース/.test(document.getElementById('ov').textContent); o.cal = document.querySelectorAll('#ov .sb-c.read').length >= 2; return o; });
     ok(Object.values(nw).every(Boolean), 'モコ ニュース：でた日 から 3日・アイコンに「!」・たなの いちらん・カレンダー に はんこ ' + JSON.stringify(nw));
     // はんこ 10こ で きしゃの ぼうし
     const rw = await p.evaluate(() => { const B = S.shinbun; for (let i = 1; i <= 9; i++) B.read['2026-11-0' + i] = 1; delete B.read['2026-12-20']; shinbunOpen('2026-12-20'); sbReady(sbCur); ACT.sbStamp(); return { n: Object.keys(B.read).length, got: B.got.slice(), own: S.owned.includes('h_press'), msg: /きしゃの ぼうし/.test(document.getElementById('ov').textContent) }; });
@@ -2702,7 +2709,15 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await p.evaluate(() => !/🏆/.test([...document.querySelectorAll('[data-act=czStart]')].map(b => b.textContent).join(''))), 'まえの クイズには 🏆 を つけない');
     await p.click('#cnav [data-arg=tests]'); await p.waitForTimeout(100);
     ok(await p.evaluate(() => document.querySelector('#cnav [data-arg=tests]').classList.contains('on') && !!document.querySelector('#cnav a[href="../index.html"]')), 'したの タブ（べんきょう・テスト・おうち）で テストへ');
-    await p.click('#cnav [data-arg=study]'); await p.waitForTimeout(100);
+    await p.evaluate(() => document.querySelector('#worldTabs [data-world=jp]').click()); await p.click('#cnav [data-arg=study]'); await p.waitForTimeout(100);
+    { const n = () => p.evaluate(() => ({ n: document.querySelectorAll('#labels text').length, look: __cz.st.look, w: __cz.st.world, g: !!(__cz.globe && __cz.globe.on), tab: document.querySelector('#cnav .on').dataset.arg }));
+      const a = await n(); await p.click('#zoomBtns [data-z=in]'); await p.waitForTimeout(150); const a2 = await n();
+      await p.click('#cnav [data-arg=look]'); await p.waitForTimeout(200); const b = await n(); await p.click('#worldTabs [data-world=w]'); await p.waitForTimeout(300); const c = await n();
+      await p.click('#cnav [data-arg=study]'); await p.waitForTimeout(200); const d = await n(); await p.click('[data-act=czStart][data-arg=country]'); await p.waitForTimeout(400); const e = await n();
+      await p.click('[data-act=czQuit]'); await p.click('[data-act=czLearn]'); await p.waitForTimeout(400); const f = await n(); await p.click('#cnav [data-arg=study]');
+      ok(a.n >= 15 && a2.n > a.n && d.n > 3 && !e.n && !f.n, 'メニューの ちず にも なまえ（クイズ・おぼえよう では きえる） ' + [a.n, a2.n, d.n, e.n, f.n]);
+      ok(b.look === 'all' && b.n === a.n && !b.g && b.tab === 'look' && c.look === 'all' && c.w === 'w' && c.g && !d.g && !e.g && d.tab === 'study', 'したの タブ「ちずを みる」：にほん → せかいは ちきゅうぎ・クイズは ひらいた ちず の まま ' + JSON.stringify([b, c, d, e])); }
+    await p.click('#cnav [data-arg=study]'); await p.click('#worldTabs [data-world=jp]'); await p.waitForTimeout(100);
     ok(await p.evaluate(() => !!document.querySelector('[data-act=czTests]') && document.querySelector('#cnav [data-arg=study]').classList.contains('on')), 'べんきょう タブで メニューに もどる');
     await p.click('[data-act=czTests]'); await p.waitForTimeout(100);
     ok(await p.evaluate(() => document.querySelectorAll('[data-act=ctready]').length === 8 && !!document.querySelector('[data-act=tlock][data-arg="jplace-2"]')), 'テストの いちらん（ばしょ・めいぶつ × 3。2からは 🔒）');

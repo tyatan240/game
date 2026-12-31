@@ -124,15 +124,16 @@
       const sh = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.2, cx, cy, R * 1.02); sh.addColorStop(0, 'rgba(255,255,255,.18)'); sh.addColorStop(0.7, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(10,40,90,.35)');
       ctx.fillStyle = sh; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
       ctx.restore();
-      // くに の なまえ（ひろげた とき。おおきい くに から、かさならない ように）
-      if (G.zoom >= 1.6 && (!opt.labels || opt.labels())) {   // クイズ の とき は ださない（こたえ が みえる）
+      // くに の なまえ（ひろげる まえ は なまえ が はいる おおきさ の くに だけ。ひろげると ふえる。おおきい くに から、かさならない ように）
+      if ((!opt.labels || opt.labels())) {   // クイズ の とき は ださない（こたえ が みえる）
         const fs = Math.max(11, Math.min(15, 10 + G.zoom)), boxes = [];
         ctx.font = `800 ${fs}px "M PLUS Rounded 1c",system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
         for (const [s] of G.paths.slice().sort((a, b) => b[0].size - a[0].size)) {
           if (s.size * D2R * R < (s.tiny ? 0 : 26) || (s.tiny && G.zoom < 4)) continue;
           let [x, y, v] = proj(s.lab[0], s.lab[1]); if (!v) continue; if (s.tiny) y -= Math.max(14, s.size * D2R * R / 2 + 10);   // ちいさな くに は かたち の うえ に（かくさない）
           const t = opt.name(s.id); if (!t) continue;
-          const w = ctx.measureText(t).width + 6, b = [x - w / 2, y - fs / 2 - 2, w, fs + 4];
+          const w = ctx.measureText(t).width + 6; if (G.zoom < 1.6 && s.size * D2R * R < w * 0.8) continue;
+          const b = [x - w / 2, y - fs / 2 - 2, w, fs + 4];
           if (boxes.some(o => b[0] < o[0] + o[2] && o[0] < b[0] + b[2] && b[1] < o[1] + o[3] && o[1] < b[1] + b[3])) continue;
           boxes.push(b); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.strokeText(t, x, y); ctx.fillStyle = '#3a3030'; ctx.fillText(t, x, y);
         }

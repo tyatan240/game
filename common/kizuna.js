@@ -6,7 +6,7 @@ const KZ_LV = [[0, 'しりあい', '🤝'], [10, 'ともだち', '🌱'], [30, '
 const KZ_PTS = { hw: 6, mob: 4, news: 2, talk: 1, trip: 3, letter: 3 };      // いっしょに する こと → ポイント
 const KZ_LIMIT = { hw: 2, mob: 9, news: 1, talk: 1, trip: 1, letter: 9 };    // 1くみ 1日 なんかい まで
 const KZ_CAP = 12, KZ_TALK_PTS = 5, KZ_REQ_PTS = 5, KZ_LOSE_PTS = 1;
-// なかまとの りょこう：ぜんぶの くみ あわせて 1日 2かい まで。1かいめ は そのまま、2かいめ は りょこうけん（しゅくだい 1かい で 1まい・3まい まで）
+// なかまとの りょこう：ぜんぶの くみ あわせて 1日 2かい まで。1かいめ から りょこうけん を 1まい つかう（しゅくだい 1かい で 1まい・3まい まで）
 const KZ_TRIP_DAY = 2, KZ_TKT_MAX = 3;   // 1くみ 1日の じょうげん（1かいきりの キズナトーク・おねがいは べつ）
 const kzDay = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 const kzKey = (a, b) => [a, b].sort().join('|');
@@ -32,13 +32,13 @@ function kzLeft(a, b, kind) {
 }
 const kzCanDo = (a, b, kind) => a !== b && kzHas(a) && kzHas(b) && kzLeft(a, b, kind) > 0;
 function kzTkt() { const T = S.kizuna.tkt || (S.kizuna.tkt = { t: 0, day: '', n: 0 }); if (T.day !== kzDay()) { T.day = kzDay(); T.n = 0; } return T; }
-// よむ だけ：{ n＝きょう いった かず, t＝りょこうけん, free＝けん なしで いける, can＝いける, why＝いけない わけ }
+// よむ だけ：{ n＝きょう いった かず, t＝りょこうけん, can＝いける, why＝いけない わけ }
 function kzTripState() {
-  const T = S.kizuna.tkt || {}, n = T.day === kzDay() ? T.n || 0 : 0, t = T.t || 0, free = n === 0, can = n < KZ_TRIP_DAY && (free || t > 0);
-  return { n, t, free, can, why: can ? '' : n >= KZ_TRIP_DAY ? 'day' : 'tkt' };
+  const T = S.kizuna.tkt || {}, n = T.day === kzDay() ? T.n || 0 : 0, t = T.t || 0, can = n < KZ_TRIP_DAY && t > 0;
+  return { n, t, can, why: can ? '' : n >= KZ_TRIP_DAY ? 'day' : 'tkt' };
 }
-// りょこうに でる とき：かず を たして、2かいめ は けん を つかう。いけなければ false
-function kzTripUse() { const T = kzTkt(); if (T.n >= KZ_TRIP_DAY) return false; if (T.n > 0) { if (!(T.t > 0)) return false; T.t--; } T.n++; save(); return true; }
+// りょこうに でる とき：かず を たして、けん を 1まい つかう。いけなければ false
+function kzTripUse() { const T = kzTkt(); if (T.n >= KZ_TRIP_DAY || !(T.t > 0)) return false; T.t--; T.n++; save(); return true; }
 // ふたりが なにかを した → ポイントを たす。けっか { a, b, kind, add, n, lv0, lv1, cards:[[だれ, カード]] }
 function kizAdd(a, b, kind, pts = KZ_PTS[kind]) {
   const out = { a, b, kind, add: 0, n: 0, lv0: 0, lv1: 0, cards: [] };
