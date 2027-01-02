@@ -58,7 +58,7 @@ a.big{text-align:center;text-decoration:none}
 <script src="../common/core.js"></script>
 <script>
 /* ========== もんだいの データ ========== */
-// かん字の ことば [かん字, よみ]
+// かん字の ことば [かん字, よみ]。1年生の 80字・2年生の 160字を ぜんぶ つかう（smoke 9b で たしかめる）。おなじ よみの ことばを いれない（かきの こたえが 2つに なる）
 const K1=[['山','やま'],['川','かわ'],['花','はな'],['雨','あめ'],['空','そら'],['犬','いぬ'],['虫','むし'],['貝','かい'],['石','いし'],['木','き'],
  ['竹','たけ'],['草','くさ'],['森','もり'],['林','はやし'],['水','みず'],['火','ひ'],['目','め'],['耳','みみ'],['口','くち'],['手','て'],
  ['足','あし'],['車','くるま'],['男の子','おとこのこ'],['女の子','おんなのこ'],['先生','せんせい'],['学校','がっこう'],['一年生','いちねんせい'],['天気','てんき'],['大きい','おおきい'],['小さい','ちいさい'],
@@ -66,7 +66,7 @@ const K1=[['山','やま'],['川','かわ'],['花','はな'],['雨','あめ'],['
  ['町','まち'],['村','むら'],['田んぼ','たんぼ'],['夕日','ゆうひ'],['入る','はいる'],['出る','でる'],['見る','みる'],['休む','やすむ'],['立つ','たつ'],['上','うえ'],
  ['下','した'],['右','みぎ'],['左','ひだり'],['中','なか'],['土','つち'],['音','おと'],['力','ちから'],['一つ','ひとつ'],['二つ','ふたつ'],['三つ','みっつ'],
  ['四つ','よっつ'],['五つ','いつつ'],['六つ','むっつ'],['七つ','ななつ'],['九つ','ここのつ'],['人','ひと'],['月','つき'],['金','きん'],['玉','たま'],['千円','せんえん'],
- ['百','ひゃく'],['千','せん'],['年','とし'],['夕方','ゆうがた'],['文字','もじ']
+ ['百','ひゃく'],['千','せん'],['年','とし'],['文字','もじ'],['十円','じゅうえん'],['正しい','ただしい'],['八つ','やっつ']
 ];
 const K2=[['会う','あう'],['朝','あさ'],['昼','ひる'],['夜','よる'],['春','はる'],['夏','なつ'],['秋','あき'],['冬','ふゆ'],['雪','ゆき'],['風','かぜ'],
  ['雲','くも'],['星','ほし'],['海','うみ'],['池','いけ'],['岩','いわ'],['谷','たに'],['道','みち'],['家','いえ'],['店','みせ'],['門','もん'],
@@ -76,7 +76,11 @@ const K2=[['会う','あう'],['朝','あさ'],['昼','ひる'],['夜','よる']
  ['高い','たかい'],['長い','ながい'],['強い','つよい'],['弱い','よわい'],['新しい','あたらしい'],['古い','ふるい'],['明るい','あかるい'],['近い','ちかい'],['遠い','とおい'],['多い','おおい'],
  ['元気','げんき'],['午後','ごご'],['毎日','まいにち'],['話す','はなす'],['読む','よむ'],['書く','かく'],['歩く','あるく'],['走る','はしる'],['思う','おもう'],['教える','おしえる'],
  ['聞く','きく'],['買う','かう'],['帰る','かえる'],['体','からだ'],['心','こころ'],['船','ふね'],['電車','でんしゃ'],['公園','こうえん'],['教室','きょうしつ'],['時計','とけい'],
- ['今日','きょう'],['午前','ごぜん'],['半分','はんぶん'],['広い','ひろい'],['楽しい','たのしい'],['考える','かんがえる'],['答え','こたえ'],['算数','さんすう'],['国語','こくご'],['図工','ずこう'],['音楽','おんがく'],['光','ひかり'],['麦','むぎ'],['黒','くろ'],['形','かたち'],['線','せん'],['数','かず'],['寺','てら'],['地図','ちず'],['角','かど'],['毛','け'],['矢','や'],['弓','ゆみ'],['刀','かたな'],['戸','と']
+ ['今日','きょう'],['午前','ごぜん'],['半分','はんぶん'],['広い','ひろい'],['楽しい','たのしい'],['考える','かんがえる'],['答え','こたえ'],['算数','さんすう'],['国語','こくご'],['図工','ずこう'],['音楽','おんがく'],['光','ひかり'],['麦','むぎ'],['黒','くろ'],['形','かたち'],['線','せん'],['数','かず'],['寺','てら'],['地図','ちず'],['角','かど'],['毛','け'],['矢','や'],['弓','ゆみ'],['刀','かたな'],['戸','と'],
+ ['引く','ひく'],['何','なに'],['理科','りか'],['計画','けいかく'],['回る','まわる'],['生活','せいかつ'],['間','あいだ'],['丸い','まるい'],['汽車','きしゃ'],['日記','にっき'],['東京','とうきょう'],['言う','いう'],
+ ['野原','のはら'],['交通','こうつう'],['行く','いく'],['合わせる','あわせる'],['天才','てんさい'],['細い','ほそい'],['作る','つくる'],['止まる','とまる'],['市場','いちば'],['自分','じぶん'],['会社','かいしゃ'],['今週','こんしゅう'],
+ ['少し','すこし'],['食べる','たべる'],['親','おや'],['晴れ','はれ'],['切る','きる'],['組','くみ'],['太い','ふとい'],['台風','たいふう'],['知る','しる'],['お茶','おちゃ'],['直す','なおす'],['百点','ひゃくてん'],
+ ['当たる','あたる'],['同じ','おなじ'],['国内','こくない'],['売る','うる'],['一番','いちばん'],['一万円','いちまんえん'],['夕方','ゆうがた'],['鳴く','なく'],['用紙','ようし'],['日曜日','にちようび'],['来る','くる'],['里','さと']
 ];
 
 // ことば・ぶん [もんだい, こたえ, まちがい…]
@@ -204,11 +208,18 @@ function bunQ(tid){
  if(p.doo==='およぐ'&&!/うみで|かわで/.test(p.doko))p.doko='うみで';
  const ask=['dare','doo','dare','doo','itsu','doko'][r(0,5)];
  return {tid,key:'b'+ask+p[ask],label:BUN_Q[ask],main:`「${p.itsu}、${p.dare} ${p.doko} ${p.doo}。」`,ans:p[ask],choices:shuffle([p.itsu,p.dare,p.doko,p.doo]),size:'small'}}
-function makeQ(tid){
+// かん字は まだ でて いない ことばから だす（S.kseen。ひととおり でたら また はじめから）
+const KLIST={k1yomi:K1,k1kaki:K1,k2yomi:K2,k2kaki:K2};
+function kWord(tid,used){
+ const list=KLIST[tid],seen=new Set(S.kseen[tid]),rest=list.filter(w=>!used||!used.has(w[0])),fresh=rest.filter(w=>!seen.has(w[0]));
+ const p=fresh.length?fresh:rest.length?rest:list;return p[r(0,p.length-1)]}
+function kMark(c){const list=KLIST[c.tid];if(!list)return; // こたえた とき（ほぞんは よぶ がわ）
+ const seen=new Set(S.kseen[c.tid]);seen.add(c.key);const a=list.map(w=>w[0]).filter(k=>seen.has(k));S.kseen[c.tid]=a.length>=list.length?[]:a}
+function makeQ(tid,used){
  if(tid==='kata')return kataQ(tid);
  if(tid==='bun')return bunQ(tid);
- if(tid==='k1yomi'||tid==='k2yomi'||tid==='k1kaki'||tid==='k2kaki'){
-  const list=tid[1]==='1'?K1:K2,w=list[r(0,list.length-1)],yomi=tid.endsWith('yomi');
+ if(KLIST[tid]){
+  const list=KLIST[tid],w=kWord(tid,used),yomi=tid.endsWith('yomi');
   return yomi?{tid,key:w[0],label:'この ことばの よみかたは？',main:w[0],ans:w[1],choices:shuffle([w[1],...pickSimilar(list,w,1)])}
    :{tid,key:w[0],label:'かん字で かくと どれ？',main:'「'+w[1]+'」',ans:w[0],choices:shuffle([w[0],...pickSimilar(list,w,0)]),size:'mid'}}
  if(tid==='kotoba'){const i=r(0,KOTOBA.length-1),[q,a,...ng]=KOTOBA[i];
@@ -242,7 +253,7 @@ function startQuiz(sel){
  nextQ();view='quiz';render();$('main').scrollTop=0}
 function nextQ(){
  let q,g=0;
- do{q=makeQ(quiz.pool[r(0,quiz.pool.length-1)])}while(quiz.used.has(q.key)&&g++<30);
+ do{q=makeQ(quiz.pool[r(0,quiz.pool.length-1)],quiz.used)}while(quiz.used.has(q.key)&&g++<30);
  quiz.used.add(q.key);q.iid=LH.newInstance();quiz.cur=q;quiz.tries=0;quiz.ng=[];quiz.mood='normal';quiz.msg='';$('main').scrollTop=0;LH.begin(q.iid)}
 function quizV(){
  const q=quiz,c=q.cur,done=q.lock;
@@ -256,6 +267,7 @@ function quizV(){
 function pick(i){
  const q=quiz;if(!q||q.lock||q.ng.includes(i))return;
  const c=q.cur,tp=S.settings.ktypes[c.tid].pts,right=c.choices[i]===c.ans;
+ if(q.tries===0)kMark(c);
  lhRec(c,i,right,q.tries+1,'practice',right?(q.tries===0?tp:Math.ceil(tp/2)):0,0);
  if(right){
   const pts=q.tries===0?tp:Math.ceil(tp/2);
@@ -312,7 +324,7 @@ function startTest(arg){
   if(!test){stopTest();return}
   if(test.phase==='count'){test.count--;if(test.count<=0){test.phase='run';test.t0=performance.now();stopTest();beep(990,.2);render();tTimer=setInterval(tTick,100)}else{beep(660,.1);render()}}
  },800)}
-function tNext(){let q,g=0;do{q=makeQ(test.tid)}while(test.used.has(q.key)&&g++<30);test.used.add(q.key);q.iid=LH.newInstance();LH.begin(q.iid);test.cur=q;test.pick=-1;test.msg=''}
+function tNext(){let q,g=0;do{q=makeQ(test.tid,test.used)}while(test.used.has(q.key)&&g++<30);test.used.add(q.key);q.iid=LH.newInstance();LH.begin(q.iid);test.cur=q;test.pick=-1;test.msg=''}
 function tLeft(){return Math.max(0,test.limit-(performance.now()-test.t0))}
 function tTick(){
  if(!test||test.phase!=='run')return;
@@ -333,7 +345,7 @@ function testV(){
 function testPick(i){
  const t=test;if(!t||t.phase!=='run'||t.lock)return;
  const c=t.cur,right=c.choices[i]===c.ans;t.pick=i;
- S.kstats.q++;lhRec(c,i,right,1,t.prac?'testprac':'test',right&&t.prac?repPts(pracPts(t.tid),t.rep):0,t.lv+1);
+ S.kstats.q++;kMark(c);lhRec(c,i,right,1,t.prac?'testprac':'test',right&&t.prac?repPts(pracPts(t.tid),t.rep):0,t.lv+1);
  if(right){t.ok++;S.kstats.ok++;
   if(t.prac){const pts=repPts(pracPts(t.tid),t.rep);t.earned+=pts;S.points+=pts;t.msg=`⭕ せいかい！ ⭐＋${pts}`}else t.msg='⭕ せいかい！';
   beep(1046,.08)}

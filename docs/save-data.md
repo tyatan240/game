@@ -25,6 +25,7 @@
   },
   lastDay:'YYYY-M-D'（ログインボーナス）,
   stats:{q,ok}（さんすう）, kstats:{q,ok}（こくご）, estats:{q,ok}（えいご）,
+  kseen:{k1yomi:['山',…], k1kaki, k2yomi, k2kaki}（2027-01 ついか。こくごの かん字で もう でた ことば。ひととおり でたら 空に もどる。ない日は 空）,
   tests:{'add1-1':{pass,best}, 'k1yomi-2':{…}, …},
   trep:{k1yomi:[はじめた時刻…], …},   // 同じ種類のテストを1時間に何回やったか（⭐を減らす・ほかのテストをすすめる。1時間より前は消す）
   gacha:{day,count,pulls},

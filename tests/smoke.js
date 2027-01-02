@@ -2662,6 +2662,30 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
   }
 
+  console.log('9b. こくごの かん字：1年生 80字・2年生 160字を ぜんぶ・まだ でて いない ことばから');
+  {
+    const p = await page({ width: 1180, height: 820 }); await p.goto(B + 'kokugo/index.html'); await p.waitForTimeout(400);
+    const KS = fs.readFileSync(path.join(ROOT, 'common/kanji.js'), 'utf8'), [G1, G2] = ['G1', 'G2'].map(n => KS.match(new RegExp('const ' + n + " = '([^']+)'"))[1]);
+    const a = await p.evaluate(([G1, G2]) => {
+      const has = l => new Set(l.map(w => w[0]).join('')), h1 = has(K1), h2 = has(K2), han = s => [...s].filter(c => /\p{Script=Han}/u.test(c)), dup = (l, i) => l.map(w => w[i]).filter((x, n, t) => t.indexOf(x) !== n);
+      return { n: [new Set(G1).size, new Set(G2).size], miss: [...G1].filter(c => !h1.has(c)).join('') + [...G2].filter(c => !h2.has(c)).join(''), over: han([...h1].join('')).filter(c => !G1.includes(c)).join('') + han([...h2].join('')).filter(c => !(G1 + G2).includes(c)).join(''), dup: [K1, K2].flatMap(l => [...dup(l, 0), ...dup(l, 1)]), yomi: [...K1, ...K2].filter(w => !/^[ぁ-んー]+$/.test(w[1])).map(w => w[0]) };
+    }, [G1, G2]);
+    ok(a.n[0] === 80 && a.n[1] === 160 && !a.miss && !a.over, '80字＋160字 ぜんぶ・ならって いない 字は なし ' + JSON.stringify(a));
+    ok(!a.dup.length && !a.yomi.length, 'おなじ ことば・おなじ よみが ない');
+    const b = await p.evaluate(() => Object.keys(KLIST).map(tid => { // ひとまわりで ぜんぶ 1かいずつ
+      const out = [], L = KLIST[tid]; S.kseen[tid] = []; let used = new Set(), bad = 0;
+      for (let i = 0; i < L.length; i++) { if (i % 10 === 0) used = new Set(); const q = makeQ(tid, used); used.add(q.key); out.push(q.key); if (new Set(q.choices).size !== 4 || !q.choices.includes(q.ans)) bad++; kMark(q); }
+      return [tid, new Set(out).size === L.length, bad, S.kseen[tid].length];
+    }));
+    ok(b.every(x => x[1] && !x[2] && !x[3]), 'ひとまわりで ぜんぶの ことばが 1かいずつ → また はじめから ' + JSON.stringify(b));
+    await p.evaluate(() => { S.kseen = {}; startTest('k2kaki-1'); }); await p.waitForFunction(() => test && test.phase === 'run', null, { timeout: 8000 });
+    const k = await p.evaluate(() => test.cur.key); await p.click('[data-act=tpick] >> nth=0'); await p.waitForTimeout(200); await p.reload(); await p.waitForTimeout(400);
+    ok(await p.evaluate(k => JSON.stringify(S.kseen.k2kaki) === JSON.stringify([k]) && !Array.from({ length: 300 }, () => makeQ('k2kaki').key).includes(k), k), 'テストで でた ことばを おぼえて いて、つぎは ほかの ことば');
+    await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('moko-math-v1')); delete d.kseen; localStorage.setItem('moko-math-v1', JSON.stringify(d)); }); await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('moko-math-v1')); window.__m = merge(s); });
+    ok(await p.evaluate(() => JSON.stringify(__m.kseen) === '{}'), 'まえの データ（kseen なし）も よめる');
+    ok(p.errs.length === 0, 'エラーなし ' + p.errs.join(' / ')); await p.context().close();
+  }
+
   console.log('15h. おなじ テストを みじかい じかんに なんども → ⭐が へる・ほかの テストを すすめる');
   {
     const p = await page({ width: 390, height: 844 });

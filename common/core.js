@@ -388,7 +388,7 @@ function defState(){return{v:1,t:0,points:0,
   ktypes:Object.fromEntries(KTYPES.map(t=>[t.id,{on:true,pts:t.pts}])),
   etypes:Object.fromEntries(ETYPES.map(t=>[t.id,{on:true,pts:t.pts}])),
   perRound:5,perfect:3,daily:5,sound:true,testScale:1,practiceMul:2,practiceBonus:5,retestPts:10,progPts:3,gachaOn:true,pracGoal:false,gachaCost:100,gachaDaily:0,abcPts:10,goalPts:10,goalAll:50,admin:false,kidsVoice:true,kiokuSpeed:1,kiokuDaily:30,kanji:'auto'},
- lastDay:'',stats:{q:0,ok:0},kstats:{q:0,ok:0},estats:{q:0,ok:0},tests:{},trep:{},daily:newDaily(''),gacha:{day:'',count:0,pulls:0},looks:{},hw:{},streakGot:[],adminBackup:null,notes:defNotes(),pet:defPet(),book:defBook(),shinbun:defShinbun(),baseRoom:null,roomOwner:null,baseRooms:[],baseRoomMax:2,roomAt:0,kids:{stk:{},maze:0,mz:{}},kizuna:defKizuna(),kioku:defKioku()}}
+ lastDay:'',stats:{q:0,ok:0},kstats:{q:0,ok:0},estats:{q:0,ok:0},tests:{},trep:{},daily:newDaily(''),gacha:{day:'',count:0,pulls:0},looks:{},hw:{},streakGot:[],adminBackup:null,notes:defNotes(),pet:defPet(),book:defBook(),shinbun:defShinbun(),baseRoom:null,roomOwner:null,baseRooms:[],baseRoomMax:2,roomAt:0,kids:{stk:{},maze:0,mz:{}},kizuna:defKizuna(),kioku:defKioku(),kseen:{}}}
 // きおく ゲーム（docs/memory-game-spec.md）：lv＝いまの レベル、best＝いちばん たかい レベル、plays＝あそんだ かいすう、run＝つづいた せいかい（＋）・まちがい（−）、kinds＝ペアの しゅるい、day＝その日に もらった ⭐
 function defKioku(){return{fruit:{lv:1,best:1,plays:0,run:0},grid:{lv:1,best:1,plays:0,run:0},pair:{lv:1,best:1,plays:0,run:0,kinds:['same']},day:{d:'',pts:0}}}
 // まいにちの えほん：story＝いま よんでいる はなしの ばんごう、open＝ひらいた ページの かず、last＝さいごに ページが ひらいた日、seen＝よんだ ページ、rewarded＝⭐を もらった はなし
@@ -437,6 +437,7 @@ function merge(d){
  for(const g of ['types','ktypes','etypes']) if(ds[g]) for(const id in s.settings[g]) if(ds[g][id]) Object.assign(s.settings[g][id],ds[g][id]);
  if(d.stats) Object.assign(s.stats,d.stats);
  if(d.kstats) Object.assign(s.kstats,d.kstats);
+ if(d.kseen&&typeof d.kseen==='object') for(const k in d.kseen) if(Array.isArray(d.kseen[k])) s.kseen[k]=d.kseen[k].filter(x=>typeof x==='string');
  if(d.estats) Object.assign(s.estats,d.estats);
  if(d.daily&&typeof d.daily==='object') s.daily={...s.daily,...d.daily,got:{...(d.daily.got||{})}};
  if(d.tests&&typeof d.tests==='object') s.tests=d.tests;
